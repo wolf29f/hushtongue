@@ -261,7 +261,7 @@ func TestPlayerLifecycle(t *testing.T) {
 	}
 
 	created := createPlayer(t, s, gm, "Ana")
-	assertError(t, serve(s, http.MethodPost, "/api/players", `{"name": "mj"}`, gm), http.StatusConflict, httpapi.CodeNameTaken)
+	assertError(t, serve(s, http.MethodPost, "/api/players", `{"name": "mj"}`, gm), http.StatusConflict, httpapi.CodeAlreadyExists)
 
 	oldSession := sessionCookieOf(linkLogin(s, created.Link))
 	if w := serve(s, http.MethodGet, "/api/me", "", oldSession); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"name":"Ana"`) {
@@ -290,4 +290,190 @@ func TestPlayerLifecycle(t *testing.T) {
 		t.Fatalf("logout = %d, want 204", w.Code)
 	}
 	assertError(t, serve(s, http.MethodGet, "/api/me", "", gm), http.StatusUnauthorized, httpapi.CodeUnauthenticated)
+}
+
+type word struct {
+	ID           int    `json:"id"`
+	Kind         string `json:"kind"`
+	Translations []struct {
+		ID     int    `json:"id"`
+		Origin string `json:"origin"`
+		Note   string `json:"note"`
+		Word   struct {
+			ID   int    `json:"id"`
+			Text string `json:"text"`
+		} `json:"word"`
+	} `json:"translations"`
+}
+
+// addWord adds the root to the dictionary of the cookie's user.
+func addWord(t *testing.T, s *Server, cookie *http.Cookie, lang, text string) word {
+	t.Helper()
+	w := serve(s, http.MethodPost, "/api/words", `{"lang": "`+lang+`", "text": "`+text+`"}`, cookie)
+	var added word
+	decode(t, w, &added)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("adding word = %d %s, want 201", w.Code, w.Body)
+	}
+	return added
+}
+
+// sheet returns the sheet of the word.
+func sheet(t *testing.T, s *Server, cookie *http.Cookie, id int) word {
+	t.Helper()
+	w := serve(s, http.MethodGet, "/api/words/"+strconv.Itoa(id), "", cookie)
+	var got word
+	decode(t, w, &got)
+	if w.Code != http.StatusOK {
+		t.Fatalf("sheet = %d %s, want 200", w.Code, w.Body)
+	}
+	return got
+}
+
+func TestWordsRequireSession(t *testing.T) {
+	s := newTestServer(t)
+	gm := login(t, s)
+	mer := addWord(t, s, gm, "source", "mer")
+	playerCookie := sessionCookieOf(linkLogin(s, createPlayer(t, s, gm, "Ana").Link))
+	path := "/api/words/" + strconv.Itoa(mer.ID)
+
+	routes := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/api/words?lang=source"},
+		{http.MethodPost, "/api/words"},
+		{http.MethodGet, path},
+		{http.MethodPut, path + "/text"},
+		{http.MethodDelete, path},
+		{http.MethodPost, path + "/merge"},
+		{http.MethodPut, path + "/kind"},
+		{http.MethodPost, path + "/translations"},
+		{http.MethodPut, "/api/translations/1/note"},
+		{http.MethodDelete, "/api/translations/1"},
+	}
+	for _, route := range routes {
+		t.Run(route.method+" "+route.path, func(t *testing.T) {
+			assertError(t, serve(s, route.method, route.path, `{}`), http.StatusUnauthorized, httpapi.CodeUnauthenticated)
+		})
+	}
+
+	t.Run("the kind is the GM's", func(t *testing.T) {
+		ailo := addWord(t, s, playerCookie, "con", "ailo")
+		assertError(t, serve(s, http.MethodPut, "/api/words/"+strconv.Itoa(ailo.ID)+"/kind", `{"kind": "prefix"}`, playerCookie), http.StatusForbidden, httpapi.CodeForbidden)
+	})
+}
+
+// TestDictionaryIsolation checks that a player can't reach the GM's words
+// and translations by their ids.
+func TestDictionaryIsolation(t *testing.T) {
+	s := newTestServer(t)
+	gm := login(t, s)
+	mer := addWord(t, s, gm, "source", "mer")
+	if w := serve(s, http.MethodPost, "/api/words/"+strconv.Itoa(mer.ID)+"/translations", `{"text": "ailo"}`, gm); w.Code != http.StatusNoContent {
+		t.Fatalf("adding translation = %d %s, want 204", w.Code, w.Body)
+	}
+	link := sheet(t, s, gm, mer.ID).Translations[0]
+	playerCookie := sessionCookieOf(linkLogin(s, createPlayer(t, s, gm, "Ana").Link))
+	own := addWord(t, s, playerCookie, "source", "ciel")
+	path := "/api/words/" + strconv.Itoa(mer.ID)
+
+	requests := []struct {
+		method string
+		path   string
+		body   string
+	}{
+		{http.MethodGet, path, ""},
+		{http.MethodPut, path + "/text", `{"text": "mère"}`},
+		{http.MethodDelete, path, "{}"},
+		{http.MethodPost, path + "/merge", `{"into": ` + strconv.Itoa(own.ID) + `}`},
+		{http.MethodPost, "/api/words/" + strconv.Itoa(own.ID) + "/merge", `{"into": ` + strconv.Itoa(mer.ID) + `}`},
+		{http.MethodPost, path + "/translations", `{"text": "vora"}`},
+		{http.MethodPost, "/api/words/" + strconv.Itoa(own.ID) + "/translations", `{"word_id": ` + strconv.Itoa(link.Word.ID) + `}`},
+		{http.MethodPut, "/api/translations/" + strconv.Itoa(link.ID) + "/note", `{"note": "vu"}`},
+		{http.MethodDelete, "/api/translations/" + strconv.Itoa(link.ID), "{}"},
+	}
+	for _, req := range requests {
+		t.Run(req.method+" "+req.path+" "+req.body, func(t *testing.T) {
+			assertError(t, serve(s, req.method, req.path, req.body, playerCookie), http.StatusNotFound, httpapi.CodeNotFound)
+		})
+	}
+
+	if w := serve(s, http.MethodGet, "/api/words?lang=source", "", playerCookie); !strings.Contains(w.Body.String(), "ciel") || strings.Contains(w.Body.String(), "mer") {
+		t.Errorf("player's list = %s, want ciel only", w.Body)
+	}
+	if got := sheet(t, s, gm, mer.ID); len(got.Translations) != 1 || got.Translations[0].Note != "" {
+		t.Errorf("GM's mer after the player's requests = %+v, want its translation, without a note", got)
+	}
+}
+
+// TestDictionaryLifecycle follows a word from its creation to its deletion,
+// through a rename that collides, the merge it leads to, and its links.
+func TestDictionaryLifecycle(t *testing.T) {
+	s := newTestServer(t)
+	gm := login(t, s)
+
+	mer := addWord(t, s, gm, "source", "mer")
+	mere := addWord(t, s, gm, "source", "mère")
+	ailo := addWord(t, s, gm, "con", "ailo")
+	assertError(t, serve(s, http.MethodPost, "/api/words", `{"lang": "source", "text": "Mer"}`, gm), http.StatusConflict, httpapi.CodeAlreadyExists)
+
+	merPath := "/api/words/" + strconv.Itoa(mer.ID)
+	if w := serve(s, http.MethodPost, merPath+"/translations", `{"word_id": `+strconv.Itoa(ailo.ID)+`}`, gm); w.Code != http.StatusNoContent {
+		t.Fatalf("linking an existing word = %d %s, want 204", w.Code, w.Body)
+	}
+	if w := serve(s, http.MethodPost, merPath+"/translations", `{"text": "vora"}`, gm); w.Code != http.StatusNoContent {
+		t.Fatalf("linking a new word = %d %s, want 204", w.Code, w.Body)
+	}
+	if got := sheet(t, s, gm, mer.ID); len(got.Translations) != 2 || got.Translations[1].Word.Text != "vora" || got.Translations[1].Origin != "manual" {
+		t.Fatalf("mer's sheet = %+v, want ailo then vora, manual", got)
+	}
+
+	vora := sheet(t, s, gm, mer.ID).Translations[1]
+	if w := serve(s, http.MethodPut, "/api/translations/"+strconv.Itoa(vora.ID)+"/note", `{"note": "au sens figuré"}`, gm); w.Code != http.StatusNoContent {
+		t.Fatalf("set note = %d %s, want 204", w.Code, w.Body)
+	}
+	if got := sheet(t, s, gm, mer.ID).Translations[1]; got.Note != "au sens figuré" {
+		t.Fatalf("vora's link = %+v, want its note", got)
+	}
+
+	w := serve(s, http.MethodPut, merPath+"/text", `{"text": "Mere"}`, gm)
+	var conflict struct {
+		Code    httpapi.ErrorCode `json:"error"`
+		Details struct {
+			ExistingID int `json:"existing_id"`
+		} `json:"details"`
+	}
+	decode(t, w, &conflict)
+	if w.Code != http.StatusConflict || conflict.Code != httpapi.CodeAlreadyExists || conflict.Details.ExistingID != mere.ID {
+		t.Fatalf("rename into mère = %d %+v, want 409 already_exists with id %d", w.Code, conflict, mere.ID)
+	}
+	assertError(t, serve(s, http.MethodPost, merPath+"/merge", `{"into": `+strconv.Itoa(ailo.ID)+`}`, gm), http.StatusBadRequest, httpapi.CodeInvalidRequest)
+	if w := serve(s, http.MethodPost, merPath+"/merge", `{"into": `+strconv.Itoa(conflict.Details.ExistingID)+`}`, gm); w.Code != http.StatusNoContent {
+		t.Fatalf("merge = %d %s, want 204", w.Code, w.Body)
+	}
+	assertError(t, serve(s, http.MethodGet, merPath, "", gm), http.StatusNotFound, httpapi.CodeNotFound)
+	merged := sheet(t, s, gm, mere.ID)
+	if len(merged.Translations) != 2 {
+		t.Fatalf("mère after the merge = %+v, want mer's 2 translations", merged)
+	}
+
+	if w := serve(s, http.MethodDelete, "/api/translations/"+strconv.Itoa(merged.Translations[0].ID), "{}", gm); w.Code != http.StatusNoContent {
+		t.Fatalf("unlink = %d, want 204", w.Code)
+	}
+	if got := sheet(t, s, gm, ailo.ID); len(got.Translations) != 0 {
+		t.Errorf("ailo after the unlink = %+v, want no translation", got)
+	}
+
+	mereKind := serve(s, http.MethodPut, "/api/words/"+strconv.Itoa(mere.ID)+"/kind", `{"kind": "prefix"}`, gm)
+	if mereKind.Code != http.StatusOK || len(sheet(t, s, gm, mere.ID).Translations) != 0 {
+		t.Fatalf("change kind = %d %s, want 200 and no translation left", mereKind.Code, mereKind.Body)
+	}
+
+	if w := serve(s, http.MethodDelete, "/api/words/"+strconv.Itoa(mere.ID), "{}", gm); w.Code != http.StatusNoContent {
+		t.Fatalf("delete = %d, want 204", w.Code)
+	}
+	if w := serve(s, http.MethodGet, "/api/words?lang=source", "", gm); w.Body.String() != "[]" {
+		t.Errorf("source words after the delete = %s, want []", w.Body)
+	}
 }

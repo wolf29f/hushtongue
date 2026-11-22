@@ -29,17 +29,18 @@ const (
 	CodeRequestTooLarge      ErrorCode = "request_too_large"
 	CodeUnsupportedMediaType ErrorCode = "unsupported_media_type"
 	CodeInvalidLink          ErrorCode = "invalid_link"
-	CodeNameTaken            ErrorCode = "name_taken"
+	CodeAlreadyExists        ErrorCode = "already_exists"
 	CodeTooManyAttempts      ErrorCode = "too_many_attempts"
 	CodeInternal             ErrorCode = "internal"
 	CodeDatabaseUnavailable  ErrorCode = "database_unavailable"
 )
 
 // Error is the body of every error response: Code is for the front to react
-// to, Message is shown to the user.
+// to, Message is shown to the user, Details holds data some errors need.
 type Error struct {
-	Code    ErrorCode `json:"error"`
-	Message string    `json:"message"`
+	Code    ErrorCode      `json:"error"`
+	Message string         `json:"message"`
+	Details map[string]any `json:"details,omitempty"`
 }
 
 // WriteJSON answers with status and body encoded in JSON.
@@ -62,17 +63,23 @@ func WriteInternalError(w http.ResponseWriter, r *http.Request, err error) {
 	WriteError(w, http.StatusInternalServerError, CodeInternal, "Erreur interne.")
 }
 
-// WriteServiceError answers with the response of a service's sentinel error,
-// or with a 500 for any other error.
+// WriteServiceError answers with the response of an error common to every
+// feature: a 404 for storage.ErrNotFound, a 409 for storage.ErrConflict, a
+// 500 otherwise. A handler checks the errors of its own feature first.
 func WriteServiceError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
-		WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
-	case errors.Is(err, storage.ErrNameTaken):
-		WriteError(w, http.StatusConflict, CodeNameTaken, "Ce nom est déjà pris.")
+		WriteNotFound(w)
+	case errors.Is(err, storage.ErrConflict):
+		WriteError(w, http.StatusConflict, CodeAlreadyExists, "Cet élément existe déjà.")
 	default:
 		WriteInternalError(w, r, err)
 	}
+}
+
+// WriteNotFound answers with a 404.
+func WriteNotFound(w http.ResponseWriter) {
+	WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
 }
 
 // PathID returns the id of the request's path. It answers with a 404 and
@@ -80,7 +87,7 @@ func WriteServiceError(w http.ResponseWriter, r *http.Request, err error) {
 func PathID(w http.ResponseWriter, r *http.Request) (int, bool) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
+		WriteNotFound(w)
 		return 0, false
 	}
 	return id, true

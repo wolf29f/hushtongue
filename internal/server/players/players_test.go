@@ -143,7 +143,7 @@ func TestCreate(t *testing.T) {
 		h := New(nil, newFakeStore())
 		serve(h, http.MethodPost, "/api/players", `{"name": "Ana"}`)
 
-		assertError(t, serve(h, http.MethodPost, "/api/players", `{"name": "Ana"}`), http.StatusConflict, httpapi.CodeNameTaken)
+		assertError(t, serve(h, http.MethodPost, "/api/players", `{"name": "Ana"}`), http.StatusConflict, httpapi.CodeAlreadyExists)
 	})
 }
 

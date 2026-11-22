@@ -16,7 +16,7 @@ func TestListTranslations(t *testing.T) {
 		vora := f.word(t, "con", "vora", "root")
 		ciel := f.word(t, "source", "ciel", "root")
 		merVora := f.translation(t, mer, vora, "manual")
-		merAilo := f.translation(t, mer, ailo, "manual")
+		merAilo := f.translation(t, mer, ailo, "generated")
 		cielAilo := f.translation(t, ciel, ailo, "manual")
 
 		got, err := f.store.ListTranslations(t.Context(), f.user, mer)
@@ -24,8 +24,8 @@ func TestListTranslations(t *testing.T) {
 			t.Fatalf("ListTranslations() failed: %v", err)
 		}
 		want := []storage.Translation{
-			{ID: merVora, Word: storage.Word{ID: vora, Text: "vora"}},
-			{ID: merAilo, Word: storage.Word{ID: ailo, Text: "ailo"}},
+			{ID: merVora, Word: storage.Word{ID: vora, Text: "vora"}, Origin: "manual"},
+			{ID: merAilo, Word: storage.Word{ID: ailo, Text: "ailo"}, Origin: "generated"},
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("ListTranslations(mer) = %v, want %v", got, want)
@@ -36,8 +36,8 @@ func TestListTranslations(t *testing.T) {
 			t.Fatalf("ListTranslations() failed: %v", err)
 		}
 		want = []storage.Translation{
-			{ID: merAilo, Word: storage.Word{ID: mer, Text: "mer"}},
-			{ID: cielAilo, Word: storage.Word{ID: ciel, Text: "ciel"}},
+			{ID: merAilo, Word: storage.Word{ID: mer, Text: "mer"}, Origin: "generated"},
+			{ID: cielAilo, Word: storage.Word{ID: ciel, Text: "ciel"}, Origin: "manual"},
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("ListTranslations(ailo) = %v, want %v", got, want)
@@ -52,15 +52,15 @@ func TestListTranslationsByLanguage(t *testing.T) {
 		ailo := f.word(t, "con", "ailo", "root")
 		vora := f.word(t, "con", "vora", "root")
 		merAilo := f.translation(t, mer, ailo, "manual")
-		merVora := f.translation(t, mer, vora, "manual")
+		merVora := f.translation(t, mer, vora, "generated")
 
 		got, err := f.store.ListTranslationsByLanguage(t.Context(), f.user, storage.LangCon)
 		if err != nil {
 			t.Fatalf("ListTranslationsByLanguage() failed: %v", err)
 		}
 		want := map[int][]storage.Translation{
-			ailo: {{ID: merAilo, Word: storage.Word{ID: mer, Text: "mer"}}},
-			vora: {{ID: merVora, Word: storage.Word{ID: mer, Text: "mer"}}},
+			ailo: {{ID: merAilo, Word: storage.Word{ID: mer, Text: "mer"}, Origin: "manual"}},
+			vora: {{ID: merVora, Word: storage.Word{ID: mer, Text: "mer"}, Origin: "generated"}},
 		}
 		if len(got) != len(want) || !slices.Equal(got[ailo], want[ailo]) || !slices.Equal(got[vora], want[vora]) {
 			t.Errorf("ListTranslationsByLanguage(con) = %v, want %v", got, want)
@@ -96,6 +96,45 @@ func TestDeleteTranslation(t *testing.T) {
 
 		if err := f.store.DeleteTranslation(t.Context(), f.user, 1); !errors.Is(err, storage.ErrNotFound) {
 			t.Errorf("DeleteTranslation() error = %v, want ErrNotFound", err)
+		}
+	})
+}
+
+func TestSetTranslationNote(t *testing.T) {
+	t.Run("sets the note, then removes it when empty", func(t *testing.T) {
+		f := newFixture(t)
+		mer := f.word(t, "source", "mer", "root")
+		ailo := f.word(t, "con", "ailo", "root")
+		merAilo := f.translation(t, mer, ailo, "manual")
+
+		if err := f.store.SetTranslationNote(t.Context(), f.user, merAilo, "au sens figuré"); err != nil {
+			t.Fatalf("SetTranslationNote() failed: %v", err)
+		}
+		got, err := f.store.ListTranslations(t.Context(), f.user, mer)
+		if err != nil {
+			t.Fatalf("ListTranslations() failed: %v", err)
+		}
+		if len(got) != 1 || got[0].Note != "au sens figuré" {
+			t.Errorf("ListTranslations(mer) = %v, want the note", got)
+		}
+
+		if err := f.store.SetTranslationNote(t.Context(), f.user, merAilo, ""); err != nil {
+			t.Fatalf("SetTranslationNote() failed: %v", err)
+		}
+		var isNull bool
+		if err := f.pool.QueryRow(t.Context(), "SELECT note IS NULL FROM translations WHERE id = $1", merAilo).Scan(&isNull); err != nil {
+			t.Fatalf("reading the note failed: %v", err)
+		}
+		if !isNull {
+			t.Error("empty note stored, want null")
+		}
+	})
+
+	t.Run("reports a missing link", func(t *testing.T) {
+		f := newFixture(t)
+
+		if err := f.store.SetTranslationNote(t.Context(), f.user, 1, "note"); !errors.Is(err, storage.ErrNotFound) {
+			t.Errorf("SetTranslationNote() error = %v, want ErrNotFound", err)
 		}
 	})
 }

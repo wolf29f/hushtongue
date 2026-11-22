@@ -3,7 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
-	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/wolf29f/hushtongue/internal/services/storage"
@@ -34,6 +34,24 @@ func (s *Store) ListWordDetails(ctx context.Context, userID int, language string
 	rows, err := s.pool.Query(ctx,
 		"SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 ORDER BY id",
 		userID, language,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.WordDetails, error) {
+		return scanWord(row)
+	})
+}
+
+// likeEscaper escapes the wildcards of LIKE, which can be words themselves.
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// ListWords lists the user's words of language containing query, ignoring
+// case and diacritics, in alphabetical order.
+func (s *Store) ListWords(ctx context.Context, userID int, language, query string) ([]storage.WordDetails, error) {
+	rows, err := s.pool.Query(ctx,
+		`SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 AND normalized LIKE '%' || $3 || '%' ORDER BY normalized, kind`,
+		userID, language, likeEscaper.Replace(storage.Normalize(query)),
 	)
 	if err != nil {
 		return nil, err
@@ -84,7 +102,7 @@ func existingWord(ctx context.Context, q querier, err error, userID, id int, lan
 // language, then deletes fromID. A link both words share keeps intoID's.
 func (s *Store) MergeWords(ctx context.Context, userID, fromID, intoID int) error {
 	if fromID == intoID {
-		return fmt.Errorf("merging word %d into itself", fromID)
+		return storage.ErrSameWord
 	}
 
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -97,7 +115,7 @@ func (s *Store) MergeWords(ctx context.Context, userID, fromID, intoID int) erro
 			return err
 		}
 		if language != intoLanguage {
-			return fmt.Errorf("merging words of different languages: %d and %d", fromID, intoID)
+			return storage.ErrDifferentLanguages
 		}
 
 		query := "INSERT INTO translations (user_id, source_word_id, con_word_id, origin, note, created_at) " +
@@ -123,12 +141,24 @@ func (s *Store) DeleteWord(ctx context.Context, userID, id int) error {
 	return notFoundIfNoneAffected(s.pool.Exec(ctx, "DELETE FROM words WHERE id = $1 AND user_id = $2", id, userID))
 }
 
-// ChangeWordKind sets the word's kind and deletes its translations. It
-// returns a *storage.WordExistsError when the user has a word of the same
-// language and normalized form with that kind.
+// ChangeWordKind sets the word's kind and deletes its translations, unless
+// the kind is the same. It returns a *storage.WordExistsError when the user
+// has a word of the same language and normalized form with that kind.
 func (s *Store) ChangeWordKind(ctx context.Context, userID, id int, kind string) (storage.WordDetails, error) {
 	var word storage.WordDetails
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		var err error
+		word, err = scanWord(tx.QueryRow(ctx,
+			"SELECT id, lang, text, normalized, kind FROM words WHERE id = $1 AND user_id = $2 FOR UPDATE",
+			id, userID,
+		))
+		if err != nil {
+			return notFoundIfNoRows(err)
+		}
+		if word.Kind == kind {
+			return nil
+		}
+
 		if _, err := tx.Exec(ctx,
 			"DELETE FROM translations WHERE (source_word_id = $1 OR con_word_id = $1) AND user_id = $2",
 			id, userID,
@@ -136,12 +166,11 @@ func (s *Store) ChangeWordKind(ctx context.Context, userID, id int, kind string)
 			return err
 		}
 
-		var err error
 		word, err = scanWord(tx.QueryRow(ctx,
 			"UPDATE words SET kind = $1 WHERE id = $2 AND user_id = $3 RETURNING id, lang, text, normalized, kind",
 			kind, id, userID,
 		))
-		return notFoundIfNoRows(err)
+		return err
 	})
 	if isViolation(err, uniqueViolation) {
 		current, getErr := s.Word(ctx, userID, id)

@@ -4,12 +4,12 @@ import { ApiError, request, toApiError, UNAVAILABLE } from "./client.ts";
 describe("toApiError", () => {
   test("reads the error of the API", async () => {
     const response = Response.json(
-      { error: "name_taken", message: "Ce nom est déjà pris." },
+      { error: "already_exists", message: "Ce nom est déjà pris." },
       { status: 409 },
     );
 
     expect(await toApiError(response)).toEqual(
-      new ApiError(409, "name_taken", "Ce nom est déjà pris."),
+      new ApiError(409, "already_exists", "Ce nom est déjà pris."),
     );
   });
 

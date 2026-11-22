@@ -41,11 +41,19 @@ type TranslationPart struct {
 	Con      string
 }
 
+// Translation origins.
+const (
+	OriginManual    = "manual"
+	OriginGenerated = "generated"
+)
+
 // Translation is a translation link, seen from one of its two words: Word
 // is the word on the other side.
 type Translation struct {
-	ID   int
-	Word Word
+	ID     int
+	Word   Word
+	Origin string // manual or generated
+	Note   string // private note of the user, empty without one
 }
 
 // User roles.

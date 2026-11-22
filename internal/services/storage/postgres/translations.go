@@ -8,12 +8,6 @@ import (
 	"github.com/wolf29f/hushtongue/internal/services/storage"
 )
 
-// Origins of a translation link.
-const (
-	originManual    = "manual"
-	originGenerated = "generated"
-)
-
 // ListTranslations lists the word's translation links, in insertion order.
 func (s *Store) ListTranslations(ctx context.Context, userID, wordID int) ([]storage.Translation, error) {
 	language, err := wordLanguage(ctx, s.pool, userID, wordID)
@@ -21,11 +15,11 @@ func (s *Store) ListTranslations(ctx context.Context, userID, wordID int) ([]sto
 		return nil, err
 	}
 
-	query := "SELECT t.id, w.id, w.text FROM translations t " +
+	query := "SELECT t.id, w.id, w.text, t.origin, coalesce(t.note, '') FROM translations t " +
 		"JOIN words w ON w.id = t.con_word_id " +
 		"WHERE t.source_word_id = $1 AND t.user_id = $2 ORDER BY t.id"
 	if language == storage.LangCon {
-		query = "SELECT t.id, w.id, w.text FROM translations t " +
+		query = "SELECT t.id, w.id, w.text, t.origin, coalesce(t.note, '') FROM translations t " +
 			"JOIN words w ON w.id = t.source_word_id " +
 			"WHERE t.con_word_id = $1 AND t.user_id = $2 ORDER BY t.id"
 	}
@@ -36,7 +30,7 @@ func (s *Store) ListTranslations(ctx context.Context, userID, wordID int) ([]sto
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.Translation, error) {
 		var translation storage.Translation
-		err := row.Scan(&translation.ID, &translation.Word.ID, &translation.Word.Text)
+		err := row.Scan(&translation.ID, &translation.Word.ID, &translation.Word.Text, &translation.Origin, &translation.Note)
 		return translation, err
 	})
 }
@@ -44,10 +38,10 @@ func (s *Store) ListTranslations(ctx context.Context, userID, wordID int) ([]sto
 // ListTranslationsByLanguage lists the translation links of every word of
 // the user in language, keyed by word id, in insertion order.
 func (s *Store) ListTranslationsByLanguage(ctx context.Context, userID int, language string) (map[int][]storage.Translation, error) {
-	query := "SELECT t.source_word_id, t.id, w.id, w.text FROM translations t " +
+	query := "SELECT t.source_word_id, t.id, w.id, w.text, t.origin, coalesce(t.note, '') FROM translations t " +
 		"JOIN words w ON w.id = t.con_word_id WHERE t.user_id = $1 ORDER BY t.id"
 	if language == storage.LangCon {
-		query = "SELECT t.con_word_id, t.id, w.id, w.text FROM translations t " +
+		query = "SELECT t.con_word_id, t.id, w.id, w.text, t.origin, coalesce(t.note, '') FROM translations t " +
 			"JOIN words w ON w.id = t.source_word_id WHERE t.user_id = $1 ORDER BY t.id"
 	}
 
@@ -58,7 +52,7 @@ func (s *Store) ListTranslationsByLanguage(ctx context.Context, userID int, lang
 	translations := make(map[int][]storage.Translation)
 	var wordID int
 	var translation storage.Translation
-	_, err = pgx.ForEachRow(rows, []any{&wordID, &translation.ID, &translation.Word.ID, &translation.Word.Text}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&wordID, &translation.ID, &translation.Word.ID, &translation.Word.Text, &translation.Origin, &translation.Note}, func() error {
 		translations[wordID] = append(translations[wordID], translation)
 		return nil
 	})
@@ -71,6 +65,14 @@ func (s *Store) ListTranslationsByLanguage(ctx context.Context, userID int, lang
 // DeleteTranslation deletes the translation link, not its words.
 func (s *Store) DeleteTranslation(ctx context.Context, userID, id int) error {
 	return notFoundIfNoneAffected(s.pool.Exec(ctx, "DELETE FROM translations WHERE id = $1 AND user_id = $2", id, userID))
+}
+
+// SetTranslationNote sets the note of the link. An empty note removes it.
+func (s *Store) SetTranslationNote(ctx context.Context, userID, id int, note string) error {
+	return notFoundIfNoneAffected(s.pool.Exec(ctx,
+		"UPDATE translations SET note = NULLIF($1, '') WHERE id = $2 AND user_id = $3",
+		note, id, userID,
+	))
 }
 
 // AddTranslation links the word to targetID, a word of the other language,
@@ -93,7 +95,7 @@ func (s *Store) AddTranslation(ctx context.Context, userID, wordID, targetID int
 		if language == storage.LangCon {
 			sourceID, conID = targetID, wordID
 		}
-		return link(ctx, tx, userID, sourceID, conID, originManual)
+		return link(ctx, tx, userID, sourceID, conID, storage.OriginManual)
 	})
 }
 
@@ -118,7 +120,7 @@ func (s *Store) AddTranslationWord(ctx context.Context, userID, wordID int, text
 				return err
 			}
 		}
-		return link(ctx, tx, userID, sourceID, conID, originManual)
+		return link(ctx, tx, userID, sourceID, conID, storage.OriginManual)
 	})
 }
 
@@ -157,7 +159,7 @@ func (s *Store) SaveGeneratedTranslation(ctx context.Context, userID, wordID int
 					return err
 				}
 			}
-			if err := link(ctx, tx, userID, sourceID, conID, originGenerated); err != nil {
+			if err := link(ctx, tx, userID, sourceID, conID, storage.OriginGenerated); err != nil {
 				return err
 			}
 			full.WriteString(part.Con)
@@ -168,7 +170,7 @@ func (s *Store) SaveGeneratedTranslation(ctx context.Context, userID, wordID int
 			if err != nil {
 				return err
 			}
-			if err := link(ctx, tx, userID, wordID, fullID, originGenerated); err != nil {
+			if err := link(ctx, tx, userID, wordID, fullID, storage.OriginGenerated); err != nil {
 				return err
 			}
 		}

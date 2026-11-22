@@ -51,6 +51,12 @@ func Run(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "pgtest: unable to read the Postgres address: %v\n", err)
 		return 1
 	}
+	// Once, in public: the schemas of the tests share it, as they couldn't
+	// each create it
+	if err := createExtensions(ctx); err != nil {
+		fmt.Fprintf(os.Stderr, "pgtest: unable to create the extensions: %v\n", err)
+		return 1
+	}
 	return m.Run()
 }
 
@@ -73,7 +79,7 @@ func New(t *testing.T) *pgxpool.Pool {
 	if err != nil {
 		t.Fatalf("parsing the Postgres address: %v", err)
 	}
-	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	cfg.ConnConfig.RuntimeParams["search_path"] = schema + ", public"
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatalf("connecting to Postgres: %v", err)
@@ -97,6 +103,16 @@ func URL(t *testing.T) string {
 		t.Skip("needs Postgres, skipped with -short")
 	}
 	return databaseURL
+}
+
+func createExtensions(ctx context.Context) error {
+	conn, err := pgx.Connect(ctx, databaseURL)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = conn.Close(ctx) }()
+	_, err = conn.Exec(ctx, "CREATE EXTENSION pg_trgm SCHEMA public")
+	return err
 }
 
 func exec(t *testing.T, sql string) {

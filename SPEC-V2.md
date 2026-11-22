@@ -48,12 +48,13 @@ Hors périmètre : interface en anglais, partage de textes entre utilisateurs (l
 - `translations` : comme en v1 plus `user_id` et `note` (texte, nullable). Clés étrangères composites `(user_id, source_word_id)` et `(user_id, con_word_id)` vers `words (user_id, id)` : la base interdit un lien entre les mots de deux utilisateurs. La colonne `source` (`manual`/`generated`), jamais lue en v1, est renommée `origin` et affichée dans la fiche du mot.
 - `texts` : `id`, `user_id`, `lang` (langue du texte saisi), `content`, `note` (nullable), `created_at`, `updated_at`.
 - Suppression d'un utilisateur : `ON DELETE CASCADE` sur toutes les tables.
+- Index : chaque requête a le sien, y compris celles par `user_id` seul et les recherches des cascades, même si le volume rendrait un parcours complet négligeable.
 - Migrations avec goose (`pressly/goose`, API `Provider`, version épinglée) : fichiers SQL embarqués dans le binaire, appliqués au démarrage sous le verrou consultatif Postgres de goose (`lock.NewPostgresSessionLocker`), pour que des redémarrages simultanés ne rejouent pas une migration. goose passe par `database/sql`, branché sur le pool `pgx` avec `stdlib.OpenDBFromPool`. Migrations « up » uniquement : une erreur se corrige par une nouvelle migration. `goose status` permet d'inspecter la base en production.
-- `pg_trgm` : non utilisé. Le lexique est chargé en mémoire côté Go et fait déjà la complétion par trigrammes ; avec quelques milliers de mots par utilisateur, rien ne justifie une extension. On le reconsidérera si une recherche plein texte dans les textes mémorisés devient nécessaire. Aucune extension n'est donc requise sur l'instance existante.
+- `pg_trgm` : utilisé, avec un index GIN trigramme sur `words.normalized`, pour le filtre du dictionnaire (`normalized LIKE '%…%'`) et pour la complétion de la page de traduction (`word_similarity`, conçue pour comparer un début de mot aux mots stockés). L'extension est de confiance (« trusted ») depuis Postgres 13 : le propriétaire de la base la crée dans la migration, sans superutilisateur. Les tests la créent une fois dans `public`, partagé par les schémas des tests.
 
 ## Isolation entre utilisateurs
 
-- L'utilisateur est un paramètre explicite de chaque appel, après le `context.Context` : le store Postgres (`Word(ctx, userID, id)`, `DeleteTranslation(ctx, userID, id)`, `MergeWords(ctx, userID, fromID, intoID)`…), `lexicon.Load(ctx, d, userID, lang)`, `composer.Propose(ctx, userID, wordID)`, etc. Le serveur le prend dans la session.
+- L'utilisateur est un paramètre explicite de chaque appel, après le `context.Context` : le store Postgres (`Word(ctx, userID, id)`, `DeleteTranslation(ctx, userID, id)`, `MergeWords(ctx, userID, fromID, intoID)`…), `ListWords(ctx, userID, lang, query)`, `composer.Propose(ctx, userID, wordID)`, etc. Le serveur le prend dans la session.
 - Toute requête SQL filtre par `user_id`, y compris celles par id : un id d'un autre utilisateur est traité comme inexistant (`storage.ErrNotFound`, comme un id qui n'existe pas).
 - Tests requis : pour chaque méthode prenant un id, l'utilisateur A ne peut ni lire ni modifier un mot, une traduction ou un texte de B.
 
@@ -92,21 +93,21 @@ Toutes les fonctionnalités de la v1 sont reprises :
 
 JSON sous `/api`, authentifiée par le cookie de session ; `401` sans session, `403` pour une fonction MJ appelée par un joueur, `404` pour un id d'un autre utilisateur.
 
-- Erreurs : `{"error": "<code stable>", "message": "<texte en français>"}`. Le front affiche le message et réagit au code pour les cas particuliers (homonyme, fusion…).
+- Erreurs : `{"error": "<code stable>", "message": "<texte en français>"}`. Le front affiche le message et réagit au code pour les cas particuliers (homonyme, fusion…). Un code par réaction du front, pas par type de donnée : `already_exists` (409) pour un nom de joueur pris comme pour un mot déjà là, `invalid_request` (400) pour toute requête refusée que le front se contente d'afficher, avec un message propre à chaque cas. Un mot qui en percute un autre de même langue, forme normalisée et type (à l'ajout, au renommage ou au changement de type) ajoute `"details": {"existing_id": <id>}`, l'id du mot existant, pour que le front propose la fusion. `details` est l'objet, absent par défaut, où une erreur porte les données dont le front a besoin pour réagir.
 - Limites : timeouts de lecture, d'écriture et d'inactivité sur le serveur HTTP ; corps de requête limité à 10 Mo sur toutes les routes, la taille dont l'import a besoin.
 
 
 - Auth : `POST /api/login`, `POST /api/logout`, `GET /api/me` (nom, rôle), `POST /api/login/link` (token du lien magique).
 - Réglages : `GET /api/settings`, sans session pour que la page de connexion puisse les afficher : libellés des langues, lus dans `HUSHTONGUE_SOURCE_LANG_LABEL` et `HUSHTONGUE_CON_LANG_LABEL`.
 - Joueurs (MJ) : `GET/POST /api/players`, `POST /api/players/{id}/link` (régénère, renvoie le lien une fois), `DELETE /api/players/{id}`.
-- Mots : `GET /api/words?lang=`, `POST /api/words`, `GET/PATCH/DELETE /api/words/{id}`, `POST /api/words/{id}/merge`, `PUT /api/words/{id}/kind` (MJ).
-- Traductions : `POST /api/words/{id}/translations`, `PATCH /api/translations/{id}` (note), `DELETE /api/translations/{id}`.
+- Mots : `GET /api/words?lang=&q=` (ordre alphabétique de la forme normalisée ; `q`, optionnel, garde les mots qui le contiennent, sans tenir compte de la casse ni des accents), `POST /api/words` (une racine), `GET/DELETE /api/words/{id}` (`GET` renvoie la fiche : le mot et ses traductions avec leur origine et leur note), `PUT /api/words/{id}/text` (renomme), `PUT /api/words/{id}/kind` (MJ), `POST /api/words/{id}/merge` (`{"into": <id>}`). Chaque champ modifiable d'un mot a sa propre route `PUT`, car leurs règles diffèrent : le changement de type, réservé au MJ et qui supprime les traductions du mot, garde ainsi son contrôle de rôle sur la route. Une action qui fait plus que changer un champ, comme la fusion, est un `POST`.
+- Traductions : `POST /api/words/{id}/translations`, avec `{"word_id": <id>}` pour un mot existant ou `{"text": "…"}` pour la racine de l'autre langue écrite ainsi, créée si elle manque (seul `word_id` atteint un préfixe ou un suffixe) ; `PUT /api/translations/{id}/note` (`{"note": "…"}`, une note vide la retire), `DELETE /api/translations/{id}`.
 - Génération (MJ) : `GET /api/words/{id}/proposals`, `POST /api/words/{id}/proposals/apply`.
 - Traduction : `QUERY /api/translate` (langue, texte → mots découpés avec statut et traductions), `GET /api/complete?lang=&q=` (suggestions). `QUERY` (RFC 10008) est la méthode sûre et idempotente avec un corps ; `POST` en repli si le reverse proxy la rejette (à vérifier avec `curl -X QUERY` à travers Traefik).
-- Textes : `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`.
+- Textes : `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`. Un texte mémorisé n'a que des champs modifiables par son utilisateur, sans règle propre à l'un d'eux : `PUT` le remplace en entier (langue, contenu, note).
 - Import : `POST /api/import`, corps `{"file": "<fichier d'export en base64>"}`. Le fichier reste un document opaque, séparé de la requête qui le transporte : le serveur le décode puis le lit avec sa propre validation (`format`, `version`), indépendamment du schéma de la requête, et l'enveloppe peut recevoir des options plus tard. Le front l'envoie en JSON, pas en multipart, comme toute requête qui modifie (voir CSRF).
 
-Le découpage en jetons, `Normalize`, la recherche et la complétion restent uniquement côté Go : le front n'en a pas de copie, pour qu'ils ne divergent pas. Le lexique de l'utilisateur est mis en cache en mémoire côté serveur et invalidé à chaque écriture de cet utilisateur.
+Le découpage en jetons et `Normalize` restent uniquement côté Go : le front n'en a pas de copie, pour qu'ils ne divergent pas. Le Go normalise le texte, puis la recherche et la complétion se font en SQL sur la forme normalisée : `normalized = ANY($1)` pour le statut et les traductions des jetons d'un texte, `pg_trgm` pour la complétion. Pas de cache côté serveur : chaque requête lit la base, donc une écriture se voit tout de suite, sans invalidation.
 
 ## Export v1.1.0 et import v2
 
@@ -156,7 +157,7 @@ hushtongue/
 │   │   ├── auth/           # sessions, login, logout
 │   │   ├── frontend/       # fichiers du front, index.html hors /api
 │   │   └── players/, health/, settings/, words/…  # un paquet par fonctionnalité
-│   └── services/           # métier : generator, lexicon, composer
+│   └── services/           # métier : generator, composer
 │       └── storage/
 │           ├── storage.go
 │           └── postgres/   # remplace sqlite/, migrations embarquées
@@ -180,13 +181,13 @@ hushtongue/
 - En dev : `make db` lance Postgres seul (`compose.dev.yaml`), `make run` le serveur Go, `make web-dev` le serveur de dev de Vite. Vite transmet `/api` au serveur Go ; le cookie reste sur la même origine, sans CORS.
 - Pas d'outillage monorepo (un seul paquet JS), pas de génération de types depuis Go pour l'instant.
 - Serveur HTTP : bibliothèque standard (`net/http`, routage par motifs, `encoding/json/v2`, actif par défaut depuis Go 1.27), `pgx/v5` pour Postgres.
-- Organisation de `internal/server` : un sous-paquet par fonctionnalité (`auth`, `players`, `health`, `settings`, puis `words`, `translations`, `generation`, `translate`, `texts`, `import`), plus `httpapi` pour ce qu'ils partagent (lecture et écriture JSON, format d'erreur, `PathID`, utilisateur de la requête) et `middleware` pour tous les middlewares (réponses 404/405 en JSON et contrôle du `Content-Type`, protection cross-origin, `RequireSession`, `RequireGM`).
+- Organisation de `internal/server` : un sous-paquet par fonctionnalité (`auth`, `players`, `health`, `settings`, puis `words`, `translations`, `generation`, `translate`, `texts`, `dictimport` : `import` est un mot réservé de Go), plus `httpapi` pour ce qu'ils partagent (lecture et écriture JSON, format d'erreur, `PathID`, utilisateur de la requête) et `middleware` pour tous les middlewares (réponses 404/405 en JSON et contrôle du `Content-Type`, protection cross-origin, `RequireSession`, `RequireGM`).
   - Les middlewares ont la forme standard `func(http.Handler) http.Handler`, pour s'enchaîner librement. `RequireSession` met l'utilisateur dans le contexte de la requête (`httpapi.WithUser`) ; un handler le lit avec `httpapi.User(r.Context())`, qui panique sans utilisateur : lire l'utilisateur sur une route sans `RequireSession` est une erreur de câblage, couverte par les tests de `internal/server`.
   - Chaque fonctionnalité a une struct `Handlers` créée par `New`, dont les méthodes sont les handlers, sans variable globale. Ses dépendances sont des interfaces déclarées dans le paquet, réduites aux méthodes qu'il appelle (`players.Store`, `health.Pinger`…) : un handler ne voit que ce dont il a besoin, et ses tests passent de petits faux écrits à la main, sans Postgres.
   - `httpapi` n'importe aucune fonctionnalité ; une fonctionnalité peut en importer une autre pour un helper (`players` utilise `auth.NewToken` et `auth.HashToken`, `middleware` le cookie et les durées de session d'`auth`), sans cycle.
   - Une seule table des routes dans `server.go`, avec le middleware de chaque route (`middleware.RequireSession`, `middleware.RequireGM`). `server.New` passe le `*postgres.Store` à chaque `New`, ce qui vérifie à la compilation qu'il satisfait leurs interfaces.
   - Handlers fins : lire la requête, appeler le service, écrire la réponse ; la logique métier reste dans `internal/services`.
-  - Les services renvoient des erreurs sentinelles (`storage.ErrNotFound`…), converties en code HTTP et `httpapi.Error` par une seule fonction, `httpapi.WriteServiceError`.
+  - Les services renvoient des erreurs sentinelles (`storage.ErrNotFound`…). Un handler traite d'abord, dans son bloc `if err != nil`, les erreurs propres à sa fonctionnalité (mot existant avec son id, fusion impossible…), puis passe toute autre erreur à `httpapi.WriteServiceError`, qui ne connaît que les erreurs communes à toutes les fonctionnalités : `404` pour `storage.ErrNotFound`, `409 already_exists` pour toute erreur qui enveloppe `storage.ErrConflict` (`ErrNameTaken`, `*WordExistsError`), `500` sinon.
   - Tests en deux couches : chaque fonctionnalité sur ses faux ; `internal/server` sur Postgres à travers la table des routes, pour le câblage (routes réservées au MJ, CSRF, 404/405) et un parcours complet (login, création d'un joueur, connexion par lien, régénération, suppression).
 - Dockerfile en trois étapes : build Node du front, build Go, image finale minimale (distroless) avec le seul binaire. Le HTTPS est assuré par le reverse proxy.
 - Deux fichiers Compose, avec des noms de projet distincts pour ne pas partager la base : `compose.yaml` lance le service complet (Postgres et l'image buildée, URL publique `http://localhost:8080`), `compose.dev.yaml` Postgres seul, exposé sur `127.0.0.1`. Les identifiants de dev viennent d'un `.env` ignoré par git, que `make` copie depuis `.env.example` au premier lancement, et que lisent Compose et le Makefile.
@@ -197,7 +198,7 @@ hushtongue/
   - L'image minimale n'a ni `curl` ni `wget` : le binaire a une sous-commande `hushtongue healthcheck` qui appelle `/api/health/ready` en local et sort en `0` ou `1`, utilisée par le `HEALTHCHECK` du Dockerfile.
 - Release : le workflow GitHub publie l'image Docker à chaque tag `v2.*` au lieu des binaires.
 - CI sur chaque push : `go test` (testcontainers tourne sur les runners GitHub) et golangci-lint, puis build et lint du front à partir de l'étape 3.1.
-- Une seule instance du serveur : le lexique de chaque utilisateur est mis en cache en mémoire et la limite de tentatives du login est en mémoire, ni l'un ni l'autre n'étant partagé entre instances. Le README le précise, avec la piste pour passer à plusieurs instances : retirer le cache et recharger le lexique à chaque requête, sans passer à `pg_trgm`.
+- Une seule instance du serveur : la limite de tentatives du login est en mémoire, non partagée entre instances. Le README le précise, avec la piste pour passer à plusieurs instances : déplacer cette limite dans Postgres. Le dictionnaire, lu en SQL sans cache, n'y fait pas obstacle.
 - Variables d'environnement :
 
 | Variable | Requise | Défaut |
@@ -239,9 +240,20 @@ hushtongue/
    1. `web/` : Vite, React, TypeScript, React Router, TanStack Query, Tailwind, oxlint, oxfmt, Vitest ; `embed.go`/`noembed.go` ; proxy Vite vers le serveur ; `ignore ./web/node_modules` dans `go.mod` ; front ajouté à la CI.
    2. Pages Connexion et `/login/{token}`, mise en page avec le menu selon le rôle ; passage de React Router en data mode, qui remplace TanStack Query. Le menu liste déjà les pages de la spec, celles à venir affichant « Cette page arrive bientôt ».
    3. Page Joueurs (MJ).
-4. Import v1 (API et bouton dans le front).
-5. Dictionnaire et fiche du mot.
-6. Traduction.
-7. Génération (MJ).
-8. Notes et textes mémorisés.
-9. Workflow de release (image Docker), `v2.0.0`. Le Dockerfile, les fichiers Compose et le Makefile sont arrivés après l'étape 3.1.
+4. Dictionnaire et fiche du mot :
+   1. API : paquets `words` et `translations`, origine et note des traductions dans `storage.Translation`, `PUT /api/translations/{id}/note`, erreur `already_exists` (avec `details.existing_id` pour un mot) commune aux mots et aux joueurs. Migration `00002` : index sur `translations (user_id)`, pour la lecture des traductions d'un utilisateur et la cascade à la suppression d'un joueur, puis `pg_trgm` et l'index trigramme du filtre.
+   2. Pages Dictionnaire et Fiche du mot, note des traductions modifiable dans la fiche.
+5. Import v1 :
+   1. API : paquet `dictimport`, `POST /api/import`, décodage du base64, validation du fichier (`format`, `version`, traductions qui renvoient à des mots du fichier), upsert des mots et des traductions en une transaction.
+   2. Bouton d'import sur la page Dictionnaire : choix du fichier, envoi, résultat de l'import, visible ensuite dans la liste.
+6. Traduction :
+   1. API : découpage en jetons, `QUERY /api/translate` (avec le repli en `POST` si Traefik rejette `QUERY`) qui lit en une requête les racines et traductions des jetons (`normalized = ANY($1)`), `GET /api/complete` en SQL avec `pg_trgm` (`word_similarity`, puis la racine la plus courte, puis l'ordre alphabétique, comme le classement de la v1). Le paquet `lexicon` (index trigramme écrit en Go, chargé en mémoire) et `ListTranslationsByLanguage` sont retirés.
+   2. Page Traduction : saisie libre, choix de direction, coloration des mots, complétion, choix d'une traduction par mot, ajout (`+`) et suppression d'un lien, mémorisation des nouveaux mots, copie et collage, raccourcis clavier.
+7. Génération (MJ) :
+   1. API : `GET /api/words/{id}/proposals`, `POST /api/words/{id}/proposals/apply`.
+   2. Page Génération, ouverte depuis la fiche d'un mot de la langue source : décompositions, propositions classées, homonymes marqués.
+8. Notes et textes mémorisés :
+   1. API : `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`.
+   2. Front : note des traductions visible dans la page de traduction, page Textes, « Mémoriser le texte », « Enregistrer » et « Mémoriser comme nouveau » depuis la page de traduction.
+9. Qualité du code, sans nouvelle fonctionnalité : relecture globale du back et du front ; nettoyage (code mort, doublons, commentaires qui paraphrasent) ; code idiomatique en Go comme en React ; tri des tests, en gardant ceux qui vérifient un comportement ou une règle de la spec et en retirant ceux qui répètent le code ou se recouvrent ; cohérence des noms, des routes et des messages d'erreur ; spec relue pour qu'elle décrive le code livré.
+10. Workflow de release (image Docker), `v2.0.0`. Le Dockerfile, les fichiers Compose et le Makefile sont arrivés après l'étape 3.1.

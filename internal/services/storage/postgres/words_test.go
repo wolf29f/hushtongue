@@ -33,6 +33,44 @@ func TestAddWord(t *testing.T) {
 	})
 }
 
+func TestListWords(t *testing.T) {
+	f := newFixture(t)
+	mer := f.word(t, "source", "mer", "root")
+	me := f.word(t, "source", "me", "prefix")
+	elephant, err := f.store.AddWord(t.Context(), f.user, "source", "Éléphant")
+	if err != nil {
+		t.Fatalf("AddWord() failed: %v", err)
+	}
+	underscore := f.word(t, "source", "_", "root")
+	f.word(t, "con", "ailo", "root")
+
+	tests := []struct {
+		query string
+		want  []int
+	}{
+		{"", []int{underscore, elephant.ID, me, mer}},
+		{"ELE", []int{elephant.ID}},
+		{"mé", []int{me, mer}},
+		{"_", []int{underscore}},
+		{"%", nil},
+	}
+	for _, tt := range tests {
+		t.Run("q="+tt.query, func(t *testing.T) {
+			words, err := f.store.ListWords(t.Context(), f.user, storage.LangSource, tt.query)
+			if err != nil {
+				t.Fatalf("ListWords() failed: %v", err)
+			}
+			var got []int
+			for _, word := range words {
+				got = append(got, word.ID)
+			}
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("ListWords(%q) = %v, want %v", tt.query, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestWord(t *testing.T) {
 	t.Run("reports a missing word", func(t *testing.T) {
 		f := newFixture(t)
@@ -142,8 +180,8 @@ func TestMergeWords(t *testing.T) {
 		mer := f.word(t, "source", "mer", "root")
 		ailo := f.word(t, "con", "ailo", "root")
 
-		if err := f.store.MergeWords(t.Context(), f.user, mer, ailo); err == nil {
-			t.Fatal("MergeWords() succeeded unexpectedly")
+		if err := f.store.MergeWords(t.Context(), f.user, mer, ailo); !errors.Is(err, storage.ErrDifferentLanguages) {
+			t.Fatalf("MergeWords() error = %v, want ErrDifferentLanguages", err)
 		}
 		f.assertWordExists(t, mer)
 	})
@@ -154,8 +192,8 @@ func TestMergeWords(t *testing.T) {
 		ailo := f.word(t, "con", "ailo", "root")
 		f.translation(t, mer, ailo, "manual")
 
-		if err := f.store.MergeWords(t.Context(), f.user, mer, mer); err == nil {
-			t.Fatal("MergeWords() succeeded unexpectedly")
+		if err := f.store.MergeWords(t.Context(), f.user, mer, mer); !errors.Is(err, storage.ErrSameWord) {
+			t.Fatalf("MergeWords() error = %v, want ErrSameWord", err)
 		}
 		f.assertWordExists(t, mer)
 		f.assertTranslations(t, mer, "ailo")
@@ -228,6 +266,22 @@ func TestChangeWordKind(t *testing.T) {
 		if got := f.countTranslations(t, ciel); got != 1 {
 			t.Errorf("unrelated translation deleted: ciel has %d translations, want 1", got)
 		}
+	})
+
+	t.Run("keeps the translations when the kind doesn't change", func(t *testing.T) {
+		f := newFixture(t)
+		mer := f.word(t, "source", "mer", "root")
+		ailo := f.word(t, "con", "ailo", "root")
+		f.translation(t, mer, ailo, "manual")
+
+		word, err := f.store.ChangeWordKind(t.Context(), f.user, mer, "root")
+		if err != nil {
+			t.Fatalf("ChangeWordKind() failed: %v", err)
+		}
+		if word.Kind != "root" || word.Text != "mer" {
+			t.Errorf("returned word = %+v, want the root mer", word)
+		}
+		f.assertTranslations(t, mer, "ailo")
 	})
 
 	t.Run("keeps the translations when the change collides", func(t *testing.T) {

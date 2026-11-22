@@ -48,6 +48,9 @@ func TestIsolation(t *testing.T) {
 		"DeleteTranslation": func() error {
 			return other.store.DeleteTranslation(t.Context(), other.user, merAilo)
 		},
+		"SetTranslationNote": func() error {
+			return other.store.SetTranslationNote(t.Context(), other.user, merAilo, "note")
+		},
 		"AddTranslation from": func() error {
 			return other.store.AddTranslation(t.Context(), other.user, mer, vora)
 		},

@@ -16,6 +16,8 @@ import (
 	"github.com/wolf29f/hushtongue/internal/server/middleware"
 	"github.com/wolf29f/hushtongue/internal/server/players"
 	"github.com/wolf29f/hushtongue/internal/server/settings"
+	"github.com/wolf29f/hushtongue/internal/server/translations"
+	"github.com/wolf29f/hushtongue/internal/server/words"
 	"github.com/wolf29f/hushtongue/internal/services/storage/postgres"
 )
 
@@ -32,23 +34,27 @@ const (
 
 // Server holds the handlers of each feature and the front.
 type Server struct {
-	front    http.Handler
-	sessions *middleware.Sessions
-	auth     *auth.Handlers
-	health   *health.Handlers
-	settings *settings.Handlers
-	players  *players.Handlers
+	front        http.Handler
+	sessions     *middleware.Sessions
+	auth         *auth.Handlers
+	health       *health.Handlers
+	settings     *settings.Handlers
+	players      *players.Handlers
+	words        *words.Handlers
+	translations *translations.Handlers
 }
 
 // New creates the server on top of store, serving the built front in front.
 func New(cfg config.Config, store *postgres.Store, front fs.FS) *Server {
 	return &Server{
-		front:    frontend.Handler(front),
-		sessions: middleware.NewSessions(cfg, store),
-		auth:     auth.New(cfg, store),
-		health:   health.New(store),
-		settings: settings.New(cfg),
-		players:  players.New(cfg.PublicURL, store),
+		front:        frontend.Handler(front),
+		sessions:     middleware.NewSessions(cfg, store),
+		auth:         auth.New(cfg, store),
+		health:       health.New(store),
+		settings:     settings.New(cfg),
+		players:      players.New(cfg.PublicURL, store),
+		words:        words.New(store),
+		translations: translations.New(store),
 	}
 }
 
@@ -86,6 +92,18 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("POST /api/players", s.sessions.RequireGM(http.HandlerFunc(s.players.Create)))
 	mux.Handle("POST /api/players/{id}/link", s.sessions.RequireGM(http.HandlerFunc(s.players.RegenerateLink)))
 	mux.Handle("DELETE /api/players/{id}", s.sessions.RequireGM(http.HandlerFunc(s.players.Delete)))
+
+	mux.Handle("GET /api/words", s.sessions.RequireSession(http.HandlerFunc(s.words.List)))
+	mux.Handle("POST /api/words", s.sessions.RequireSession(http.HandlerFunc(s.words.Create)))
+	mux.Handle("GET /api/words/{id}", s.sessions.RequireSession(http.HandlerFunc(s.words.Get)))
+	mux.Handle("PUT /api/words/{id}/text", s.sessions.RequireSession(http.HandlerFunc(s.words.Rename)))
+	mux.Handle("DELETE /api/words/{id}", s.sessions.RequireSession(http.HandlerFunc(s.words.Delete)))
+	mux.Handle("POST /api/words/{id}/merge", s.sessions.RequireSession(http.HandlerFunc(s.words.Merge)))
+	mux.Handle("PUT /api/words/{id}/kind", s.sessions.RequireGM(http.HandlerFunc(s.words.ChangeKind)))
+
+	mux.Handle("POST /api/words/{id}/translations", s.sessions.RequireSession(http.HandlerFunc(s.translations.Add)))
+	mux.Handle("PUT /api/translations/{id}/note", s.sessions.RequireSession(http.HandlerFunc(s.translations.SetNote)))
+	mux.Handle("DELETE /api/translations/{id}", s.sessions.RequireSession(http.HandlerFunc(s.translations.Delete)))
 
 	root := http.NewServeMux()
 	root.Handle("/api/", middleware.JSON(mux))

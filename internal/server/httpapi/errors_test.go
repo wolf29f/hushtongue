@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json/v2"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -41,8 +42,9 @@ func TestWriteServiceError(t *testing.T) {
 		status int
 		code   ErrorCode
 	}{
-		{storage.ErrNotFound, http.StatusNotFound, CodeNotFound},
-		{storage.ErrNameTaken, http.StatusConflict, CodeNameTaken},
+		{fmt.Errorf("reading: %w", storage.ErrNotFound), http.StatusNotFound, CodeNotFound},
+		{storage.ErrNameTaken, http.StatusConflict, CodeAlreadyExists},
+		{&storage.WordExistsError{ExistingID: 4}, http.StatusConflict, CodeAlreadyExists},
 		{errors.New("boom"), http.StatusInternalServerError, CodeInternal},
 	}
 	for _, tt := range tests {
