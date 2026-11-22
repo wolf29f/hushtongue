@@ -1,7 +1,5 @@
-import { Form, NavLink, Outlet, useLoaderData, useRouteLoaderData } from "react-router";
-import type { Me } from "../api/auth.ts";
+import { Form, NavLink, Outlet, useLoaderData } from "react-router";
 import { menuFor } from "../menu.ts";
-import { NotFoundPage } from "../pages/NotFoundPage.tsx";
 import type { layoutLoader } from "../routes.tsx";
 
 /** Layout is the frame of the pages that need a session: the menu, then the page. */
@@ -43,10 +41,4 @@ export function Layout() {
       </main>
     </div>
   );
-}
-
-/** RequireGM shows the pages under it to the GM only, as missing pages to a player. */
-export function RequireGM() {
-  const me = useRouteLoaderData("layout") as Me;
-  return me.role === "gm" ? <Outlet /> : <NotFoundPage />;
 }
