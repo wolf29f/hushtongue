@@ -69,7 +69,7 @@ func WriteInternalError(w http.ResponseWriter, r *http.Request, err error) {
 func WriteServiceError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
-		WriteNotFound(w)
+		WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
 	case errors.Is(err, storage.ErrConflict):
 		WriteError(w, http.StatusConflict, CodeAlreadyExists, "Cet élément existe déjà.")
 	default:
@@ -77,17 +77,12 @@ func WriteServiceError(w http.ResponseWriter, r *http.Request, err error) {
 	}
 }
 
-// WriteNotFound answers with a 404.
-func WriteNotFound(w http.ResponseWriter) {
-	WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
-}
-
 // PathID returns the id of the request's path. It answers with a 404 and
 // returns false when the id isn't a number.
 func PathID(w http.ResponseWriter, r *http.Request) (int, bool) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		WriteNotFound(w)
+		WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
 		return 0, false
 	}
 	return id, true

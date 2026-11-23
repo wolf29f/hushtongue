@@ -24,7 +24,7 @@ func (s *Store) AddWord(ctx context.Context, userID int, language, text string) 
 		userID, language, text, normalized,
 	))
 	if isViolation(err, uniqueViolation) {
-		return storage.WordDetails{}, existingWord(ctx, s.pool, err, userID, 0, language, normalized, storage.KindRoot)
+		return storage.WordDetails{}, s.existingWord(ctx, err, userID, 0, language, normalized, storage.KindRoot)
 	}
 	return word, err
 }
@@ -79,16 +79,16 @@ func (s *Store) SaveWord(ctx context.Context, userID int, word storage.WordDetai
 		word.Language, word.Text, word.Normalized, word.Kind, word.ID, userID,
 	))
 	if isViolation(err, uniqueViolation) {
-		return storage.WordDetails{}, existingWord(ctx, s.pool, err, userID, word.ID, word.Language, word.Normalized, word.Kind)
+		return storage.WordDetails{}, s.existingWord(ctx, err, userID, word.ID, word.Language, word.Normalized, word.Kind)
 	}
 	return saved, notFoundIfNoRows(err)
 }
 
 // existingWord turns the unique violation err into a
 // *storage.WordExistsError naming the user's word it collides with.
-func existingWord(ctx context.Context, q querier, err error, userID, id int, language, normalized, kind string) error {
+func (s *Store) existingWord(ctx context.Context, err error, userID, id int, language, normalized, kind string) error {
 	var existingID int
-	lookupErr := q.QueryRow(ctx,
+	lookupErr := s.pool.QueryRow(ctx,
 		"SELECT id FROM words WHERE user_id = $1 AND lang = $2 AND normalized = $3 AND kind = $4 AND id != $5",
 		userID, language, normalized, kind, id,
 	).Scan(&existingID)
@@ -166,18 +166,14 @@ func (s *Store) ChangeWordKind(ctx context.Context, userID, id int, kind string)
 			return err
 		}
 
-		word, err = scanWord(tx.QueryRow(ctx,
-			"UPDATE words SET kind = $1 WHERE id = $2 AND user_id = $3 RETURNING id, lang, text, normalized, kind",
-			kind, id, userID,
-		))
-		return err
+		if _, err := tx.Exec(ctx, "UPDATE words SET kind = $1 WHERE id = $2 AND user_id = $3", kind, id, userID); err != nil {
+			return err
+		}
+		word.Kind = kind
+		return nil
 	})
 	if isViolation(err, uniqueViolation) {
-		current, getErr := s.Word(ctx, userID, id)
-		if getErr != nil {
-			return storage.WordDetails{}, errors.Join(err, getErr)
-		}
-		return storage.WordDetails{}, existingWord(ctx, s.pool, err, userID, id, current.Language, current.Normalized, kind)
+		return storage.WordDetails{}, s.existingWord(ctx, err, userID, id, word.Language, word.Normalized, kind)
 	}
 	if err != nil {
 		return storage.WordDetails{}, err
