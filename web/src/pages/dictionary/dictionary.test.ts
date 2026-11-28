@@ -1,6 +1,6 @@
 import { RouterContextProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
-import { dictionaryAction } from "./dictionary.ts";
+import { dictionaryAction, importAction } from "./dictionary.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -40,4 +40,27 @@ test("a word already there shows the whole list with that word", async () => {
   );
 
   expect(response.headers.get("Location")).toBe("/dictionary?lang=con&existing=2");
+});
+
+test("the import sends the file in base64", async () => {
+  const fetchMock = vi
+    .fn<typeof fetch>()
+    .mockResolvedValue(Response.json({ words_added: 1, translations_added: 0 }));
+  vi.stubGlobal("fetch", fetchMock);
+  const form = new FormData();
+  form.set("file", new File(['{"format":"hushtongue-export","é":1}'], "export.json"));
+  const request = new Request("http://localhost/dictionary/import", { method: "POST", body: form });
+
+  await importAction({
+    request,
+    url: new URL(request.url),
+    pattern: "/dictionary/import",
+    params: {},
+    context: new RouterContextProvider(),
+  });
+
+  const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+  expect(new TextDecoder().decode(Uint8Array.from(atob(body.file), (c) => c.charCodeAt(0)))).toBe(
+    '{"format":"hushtongue-export","é":1}',
+  );
 });

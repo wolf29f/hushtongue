@@ -2,7 +2,7 @@ import { type MiddlewareFunction, type RouteObject, redirect } from "react-route
 import { layoutLoader } from "./components/layout.ts";
 import { Layout } from "./components/Layout.tsx";
 import { ComingSoonPage } from "./pages/coming-soon/ComingSoonPage.tsx";
-import { dictionaryAction, dictionaryLoader } from "./pages/dictionary/dictionary.ts";
+import { dictionaryAction, dictionaryLoader, importAction } from "./pages/dictionary/dictionary.ts";
 import { DictionaryPage } from "./pages/dictionary/DictionaryPage.tsx";
 import { ErrorPage, LoadingPage, PageError } from "./pages/error/ErrorPage.tsx";
 import { LinkLoginPage } from "./pages/login/LinkLoginPage.tsx";
@@ -71,6 +71,7 @@ export const routes: RouteObject[] = [
               },
               { path: "dictionary/:id", loader: wordLoader, Component: WordPage },
               // Form actions, sent with fetchers
+              { path: "dictionary/import", action: importAction, Component: NotFoundPage },
               { path: "dictionary/:id/text", action: renameAction, Component: NotFoundPage },
               { path: "dictionary/:id/merge", action: mergeAction, Component: NotFoundPage },
               { path: "dictionary/:id/delete", action: deleteWordAction, Component: NotFoundPage },

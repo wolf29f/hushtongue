@@ -1,5 +1,6 @@
 import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from "react-router";
 import { errorMessage } from "../../api/auth.ts";
+import { importDictionary } from "../../api/dictimport.ts";
 import {
   createWord,
   existingWordID,
@@ -41,4 +42,23 @@ export async function dictionaryAction({ request }: ActionFunctionArgs) {
     }
     return { error: errorMessage(err) };
   }
+}
+
+/** importAction imports the export file of hushtongue v1 of the form. */
+export async function importAction({ request }: ActionFunctionArgs) {
+  const form = await request.formData();
+  try {
+    return { result: await importDictionary(await readBase64(form.get("file") as File)) };
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+}
+
+// readBase64 reads the file in base64, the encoding the API expects.
+async function readBase64(file: File): Promise<string> {
+  let binary = "";
+  for (const byte of new Uint8Array(await file.arrayBuffer())) {
+    binary += String.fromCharCode(byte);
+  }
+  return btoa(binary);
 }

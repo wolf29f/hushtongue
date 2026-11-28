@@ -12,6 +12,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { kindLabels, kindRoot, langCon, langSource } from "../../api/words.ts";
 import { useSettings } from "../../settings.ts";
 import type { dictionaryAction, dictionaryLoader } from "./dictionary.ts";
+import { ImportForm } from "./ImportForm.tsx";
 
 /** DictionaryPage lists the words of a language. */
 export function DictionaryPage() {
@@ -45,6 +46,7 @@ export function DictionaryPage() {
     <div className="flex flex-col gap-4">
       <title>Dictionnaire · hushtongue</title>
       <h1 className="text-2xl font-semibold">Dictionnaire</h1>
+      <ImportForm />
 
       <nav className="flex gap-2">
         {[langSource, langCon].map((language) => (
