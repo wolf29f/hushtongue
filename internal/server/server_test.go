@@ -351,6 +351,7 @@ func TestWordsRequireSession(t *testing.T) {
 		{http.MethodPost, path + "/translations"},
 		{http.MethodPut, "/api/translations/1/note"},
 		{http.MethodDelete, "/api/translations/1"},
+		{http.MethodPost, "/api/import"},
 	}
 	for _, route := range routes {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {

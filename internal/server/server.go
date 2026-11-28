@@ -11,6 +11,7 @@ import (
 
 	"github.com/wolf29f/hushtongue/internal/config"
 	"github.com/wolf29f/hushtongue/internal/server/auth"
+	"github.com/wolf29f/hushtongue/internal/server/dictimport"
 	"github.com/wolf29f/hushtongue/internal/server/frontend"
 	"github.com/wolf29f/hushtongue/internal/server/health"
 	"github.com/wolf29f/hushtongue/internal/server/middleware"
@@ -42,6 +43,7 @@ type Server struct {
 	players      *players.Handlers
 	words        *words.Handlers
 	translations *translations.Handlers
+	dictimport   *dictimport.Handlers
 }
 
 // New creates the server on top of store, serving the built front in front.
@@ -55,6 +57,7 @@ func New(cfg config.Config, store *postgres.Store, front fs.FS) *Server {
 		players:      players.New(cfg.PublicURL, store),
 		words:        words.New(store),
 		translations: translations.New(store),
+		dictimport:   dictimport.New(store),
 	}
 }
 
@@ -104,6 +107,8 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("POST /api/words/{id}/translations", s.sessions.RequireSession(http.HandlerFunc(s.translations.Add)))
 	mux.Handle("PUT /api/translations/{id}/note", s.sessions.RequireSession(http.HandlerFunc(s.translations.SetNote)))
 	mux.Handle("DELETE /api/translations/{id}", s.sessions.RequireSession(http.HandlerFunc(s.translations.Delete)))
+
+	mux.Handle("POST /api/import", s.sessions.RequireSession(http.HandlerFunc(s.dictimport.Import)))
 
 	root := http.NewServeMux()
 	root.Handle("/api/", middleware.JSON(mux))

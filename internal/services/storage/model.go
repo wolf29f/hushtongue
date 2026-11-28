@@ -56,6 +56,28 @@ type Translation struct {
 	Note   string // private note of the user, empty without one
 }
 
+// ImportedWord is a word of an imported dictionary. ID only links it to the
+// translations of the same import.
+type ImportedWord struct {
+	ID       int
+	Language string // source or con
+	Text     string
+	Kind     string
+}
+
+// ImportedTranslation links two words of the same import by their IDs.
+type ImportedTranslation struct {
+	SourceID int
+	ConID    int
+	Origin   string // manual or generated
+}
+
+// ImportResult counts the words and translations an import added.
+type ImportResult struct {
+	Words        int
+	Translations int
+}
+
 // User roles.
 const (
 	RoleGM     = "gm"
