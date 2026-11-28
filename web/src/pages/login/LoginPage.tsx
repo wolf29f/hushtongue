@@ -1,6 +1,6 @@
 import { Form, useActionData, useNavigation } from "react-router";
-import type { loginAction } from "../routes.tsx";
-import { useSettings } from "../settings.ts";
+import type { loginAction } from "./login.ts";
+import { useSettings } from "../../settings.ts";
 
 export function LoginPage() {
   const settings = useSettings();
@@ -9,6 +9,7 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
+      <title>Connexion · hushtongue</title>
       <div>
         <h1 className="text-3xl font-semibold">hushtongue</h1>
         <p className="text-gray-600">

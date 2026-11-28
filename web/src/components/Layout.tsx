@@ -1,13 +1,15 @@
-import { Form, NavLink, Outlet, useLoaderData } from "react-router";
+import { Form, NavLink, Outlet, useLoaderData, useNavigation } from "react-router";
 import { menuFor } from "../menu.ts";
-import type { layoutLoader } from "../routes.tsx";
+import type { layoutLoader } from "./layout.ts";
 
-/** Layout is the frame of the pages that need a session: the menu, then the page. */
+/** Layout shows the menu above the page. */
 export function Layout() {
   const me = useLoaderData<typeof layoutLoader>();
+  const loading = useNavigation().state === "loading";
 
   return (
     <div className="min-h-screen">
+      {loading && <div className="fixed inset-x-0 top-0 h-1 animate-pulse bg-blue-600" />}
       <header className="border-b border-gray-200">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <span className="font-semibold">hushtongue</span>
@@ -16,7 +18,8 @@ export function Layout() {
               <NavLink
                 key={entry.path}
                 to={entry.path}
-                end
+                // Else "/" would match every page
+                end={entry.path === "/"}
                 className={({ isActive }) =>
                   isActive ? "font-medium text-blue-700" : "text-gray-700 hover:text-blue-700"
                 }
@@ -29,7 +32,7 @@ export function Layout() {
             <span className="text-gray-600">{me.name}</span>
             <button
               type="submit"
-              className="rounded border border-gray-300 px-2 py-1 hover:bg-gray-100"
+              className="rounded border border-gray-300 px-2 py-2 hover:bg-gray-100"
             >
               Déconnexion
             </button>

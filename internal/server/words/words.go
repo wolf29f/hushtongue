@@ -13,7 +13,7 @@ import (
 
 // Store is the storage of the words the handlers need.
 type Store interface {
-	ListWords(ctx context.Context, userID int, language, query string) ([]storage.WordDetails, error)
+	ListWords(ctx context.Context, userID int, language, search string) ([]storage.WordDetails, error)
 	AddWord(ctx context.Context, userID int, language, text string) (storage.WordDetails, error)
 	Word(ctx context.Context, userID, id int) (storage.WordDetails, error)
 	SaveWord(ctx context.Context, userID int, word storage.WordDetails) (storage.WordDetails, error)
@@ -44,15 +44,15 @@ func newWordResponse(word storage.WordDetails) wordResponse {
 	return wordResponse{ID: word.ID, Language: word.Language, Text: word.Text, Kind: word.Kind}
 }
 
-// List serves GET /api/words?lang=&q=: the words of lang in alphabetical
-// order, filtered by q, ignoring case and diacritics.
+// List serves GET /api/words?lang=&search=: the words of lang in
+// alphabetical order, filtered by search, ignoring case and diacritics.
 func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
 	language := r.URL.Query().Get("lang")
 	if !validLanguage(w, language) {
 		return
 	}
-	query := strings.TrimSpace(r.URL.Query().Get("q"))
-	words, err := h.store.ListWords(r.Context(), httpapi.User(r.Context()).ID, language, query)
+	search := strings.TrimSpace(r.URL.Query().Get("search"))
+	words, err := h.store.ListWords(r.Context(), httpapi.User(r.Context()).ID, language, search)
 	if err != nil {
 		httpapi.WriteServiceError(w, r, err)
 		return

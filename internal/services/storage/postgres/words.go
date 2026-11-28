@@ -46,12 +46,12 @@ func (s *Store) ListWordDetails(ctx context.Context, userID int, language string
 // likeEscaper escapes the wildcards of LIKE, which can be words themselves.
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// ListWords lists the user's words of language containing query, ignoring
+// ListWords lists the user's words of language containing search, ignoring
 // case and diacritics, in alphabetical order.
-func (s *Store) ListWords(ctx context.Context, userID int, language, query string) ([]storage.WordDetails, error) {
+func (s *Store) ListWords(ctx context.Context, userID int, language, search string) ([]storage.WordDetails, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 AND normalized LIKE '%' || $3 || '%' ORDER BY normalized, kind`,
-		userID, language, likeEscaper.Replace(storage.Normalize(query)),
+		userID, language, likeEscaper.Replace(storage.Normalize(search)),
 	)
 	if err != nil {
 		return nil, err

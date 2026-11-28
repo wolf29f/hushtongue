@@ -1,19 +1,25 @@
 import { Navigate, useRouteError } from "react-router";
-import { isUnauthenticated } from "../api/auth.ts";
+import { isUnauthenticated } from "../../api/auth.ts";
 
-/**
- * ErrorPage shows an error thrown by a loader, an action or a page. A session
- * that ended while the app was open, expired or closed by the GM, sends back
- * to the login page.
- */
+/** ErrorPage shows an error full screen. A missing session goes to the login page. */
 export function ErrorPage() {
+  return (
+    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center p-6">
+      <PageError />
+    </main>
+  );
+}
+
+/** PageError shows an error under the menu. */
+export function PageError() {
   const error = useRouteError();
   if (isUnauthenticated(error)) {
     return <Navigate to="/login" replace />;
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
+    <div className="flex flex-col gap-4">
+      <title>Erreur · hushtongue</title>
       <h1 className="text-2xl font-semibold">Erreur</h1>
       <p className="text-red-700">
         {error instanceof Error ? error.message : "Erreur inattendue."}
@@ -25,11 +31,11 @@ export function ErrorPage() {
       >
         Réessayer
       </button>
-    </main>
+    </div>
   );
 }
 
-/** LoadingPage is shown while the loaders of the first page run. */
+/** LoadingPage is shown during the first load. */
 export function LoadingPage() {
   return <p className="p-6 text-gray-500">Chargement…</p>;
 }

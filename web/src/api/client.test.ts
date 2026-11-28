@@ -13,6 +13,15 @@ describe("toApiError", () => {
     );
   });
 
+  test("reads the details of the error", async () => {
+    const response = Response.json(
+      { error: "already_exists", message: "Ce mot existe déjà.", details: { existing_id: 4 } },
+      { status: 409 },
+    );
+
+    expect((await toApiError(response)).details).toEqual({ existing_id: 4 });
+  });
+
   test("makes an error for a page that isn't the API's", async () => {
     const response = new Response("<html>Bad Gateway</html>", { status: 502 });
 
@@ -85,6 +94,15 @@ describe("request", () => {
     await expect(request("GET", "/players")).rejects.toEqual(
       new ApiError(403, "forbidden", "Réservé au MJ."),
     );
+  });
+
+  test("throws the abort of an aborted call, not an unreachable server", async () => {
+    const abort = new DOMException("aborted", "AbortError");
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(abort));
+    const controller = new AbortController();
+    controller.abort();
+
+    await expect(request("GET", "/words", undefined, controller.signal)).rejects.toBe(abort);
   });
 
   test("throws an error when the server can't be reached", async () => {

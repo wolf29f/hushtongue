@@ -65,3 +65,11 @@ test("the user is asked to the API once, not on each page", async () => {
 
   expect(fetchMock.mock.calls.filter(([input]) => input === "/api/me")).toHaveLength(1);
 });
+
+test("the dictionary lists the language the user knows least", async () => {
+  const fetchMock = stubAPI({ name: "Ana", role: "player" });
+
+  await open("/dictionary");
+
+  expect(fetchMock.mock.calls.map(([input]) => input)).toContain("/api/words?lang=con&search=");
+});

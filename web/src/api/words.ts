@@ -1,0 +1,101 @@
+import { ApiError, request } from "./client.ts";
+
+export type Language = "source" | "con";
+export const langSource: Language = "source";
+export const langCon: Language = "con";
+
+export type Kind = "root" | "prefix" | "suffix";
+export const kindRoot: Kind = "root";
+export const kindPrefix: Kind = "prefix";
+export const kindSuffix: Kind = "suffix";
+
+/** kindLabels names the kinds of words. */
+export const kindLabels: Record<Kind, string> = {
+  root: "racine",
+  prefix: "préfixe",
+  suffix: "suffixe",
+};
+
+export type Word = {
+  id: number;
+  lang: Language;
+  text: string;
+  kind: Kind;
+};
+
+/** Translation is a link of a word to a word of the other language. */
+export type Translation = {
+  id: number;
+  word: { id: number; text: string };
+  origin: "manual" | "generated";
+  note: string;
+};
+
+/** WordSheet is a word with its translations. */
+export type WordSheet = Word & { translations: Translation[] };
+
+/** otherLanguage returns the language a word of lang is translated to. */
+export function otherLanguage(lang: Language): Language {
+  return lang === langSource ? langCon : langSource;
+}
+
+/** existingWordID returns the id of the word err collides with. */
+export function existingWordID(err: unknown): number | undefined {
+  if (err instanceof ApiError && err.code === "already_exists") {
+    return err.details.existing_id as number;
+  }
+  return undefined;
+}
+
+/** listWords lists the words of lang containing search. */
+export function listWords(lang: Language, search: string, signal?: AbortSignal): Promise<Word[]> {
+  return request("GET", `/words?${new URLSearchParams({ lang, search })}`, undefined, signal);
+}
+
+/** createWord adds a root. */
+export function createWord(lang: Language, text: string): Promise<Word> {
+  return request("POST", "/words", { lang, text });
+}
+
+export function getWord(id: number, signal?: AbortSignal): Promise<WordSheet> {
+  return request("GET", `/words/${id}`, undefined, signal);
+}
+
+export function renameWord(id: number, text: string): Promise<Word> {
+  return request("PUT", `/words/${id}/text`, { text });
+}
+
+/** changeWordKind sets the word's kind, which deletes its translations. */
+export function changeWordKind(id: number, kind: Kind): Promise<Word> {
+  return request("PUT", `/words/${id}/kind`, { kind });
+}
+
+/** mergeWords moves the word's translations to the word into, then deletes it. */
+export function mergeWords(id: number, into: number): Promise<void> {
+  return request("POST", `/words/${id}/merge`, { into });
+}
+
+/** deleteWord deletes the word and its translations. */
+export function deleteWord(id: number): Promise<void> {
+  return request("DELETE", `/words/${id}`);
+}
+
+/** addTranslation links the word to the word wordID. */
+export function addTranslation(id: number, wordID: number): Promise<void> {
+  return request("POST", `/words/${id}/translations`, { word_id: wordID });
+}
+
+/** addTranslationText links the word to the root text, created if missing. */
+export function addTranslationText(id: number, text: string): Promise<void> {
+  return request("POST", `/words/${id}/translations`, { text });
+}
+
+/** setTranslationNote sets the note of the link. An empty note removes it. */
+export function setTranslationNote(id: number, note: string): Promise<void> {
+  return request("PUT", `/translations/${id}/note`, { note });
+}
+
+/** deleteTranslation deletes the link, not its words. */
+export function deleteTranslation(id: number): Promise<void> {
+  return request("DELETE", `/translations/${id}`);
+}

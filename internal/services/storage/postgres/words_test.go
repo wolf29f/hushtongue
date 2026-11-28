@@ -45,8 +45,8 @@ func TestListWords(t *testing.T) {
 	f.word(t, "con", "ailo", "root")
 
 	tests := []struct {
-		query string
-		want  []int
+		search string
+		want   []int
 	}{
 		{"", []int{underscore, elephant.ID, me, mer}},
 		{"ELE", []int{elephant.ID}},
@@ -55,8 +55,8 @@ func TestListWords(t *testing.T) {
 		{"%", nil},
 	}
 	for _, tt := range tests {
-		t.Run("q="+tt.query, func(t *testing.T) {
-			words, err := f.store.ListWords(t.Context(), f.user, storage.LangSource, tt.query)
+		t.Run("search="+tt.search, func(t *testing.T) {
+			words, err := f.store.ListWords(t.Context(), f.user, storage.LangSource, tt.search)
 			if err != nil {
 				t.Fatalf("ListWords() failed: %v", err)
 			}
@@ -65,7 +65,7 @@ func TestListWords(t *testing.T) {
 				got = append(got, word.ID)
 			}
 			if !slices.Equal(got, tt.want) {
-				t.Errorf("ListWords(%q) = %v, want %v", tt.query, got, tt.want)
+				t.Errorf("ListWords(%q) = %v, want %v", tt.search, got, tt.want)
 			}
 		})
 	}

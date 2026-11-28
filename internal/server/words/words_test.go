@@ -21,7 +21,7 @@ type fakeStore struct {
 	words        []storage.WordDetails
 	translations map[int][]storage.Translation // by word id
 	merged       [2]int                        // from and into ids of the last merge
-	listed       [2]string                     // language and query of the last list
+	listed       [2]string                     // language and search of the last list
 	err          error
 }
 
@@ -50,8 +50,8 @@ func (s *fakeStore) existing(word storage.WordDetails) int {
 	return 0
 }
 
-func (s *fakeStore) ListWords(_ context.Context, _ int, language, query string) ([]storage.WordDetails, error) {
-	s.listed = [2]string{language, query}
+func (s *fakeStore) ListWords(_ context.Context, _ int, language, search string) ([]storage.WordDetails, error) {
+	s.listed = [2]string{language, search}
 	return s.words, s.err
 }
 
@@ -172,10 +172,10 @@ func assertError(t *testing.T, w *httptest.ResponseRecorder, status int, code ht
 }
 
 func TestList(t *testing.T) {
-	t.Run("lists the words of the language matching q", func(t *testing.T) {
+	t.Run("lists the words of the language matching search", func(t *testing.T) {
 		store := newFakeStore(storage.WordDetails{ID: 3, Language: "source", Text: "Éléphant", Kind: "root"})
 
-		w := serve(New(store), http.MethodGet, "/api/words?lang=source&q=+ele+", "")
+		w := serve(New(store), http.MethodGet, "/api/words?lang=source&search=+ele+", "")
 
 		var body []wordResponse
 		decode(t, w, &body)

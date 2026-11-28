@@ -6,16 +6,16 @@ export type Player = {
   name: string;
 };
 
-export function listPlayers(): Promise<Player[]> {
-  return request("GET", "/players");
+export function listPlayers(signal?: AbortSignal): Promise<Player[]> {
+  return request("GET", "/players", undefined, signal);
 }
 
-/** createPlayer creates a player and returns their magic link, given this once. */
+/** createPlayer creates a player and returns their magic link. */
 export function createPlayer(name: string): Promise<Player & { link: string }> {
   return request("POST", "/players", { name });
 }
 
-/** regenerateLink replaces the player's magic link, which ends their sessions, and returns the new one. */
+/** regenerateLink replaces the player's magic link and ends their sessions. */
 export function regenerateLink(id: number): Promise<{ link: string }> {
   return request("POST", `/players/${id}/link`);
 }

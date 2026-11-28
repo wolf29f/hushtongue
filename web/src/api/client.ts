@@ -1,32 +1,49 @@
-/** ApiError is a failed call to the API: code is for the front to react to, message is shown to the user. */
+/** ApiError is a failed API call; message is shown to the user. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** details holds extra data, like existing_id. */
+  readonly details: Record<string, unknown>;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    details: Record<string, unknown> = {},
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 
-/** UNAVAILABLE is the code of an error without an answer of the API: network down, server stopped. */
+/** UNAVAILABLE is the code used when the API doesn't answer. */
 export const UNAVAILABLE = "unavailable";
 
 const unavailableMessage = "Le serveur ne répond pas, réessayez plus tard.";
 
-/** request calls the API at path, sending body as JSON, and returns the decoded response. */
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** request calls the API with body as JSON. Loaders pass their signal. */
+export async function request<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
-      // The API refuses a modifying request without this header, even without a body
+      // Required by the API on every modifying request
       headers: method === "GET" ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
     });
-  } catch {
+  } catch (err) {
+    if (signal?.aborted) {
+      throw err;
+    }
     throw new ApiError(0, UNAVAILABLE, unavailableMessage);
   }
   if (!response.ok) {
@@ -38,20 +55,22 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   return (await response.json()) as T;
 }
 
-/** toApiError reads the error of a failed response, or makes one when the API didn't answer it. */
+/** toApiError reads the error of a failed response. */
 export async function toApiError(response: Response): Promise<ApiError> {
   try {
     const body: unknown = await response.json();
     if (isErrorBody(body)) {
-      return new ApiError(response.status, body.error, body.message);
+      return new ApiError(response.status, body.error, body.message, body.details);
     }
   } catch {
-    // Not JSON: the error page of a reverse proxy
+    // Not JSON: a reverse proxy error page
   }
   return new ApiError(response.status, UNAVAILABLE, unavailableMessage);
 }
 
-function isErrorBody(body: unknown): body is { error: string; message: string } {
+function isErrorBody(
+  body: unknown,
+): body is { error: string; message: string; details?: Record<string, unknown> } {
   return (
     typeof body === "object" &&
     body !== null &&

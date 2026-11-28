@@ -1,6 +1,6 @@
 import { request } from "./client.ts";
 
-/** Settings are the settings of the instance, readable without a session. */
+/** Settings are the instance settings. */
 export type Settings = {
   languages: {
     source: string;

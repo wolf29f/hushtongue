@@ -1,12 +1,9 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { getSettings, type Settings } from "../api/settings.ts";
-import { LoadingPage } from "../pages/ErrorPage.tsx";
+import { LoadingPage } from "../pages/error/ErrorPage.tsx";
 import { SettingsContext } from "../settings.ts";
 
-/**
- * SettingsProvider reads the settings of the instance once, then shows its
- * children, which read them with useSettings.
- */
+/** SettingsProvider loads the instance settings once, for useSettings. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [error, setError] = useState<string | null>(null);

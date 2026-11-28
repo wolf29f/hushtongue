@@ -8,9 +8,17 @@ export type Me = {
   role: Role;
 };
 
-/** isUnauthenticated tells whether err is the API refusing a request for lack of a session. */
+/** isUnauthenticated tells whether err is a missing session. */
 export function isUnauthenticated(err: unknown): boolean {
   return err instanceof ApiError && err.code === "unauthenticated";
+}
+
+/** errorMessage returns the message of an action error. It rethrows a missing session. */
+export function errorMessage(err: unknown): string {
+  if (isUnauthenticated(err)) {
+    throw err;
+  }
+  return (err as Error).message;
 }
 
 /** getMe returns the logged in user, or null without a session. */
