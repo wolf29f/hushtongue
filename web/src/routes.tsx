@@ -5,20 +5,20 @@ import { ComingSoonPage } from "./pages/coming-soon/ComingSoonPage.tsx";
 import { dictionaryAction, dictionaryLoader, importAction } from "./pages/dictionary/dictionary.ts";
 import { DictionaryPage } from "./pages/dictionary/DictionaryPage.tsx";
 import { ErrorPage, LoadingPage, PageError } from "./pages/error/ErrorPage.tsx";
-import { LinkLoginPage } from "./pages/login/LinkLoginPage.tsx";
-import { linkLoginLoader, loginAction, loginLoader, logoutAction } from "./pages/login/login.ts";
+import { LoginLinkPage } from "./pages/login/LoginLinkPage.tsx";
+import { loginLinkLoader, loginAction, loginLoader, logoutAction } from "./pages/login/login.ts";
 import { LoginPage } from "./pages/login/LoginPage.tsx";
 import { NotFoundPage } from "./pages/not-found/NotFoundPage.tsx";
 import {
   createPlayerAction,
   deletePlayerAction,
   playersLoader,
-  regenerateLinkAction,
+  regenerateLoginLinkAction,
 } from "./pages/players/players.ts";
 import { PlayersPage } from "./pages/players/PlayersPage.tsx";
 import {
   addTranslationAction,
-  memorizeAction,
+  addWordsAction,
   translateLoader,
 } from "./pages/translate/translate.ts";
 import { TranslatePage } from "./pages/translate/TranslatePage.tsx";
@@ -29,7 +29,7 @@ import {
   mergeAction,
   noteAction,
   renameAction,
-  unlinkAction,
+  deleteTranslationAction,
   wordLoader,
 } from "./pages/word/word.ts";
 import { WordPage } from "./pages/word/WordPage.tsx";
@@ -57,7 +57,7 @@ export const routes: RouteObject[] = [
     HydrateFallback: LoadingPage,
     children: [
       { path: "/login", loader: loginLoader, action: loginAction, Component: LoginPage },
-      { path: "/login/:token", loader: linkLoginLoader, Component: LinkLoginPage },
+      { path: "/login/:token", loader: loginLinkLoader, Component: LoginLinkPage },
       { path: "/logout", action: logoutAction },
       {
         middleware: [sessionMiddleware],
@@ -71,7 +71,7 @@ export const routes: RouteObject[] = [
               { index: true, loader: translateLoader, Component: TranslatePage },
               // Forms of the translation page: a token's root may not exist yet, hence no
               // dictionary/:id route
-              { path: "translate/words", action: memorizeAction, Component: NotFoundPage },
+              { path: "translate/words", action: addWordsAction, Component: NotFoundPage },
               {
                 path: "translate/translations",
                 action: addTranslationAction,
@@ -95,7 +95,11 @@ export const routes: RouteObject[] = [
                 Component: NotFoundPage,
               },
               { path: "translations/:id/note", action: noteAction, Component: NotFoundPage },
-              { path: "translations/:id/delete", action: unlinkAction, Component: NotFoundPage },
+              {
+                path: "translations/:id/delete",
+                action: deleteTranslationAction,
+                Component: NotFoundPage,
+              },
               { path: "texts", element: <ComingSoonPage title="Textes" /> },
               {
                 middleware: [gmMiddleware],
@@ -107,8 +111,8 @@ export const routes: RouteObject[] = [
                     Component: PlayersPage,
                   },
                   {
-                    path: "players/:id/link",
-                    action: regenerateLinkAction,
+                    path: "players/:id/login-link",
+                    action: regenerateLoginLinkAction,
                     Component: NotFoundPage,
                   },
                   {

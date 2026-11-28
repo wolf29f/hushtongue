@@ -5,9 +5,9 @@ import {
   statusUnknown,
   statusUntranslated,
   type Token,
-  type TokenTranslation,
 } from "../../../api/translate.ts";
-import type { unlinkAction } from "../../word/word.ts";
+import type { Translation } from "../../../api/words.ts";
+import type { deleteTranslationAction } from "../../word/word.ts";
 import { statusStyles } from "../status.ts";
 import { chosenTranslation } from "../translation.ts";
 
@@ -31,25 +31,25 @@ export function TokenChoice({
   onChoose: (id: number) => void;
   onAdd: () => void;
 }) {
-  const unlink = useFetcher<typeof unlinkAction>();
+  const deletion = useFetcher<typeof deleteTranslationAction>();
   const chosen = chosenTranslation(token, chosenID);
   // An unknown symbol is copied as is: neutral, not an error
   const style =
     token.symbol && token.status === statusUnknown ? "text-gray-500" : statusStyles[token.status];
 
-  function confirmUnlink(translation: TokenTranslation) {
-    if (window.confirm(`Supprimer le lien avec « ${translation.word.text} » ?`)) {
-      void unlink.submit(null, {
+  function confirmDeletion(translation: Translation) {
+    if (window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`)) {
+      void deletion.submit(null, {
         method: "post",
         action: `/translations/${translation.id}/delete`,
       });
     }
   }
 
-  function onKeyDown(e: KeyboardEvent, translation: TokenTranslation) {
+  function onKeyDown(e: KeyboardEvent, translation: Translation) {
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
-      confirmUnlink(translation);
+      confirmDeletion(translation);
     } else if (e.key === "+") {
       e.preventDefault();
       onAdd();
@@ -77,11 +77,11 @@ export function TokenChoice({
           </label>
           <button
             type="button"
-            onClick={() => confirmUnlink(translation)}
-            disabled={unlink.state !== "idle"}
+            onClick={() => confirmDeletion(translation)}
+            disabled={deletion.state !== "idle"}
             // Suppr on the translation does it from the keyboard
             tabIndex={-1}
-            aria-label={`Supprimer le lien avec « ${translation.word.text} »`}
+            aria-label={`Supprimer la traduction « ${translation.word.text} »`}
             className="rounded px-3 py-2 text-gray-400 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
           >
             ×
@@ -96,7 +96,7 @@ export function TokenChoice({
       >
         +
       </button>
-      {unlink.data?.error && <p className="text-sm text-red-700">{unlink.data.error}</p>}
+      {deletion.data?.error && <p className="text-sm text-red-700">{deletion.data.error}</p>}
     </fieldset>
   );
 }

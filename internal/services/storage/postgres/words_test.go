@@ -16,7 +16,7 @@ func TestAddWord(t *testing.T) {
 		if err != nil {
 			t.Fatalf("AddWord() failed: %v", err)
 		}
-		want := storage.WordDetails{ID: got.ID, Language: "source", Text: "Éléphant", Normalized: "elephant", Kind: "root"}
+		want := storage.Word{ID: got.ID, Language: "source", Text: "Éléphant", Normalized: "elephant", Kind: "root"}
 		if got != want {
 			t.Errorf("AddWord() = %+v, want %+v", got, want)
 		}
@@ -88,16 +88,16 @@ func TestListWordDetails(t *testing.T) {
 		re := f.word(t, "source", "re", "prefix")
 		f.word(t, "con", "ailo", "root")
 
-		got, err := f.store.ListWordDetails(t.Context(), f.user, storage.LangSource)
+		got, err := f.store.ListAllWords(t.Context(), f.user, storage.LangSource)
 		if err != nil {
-			t.Fatalf("ListWordDetails() failed: %v", err)
+			t.Fatalf("ListAllWords() failed: %v", err)
 		}
-		want := []storage.WordDetails{
+		want := []storage.Word{
 			{ID: mer, Language: "source", Text: "mer", Normalized: "mer", Kind: "root"},
 			{ID: re, Language: "source", Text: "re", Normalized: "re", Kind: "prefix"},
 		}
 		if !slices.Equal(got, want) {
-			t.Errorf("ListWordDetails(source) = %v, want %v", got, want)
+			t.Errorf("ListAllWords(source) = %v, want %v", got, want)
 		}
 	})
 }
@@ -107,7 +107,7 @@ func TestSaveWord(t *testing.T) {
 		f := newFixture(t)
 		mer := f.word(t, "source", "mer", "root")
 
-		got, err := f.store.SaveWord(t.Context(), f.user, storage.WordDetails{ID: mer, Language: "source", Text: "Mer", Kind: "root"})
+		got, err := f.store.SaveWord(t.Context(), f.user, storage.Word{ID: mer, Language: "source", Text: "Mer", Kind: "root"})
 		if err != nil {
 			t.Fatalf("SaveWord() failed: %v", err)
 		}
@@ -121,7 +121,7 @@ func TestSaveWord(t *testing.T) {
 		mer := f.word(t, "source", "mer", "root")
 		ciel := f.word(t, "source", "ciel", "root")
 
-		_, err := f.store.SaveWord(t.Context(), f.user, storage.WordDetails{ID: ciel, Language: "source", Text: "Mèr", Kind: "root"})
+		_, err := f.store.SaveWord(t.Context(), f.user, storage.Word{ID: ciel, Language: "source", Text: "Mèr", Kind: "root"})
 		if exists, ok := errors.AsType[*storage.WordExistsError](err); !ok || exists.ExistingID != mer {
 			t.Errorf("SaveWord() error = %v, want a WordExistsError for %d", err, mer)
 		}
@@ -132,7 +132,7 @@ func TestSaveWord(t *testing.T) {
 		f.word(t, "source", "re", "prefix")
 		ciel := f.word(t, "source", "ciel", "root")
 
-		if _, err := f.store.SaveWord(t.Context(), f.user, storage.WordDetails{ID: ciel, Language: "source", Text: "re", Kind: "root"}); err != nil {
+		if _, err := f.store.SaveWord(t.Context(), f.user, storage.Word{ID: ciel, Language: "source", Text: "re", Kind: "root"}); err != nil {
 			t.Fatalf("SaveWord() failed: %v", err)
 		}
 	})

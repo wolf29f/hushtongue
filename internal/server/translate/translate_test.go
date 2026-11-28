@@ -11,22 +11,22 @@ import (
 	"github.com/wolf29f/hushtongue/internal/services/storage"
 )
 
-// fakeStore answers with entries and completed, and records the last
-// completion it got.
+// fakeStore answers with sheets and suggested, and records the last
+// suggestion it was asked for.
 type fakeStore struct {
-	entries   map[string]storage.Entry
-	completed []storage.Word
+	sheets    map[string]storage.WordSheet
+	suggested []storage.WordRef
 	prefix    string
 	limit     int
 }
 
-func (s *fakeStore) LookupRoots(_ context.Context, _ int, _ string, _ []string) (map[string]storage.Entry, error) {
-	return s.entries, nil
+func (s *fakeStore) LookupRoots(_ context.Context, _ int, _ string, _ []string) (map[string]storage.WordSheet, error) {
+	return s.sheets, nil
 }
 
-func (s *fakeStore) CompleteRoots(_ context.Context, _ int, _, prefix string, limit int) ([]storage.Word, bool, error) {
+func (s *fakeStore) SuggestRoots(_ context.Context, _ int, _, prefix string, limit int) ([]storage.WordRef, bool, error) {
 	s.prefix, s.limit = prefix, limit
-	return s.completed, true, nil
+	return s.suggested, true, nil
 }
 
 // serve sends the request to handler, as a logged in user.
@@ -38,43 +38,43 @@ func serve(handler http.HandlerFunc, method, target, body string) *httptest.Resp
 	return w
 }
 
-func TestTranslate(t *testing.T) {
+func TestReadTokens(t *testing.T) {
 	t.Run("tells the status and translations of each token", func(t *testing.T) {
-		store := &fakeStore{entries: map[string]storage.Entry{
-			"mer":   {Word: storage.Word{ID: 1, Text: "mer"}, Translations: []storage.Translation{{ID: 7, Word: storage.Word{ID: 2, Text: "ailo"}, Note: "vague"}}},
-			"terre": {Word: storage.Word{ID: 3, Text: "terre"}},
-			",":     {Word: storage.Word{ID: 4, Text: ","}, Translations: []storage.Translation{{ID: 8, Word: storage.Word{ID: 5, Text: "?"}}}},
+		store := &fakeStore{sheets: map[string]storage.WordSheet{
+			"mer":   {Word: storage.WordRef{ID: 1, Text: "mer"}, Translations: []storage.Translation{{ID: 7, Word: storage.WordRef{ID: 2, Text: "ailo"}, Note: "vague"}}},
+			"terre": {Word: storage.WordRef{ID: 3, Text: "terre"}},
+			",":     {Word: storage.WordRef{ID: 4, Text: ","}, Translations: []storage.Translation{{ID: 8, Word: storage.WordRef{ID: 5, Text: "?"}}}},
 		}}
 
-		w := serve(New(store).Translate, "QUERY", "/api/translate", `{"lang": "source", "text": "Mer, terre ciel"}`)
+		w := serve(New(store).ReadTokens, "QUERY", "/api/tokens", `{"lang": "source", "text": "Mer, terre ciel"}`)
 
-		want := `[{"space":"","text":"Mer","symbol":false,"status":"translated","word_id":1,"translations":[{"id":7,"word":{"id":2,"text":"ailo"},"symbol":false,"note":"vague"}]},` +
-			`{"space":"","text":",","symbol":true,"status":"translated","word_id":4,"translations":[{"id":8,"word":{"id":5,"text":"?"},"symbol":true,"note":""}]},` +
-			`{"space":" ","text":"terre","symbol":false,"status":"untranslated","word_id":3,"translations":[]},` +
+		want := `[{"space":"","text":"Mer","symbol":false,"status":"translated","root_id":1,"translations":[{"id":7,"word":{"id":2,"text":"ailo"},"symbol":false,"origin":"","note":"vague"}]},` +
+			`{"space":"","text":",","symbol":true,"status":"translated","root_id":4,"translations":[{"id":8,"word":{"id":5,"text":"?"},"symbol":true,"origin":"","note":""}]},` +
+			`{"space":" ","text":"terre","symbol":false,"status":"untranslated","root_id":3,"translations":[]},` +
 			`{"space":" ","text":"ciel","symbol":false,"status":"unknown","translations":[]}]`
 		if got := strings.TrimSpace(w.Body.String()); w.Code != http.StatusOK || got != want {
-			t.Errorf("translate = %d %s, want 200 %s", w.Code, got, want)
+			t.Errorf("tokens = %d %s, want 200 %s", w.Code, got, want)
 		}
 	})
 
 	t.Run("refuses an unknown language", func(t *testing.T) {
-		w := serve(New(&fakeStore{}).Translate, "QUERY", "/api/translate", `{"lang": "en", "text": "sea"}`)
+		w := serve(New(&fakeStore{}).ReadTokens, "QUERY", "/api/tokens", `{"lang": "en", "text": "sea"}`)
 
 		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), string(httpapi.CodeInvalidRequest)) {
-			t.Errorf("translate = %d %s, want 400 %s", w.Code, w.Body, httpapi.CodeInvalidRequest)
+			t.Errorf("tokens = %d %s, want 400 %s", w.Code, w.Body, httpapi.CodeInvalidRequest)
 		}
 	})
 }
 
-func TestComplete(t *testing.T) {
-	store := &fakeStore{completed: []storage.Word{{ID: 1, Text: "mer"}}}
+func TestSuggest(t *testing.T) {
+	store := &fakeStore{suggested: []storage.WordRef{{ID: 1, Text: "mer"}}}
 
-	w := serve(New(store).Complete, http.MethodGet, "/api/complete?lang=source&search=+me+", "")
+	w := serve(New(store).Suggest, http.MethodGet, "/api/suggestions?lang=source&search=+me+", "")
 
 	if got, want := strings.TrimSpace(w.Body.String()), `{"words":[{"id":1,"text":"mer"}],"more":true}`; w.Code != http.StatusOK || got != want {
-		t.Errorf("complete = %d %s, want 200 %s", w.Code, got, want)
+		t.Errorf("suggestions = %d %s, want 200 %s", w.Code, got, want)
 	}
 	if store.prefix != "me" || store.limit != maxSuggestions {
-		t.Errorf("completed %q with limit %d, want me with %d", store.prefix, store.limit, maxSuggestions)
+		t.Errorf("suggested %q with limit %d, want me with %d", store.prefix, store.limit, maxSuggestions)
 	}
 }

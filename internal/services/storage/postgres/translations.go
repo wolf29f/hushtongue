@@ -68,7 +68,7 @@ func (s *Store) AddTranslation(ctx context.Context, userID, wordID, targetID int
 		if language == storage.LangCon {
 			sourceID, conID = targetID, wordID
 		}
-		return link(ctx, tx, userID, sourceID, conID, storage.OriginManual)
+		return insertTranslation(ctx, tx, userID, sourceID, conID, storage.OriginManual)
 	})
 }
 
@@ -93,7 +93,7 @@ func (s *Store) AddTranslationWord(ctx context.Context, userID, wordID int, text
 				return err
 			}
 		}
-		return link(ctx, tx, userID, sourceID, conID, storage.OriginManual)
+		return insertTranslation(ctx, tx, userID, sourceID, conID, storage.OriginManual)
 	})
 }
 
@@ -132,7 +132,7 @@ func (s *Store) SaveGeneratedTranslation(ctx context.Context, userID, wordID int
 					return err
 				}
 			}
-			if err := link(ctx, tx, userID, sourceID, conID, storage.OriginGenerated); err != nil {
+			if err := insertTranslation(ctx, tx, userID, sourceID, conID, storage.OriginGenerated); err != nil {
 				return err
 			}
 			full.WriteString(part.Con)
@@ -143,7 +143,7 @@ func (s *Store) SaveGeneratedTranslation(ctx context.Context, userID, wordID int
 			if err != nil {
 				return err
 			}
-			if err := link(ctx, tx, userID, wordID, fullID, storage.OriginGenerated); err != nil {
+			if err := insertTranslation(ctx, tx, userID, wordID, fullID, storage.OriginGenerated); err != nil {
 				return err
 			}
 		}
@@ -151,10 +151,10 @@ func (s *Store) SaveGeneratedTranslation(ctx context.Context, userID, wordID int
 	})
 }
 
-// link links the two words of the user, unless they already are. A word of
+// insertTranslation links the two words of the user, unless they already are. A word of
 // another user breaks the composite foreign keys and is reported as
 // storage.ErrNotFound.
-func link(ctx context.Context, q querier, userID, sourceID, conID int, origin string) error {
+func insertTranslation(ctx context.Context, q querier, userID, sourceID, conID int, origin string) error {
 	_, err := q.Exec(ctx,
 		"INSERT INTO translations (user_id, source_word_id, con_word_id, origin) VALUES ($1, $2, $3, $4) "+
 			"ON CONFLICT (source_word_id, con_word_id) DO NOTHING",

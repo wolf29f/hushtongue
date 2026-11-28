@@ -26,21 +26,21 @@ export function TranslationPicker({
   const add = useFetcher<typeof addTranslationAction>();
   const [search, setSearch] = useState("");
   const [typedSearch] = useDebounce(search, 300);
-  const [matches, setMatches] = useState<{ words: Word[]; error?: string }>();
+  const [results, setResults] = useState<{ words: Word[]; error?: string }>();
   const other = otherLanguage(lang);
   const language = useSettings().languages[other];
   const busy = add.state !== "idle";
   const linked = new Set(token.translations.map((translation) => translation.word.id));
-  const words = (matches?.words ?? []).filter((word) => !linked.has(word.id));
+  const words = (results?.words ?? []).filter((word) => !linked.has(word.id));
 
   // Lists the words containing search, after a pause in typing
   useEffect(() => {
     const controller = new AbortController();
     listWords(other, typedSearch.trim(), controller.signal).then(
-      (words) => setMatches({ words }),
+      (words) => setResults({ words }),
       (err: unknown) => {
         if (!controller.signal.aborted) {
-          setMatches({ words: [], error: (err as Error).message });
+          setResults({ words: [], error: (err as Error).message });
         }
       },
     );
@@ -58,7 +58,7 @@ export function TranslationPicker({
     <>
       <input type="hidden" name="lang" value={lang} />
       <input type="hidden" name="token" value={token.text} />
-      {token.word_id && <input type="hidden" name="word_id" value={token.word_id} />}
+      {token.root_id && <input type="hidden" name="root_id" value={token.root_id} />}
     </>
   );
 
@@ -100,8 +100,8 @@ export function TranslationPicker({
         </button>
       </add.Form>
       {add.data?.error && <p className="text-red-700">{add.data.error}</p>}
-      {matches?.error && <p className="text-red-700">{matches.error}</p>}
-      {matches && !matches.error && words.length === 0 ? (
+      {results?.error && <p className="text-red-700">{results.error}</p>}
+      {results && !results.error && words.length === 0 ? (
         <p className="text-sm text-gray-600">Aucun mot existant : Ajouter le crée.</p>
       ) : (
         <ul className="max-h-64 overflow-y-auto">

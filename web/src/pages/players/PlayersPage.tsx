@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFetcher, useLoaderData } from "react-router";
-import { LinkBox } from "./components/LinkBox.tsx";
+import { LoginLinkBox } from "./components/LoginLinkBox.tsx";
 import { PlayerRow } from "./components/PlayerRow.tsx";
 import type { createPlayerAction, playersLoader } from "./players.ts";
 
@@ -45,7 +45,7 @@ export function PlayersPage() {
 
       {create.data?.error && <p className="text-red-700">{create.data.error}</p>}
       {create.data?.player && (
-        <LinkBox name={create.data.player.name} link={create.data.player.link} />
+        <LoginLinkBox name={create.data.player.name} loginLink={create.data.player.login_link} />
       )}
 
       {players.length === 0 ? (

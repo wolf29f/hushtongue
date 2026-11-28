@@ -25,7 +25,7 @@ func TestIsolation(t *testing.T) {
 			return err
 		},
 		"SaveWord": func() error {
-			_, err := other.store.SaveWord(t.Context(), other.user, storage.WordDetails{ID: mer, Language: "source", Text: "terre", Kind: "root"})
+			_, err := other.store.SaveWord(t.Context(), other.user, storage.Word{ID: mer, Language: "source", Text: "terre", Kind: "root"})
 			return err
 		},
 		"MergeWords from": func() error {
@@ -92,17 +92,17 @@ func TestIsolation(t *testing.T) {
 	}
 
 	t.Run("lists only the user's words and links", func(t *testing.T) {
-		words, err := other.store.ListWordDetails(t.Context(), other.user, storage.LangSource)
+		words, err := other.store.ListAllWords(t.Context(), other.user, storage.LangSource)
 		if err != nil || len(words) != 1 || words[0].ID != ciel {
-			t.Errorf("ListWordDetails() = %v, %v, want ciel only", words, err)
+			t.Errorf("ListAllWords() = %v, %v, want ciel only", words, err)
 		}
 		entries, err := other.store.LookupRoots(t.Context(), other.user, storage.LangSource, []string{"mer", "ciel"})
 		if err != nil || len(entries) != 1 || len(entries["ciel"].Translations) != 0 {
 			t.Errorf("LookupRoots() = %v, %v, want ciel only, untranslated", entries, err)
 		}
-		completed, _, err := other.store.CompleteRoots(t.Context(), other.user, storage.LangSource, "mer", 5)
+		completed, _, err := other.store.SuggestRoots(t.Context(), other.user, storage.LangSource, "mer", 5)
 		if err != nil || len(completed) != 0 {
-			t.Errorf("CompleteRoots(mer) = %v, %v, want nothing", completed, err)
+			t.Errorf("SuggestRoots(mer) = %v, %v, want nothing", completed, err)
 		}
 	})
 }

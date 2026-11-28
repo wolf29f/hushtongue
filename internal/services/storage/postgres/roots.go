@@ -10,7 +10,7 @@ import (
 // LookupRoots returns the user's roots of language among the normalized
 // forms, with their translations, keyed by normalized form. A form without
 // a root is missing from the map.
-func (s *Store) LookupRoots(ctx context.Context, userID int, language string, normalized []string) (map[string]storage.Entry, error) {
+func (s *Store) LookupRoots(ctx context.Context, userID int, language string, normalized []string) (map[string]storage.WordSheet, error) {
 	query := "SELECT w.normalized, w.id, w.text, t.id, o.id, coalesce(o.text, ''), coalesce(t.origin, ''), coalesce(t.note, '') FROM words w " +
 		"LEFT JOIN translations t ON t.source_word_id = w.id LEFT JOIN words o ON o.id = t.con_word_id " +
 		"WHERE w.user_id = $1 AND w.lang = $2 AND w.kind = 'root' AND w.normalized = ANY($3) ORDER BY w.id, t.id"
@@ -24,32 +24,32 @@ func (s *Store) LookupRoots(ctx context.Context, userID int, language string, no
 	if err != nil {
 		return nil, err
 	}
-	entries := make(map[string]storage.Entry)
+	sheets := make(map[string]storage.WordSheet)
 	var form string
-	var word storage.Word
+	var word storage.WordRef
 	var translationID, otherID *int // null for a root without translation
 	var translation storage.Translation
 	_, err = pgx.ForEachRow(rows, []any{&form, &word.ID, &word.Text, &translationID, &otherID, &translation.Word.Text, &translation.Origin, &translation.Note}, func() error {
-		entry := entries[form]
-		entry.Word = word
+		sheet := sheets[form]
+		sheet.Word = word
 		if translationID != nil {
 			translation.ID, translation.Word.ID = *translationID, *otherID
-			entry.Translations = append(entry.Translations, translation)
+			sheet.Translations = append(sheet.Translations, translation)
 		}
-		entries[form] = entry
+		sheets[form] = sheet
 		return nil
 	})
 	if err != nil {
 		return nil, err
 	}
-	return entries, nil
+	return sheets, nil
 }
 
-// CompleteRoots returns up to limit roots of language close to prefix, best
+// SuggestRoots returns up to limit roots of language close to prefix, best
 // first, and whether more were left out. A root ranks by the similarity of
 // prefix with its closest part, then the shorter first, then in alphabetical
 // order.
-func (s *Store) CompleteRoots(ctx context.Context, userID int, language, prefix string, limit int) (words []storage.Word, more bool, err error) {
+func (s *Store) SuggestRoots(ctx context.Context, userID int, language, prefix string, limit int) (words []storage.WordRef, more bool, err error) {
 	normalized := storage.Normalize(prefix)
 	if normalized == "" {
 		return nil, false, nil
@@ -67,7 +67,7 @@ func (s *Store) CompleteRoots(ctx context.Context, userID int, language, prefix 
 		if err != nil {
 			return err
 		}
-		words, err = pgx.CollectRows(rows, pgx.RowToStructByPos[storage.Word])
+		words, err = pgx.CollectRows(rows, pgx.RowToStructByPos[storage.WordRef])
 		return err
 	})
 	if err != nil {

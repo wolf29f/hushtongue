@@ -68,10 +68,10 @@ func login(t *testing.T, h *Handlers) *http.Cookie {
 	return cookie
 }
 
-// addPlayer adds a player with the magic link token and returns them.
+// addPlayer adds a player with the login link token and returns them.
 func addPlayer(store *fakeStore, token string) storage.User {
 	player := storage.User{ID: 2, Name: "Ana", Role: storage.RolePlayer}
-	store.links[string(HashToken(token))] = player
+	store.loginLinks[string(HashToken(token))] = player
 	return player
 }
 
@@ -247,7 +247,7 @@ func TestLinkLogin(t *testing.T) {
 		h := New(testConfig, store)
 		player := addPlayer(store, "link")
 
-		w := serve(h.LinkLogin, `{"token": "link"}`)
+		w := serve(h.LoginWithLink, `{"token": "link"}`)
 
 		var body meResponse
 		decode(t, w, &body)
@@ -265,9 +265,9 @@ func TestLinkLogin(t *testing.T) {
 		store := newFakeStore()
 		h := New(testConfig, store)
 		addPlayer(store, "link")
-		serve(h.LinkLogin, `{"token": "link"}`)
+		serve(h.LoginWithLink, `{"token": "link"}`)
 
-		if w := serve(h.LinkLogin, `{"token": "link"}`); w.Code != http.StatusOK {
+		if w := serve(h.LoginWithLink, `{"token": "link"}`); w.Code != http.StatusOK {
 			t.Errorf("second link login = %d, want 200", w.Code)
 		}
 	})
@@ -275,7 +275,7 @@ func TestLinkLogin(t *testing.T) {
 	t.Run("refuses an unknown token", func(t *testing.T) {
 		h := New(testConfig, newFakeStore())
 
-		assertError(t, serve(h.LinkLogin, `{"token": "nope"}`), http.StatusUnauthorized, httpapi.CodeInvalidLink)
+		assertError(t, serve(h.LoginWithLink, `{"token": "nope"}`), http.StatusUnauthorized, httpapi.CodeInvalidLoginLink)
 	})
 }
 

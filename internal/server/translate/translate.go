@@ -1,5 +1,5 @@
 // Package translate tells what the dictionary of the logged in user knows of
-// a typed text, and completes the word being typed.
+// a typed text, and suggests roots for the word being typed.
 package translate
 
 import (
@@ -14,11 +14,11 @@ import (
 
 // Store is the storage of the dictionary the handlers need.
 type Store interface {
-	LookupRoots(ctx context.Context, userID int, language string, normalized []string) (map[string]storage.Entry, error)
-	CompleteRoots(ctx context.Context, userID int, language, prefix string, limit int) ([]storage.Word, bool, error)
+	LookupRoots(ctx context.Context, userID int, language string, normalized []string) (map[string]storage.WordSheet, error)
+	SuggestRoots(ctx context.Context, userID int, language, prefix string, limit int) ([]storage.WordRef, bool, error)
 }
 
-// Handlers serves the translate routes.
+// Handlers serves the routes of the translation page.
 type Handlers struct {
 	store Store
 }
@@ -35,7 +35,7 @@ const (
 	statusTranslated   = "translated"
 )
 
-type translateRequest struct {
+type tokensRequest struct {
 	Language string `json:"lang"`
 	Text     string `json:"text"`
 }
@@ -45,25 +45,26 @@ type tokenResponse struct {
 	Text         string                `json:"text"`
 	Symbol       bool                  `json:"symbol"`
 	Status       string                `json:"status"`
-	WordID       int                   `json:"word_id,omitzero"` // the root, when known
+	RootID       int                   `json:"root_id,omitzero"` // the root, when known
 	Translations []translationResponse `json:"translations"`
 }
 
 type translationResponse struct {
-	ID     int            `json:"id"`
-	Word   translatedWord `json:"word"`
-	Symbol bool           `json:"symbol"` // the word is a symbol, glued to the previous token
-	Note   string         `json:"note"`
+	ID     int             `json:"id"`
+	Word   wordRefResponse `json:"word"`
+	Symbol bool            `json:"symbol"` // the word is a symbol, glued to the previous token
+	Origin string          `json:"origin"`
+	Note   string          `json:"note"`
 }
 
-type translatedWord struct {
+type wordRefResponse struct {
 	ID   int    `json:"id"`
 	Text string `json:"text"`
 }
 
-// Translate serves QUERY /api/translate: the tokens of the text.
-func (h *Handlers) Translate(w http.ResponseWriter, r *http.Request) {
-	var req translateRequest
+// ReadTokens serves QUERY /api/tokens: the tokens of the text.
+func (h *Handlers) ReadTokens(w http.ResponseWriter, r *http.Request) {
+	var req tokensRequest
 	if !httpapi.ReadJSON(w, r, &req) {
 		return
 	}
@@ -76,7 +77,7 @@ func (h *Handlers) Translate(w http.ResponseWriter, r *http.Request) {
 	for i, token := range split {
 		normalized[i] = storage.Normalize(token.Text)
 	}
-	entries, err := h.store.LookupRoots(r.Context(), httpapi.User(r.Context()).ID, req.Language, normalized)
+	sheets, err := h.store.LookupRoots(r.Context(), httpapi.User(r.Context()).ID, req.Language, normalized)
 	if err != nil {
 		httpapi.WriteServiceError(w, r, err)
 		return
@@ -84,26 +85,27 @@ func (h *Handlers) Translate(w http.ResponseWriter, r *http.Request) {
 
 	response := make([]tokenResponse, len(split))
 	for i, token := range split {
-		entry, known := entries[normalized[i]]
+		sheet, known := sheets[normalized[i]]
 		response[i] = tokenResponse{
 			Space:        token.Space,
 			Text:         token.Text,
 			Symbol:       token.Symbol,
 			Status:       statusUnknown,
-			WordID:       entry.Word.ID,
-			Translations: make([]translationResponse, 0, len(entry.Translations)),
+			RootID:       sheet.Word.ID,
+			Translations: make([]translationResponse, 0, len(sheet.Translations)),
 		}
 		switch {
-		case len(entry.Translations) > 0:
+		case len(sheet.Translations) > 0:
 			response[i].Status = statusTranslated
 		case known:
 			response[i].Status = statusUntranslated
 		}
-		for _, translation := range entry.Translations {
+		for _, translation := range sheet.Translations {
 			response[i].Translations = append(response[i].Translations, translationResponse{
 				ID:     translation.ID,
-				Word:   translatedWord{ID: translation.Word.ID, Text: translation.Word.Text},
+				Word:   wordRefResponse{ID: translation.Word.ID, Text: translation.Word.Text},
 				Symbol: tokens.IsSymbol(translation.Word.Text),
+				Origin: translation.Origin,
 				Note:   translation.Note,
 			})
 		}
@@ -111,35 +113,30 @@ func (h *Handlers) Translate(w http.ResponseWriter, r *http.Request) {
 	httpapi.WriteJSON(w, http.StatusOK, response)
 }
 
-// maxSuggestions is the number of roots a completion returns.
+// maxSuggestions is the number of roots suggested.
 const maxSuggestions = 5
 
-type suggestionResponse struct {
-	ID   int    `json:"id"`
-	Text string `json:"text"`
+type suggestionsResponse struct {
+	Words []wordRefResponse `json:"words"`
+	More  bool              `json:"more"` // whether roots were left out
 }
 
-type completeResponse struct {
-	Words []suggestionResponse `json:"words"`
-	More  bool                 `json:"more"` // whether roots were left out
-}
-
-// Complete serves GET /api/complete?lang=&search=: the roots closest to search.
-func (h *Handlers) Complete(w http.ResponseWriter, r *http.Request) {
+// Suggest serves GET /api/suggestions?lang=&search=: the roots closest to search.
+func (h *Handlers) Suggest(w http.ResponseWriter, r *http.Request) {
 	language := r.URL.Query().Get("lang")
 	if !validLanguage(w, language) {
 		return
 	}
 	search := strings.TrimSpace(r.URL.Query().Get("search"))
-	words, more, err := h.store.CompleteRoots(r.Context(), httpapi.User(r.Context()).ID, language, search, maxSuggestions)
+	words, more, err := h.store.SuggestRoots(r.Context(), httpapi.User(r.Context()).ID, language, search, maxSuggestions)
 	if err != nil {
 		httpapi.WriteServiceError(w, r, err)
 		return
 	}
 
-	response := completeResponse{Words: make([]suggestionResponse, 0, len(words)), More: more}
+	response := suggestionsResponse{Words: make([]wordRefResponse, 0, len(words)), More: more}
 	for _, word := range words {
-		response.Words = append(response.Words, suggestionResponse{ID: word.ID, Text: word.Text})
+		response.Words = append(response.Words, wordRefResponse{ID: word.ID, Text: word.Text})
 	}
 	httpapi.WriteJSON(w, http.StatusOK, response)
 }

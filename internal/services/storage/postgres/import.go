@@ -27,7 +27,7 @@ func (s *Store) ImportDictionary(ctx context.Context, userID int, words []storag
 			ids[word.ID] = id
 		}
 		for _, translation := range translations {
-			if err := link(ctx, tx, userID, ids[translation.SourceID], ids[translation.ConID], translation.Origin); err != nil {
+			if err := insertTranslation(ctx, tx, userID, ids[translation.SourceID], ids[translation.ConID], translation.Origin); err != nil {
 				return err
 			}
 		}

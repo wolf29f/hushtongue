@@ -28,7 +28,7 @@ const (
 	CodeMethodNotAllowed     ErrorCode = "method_not_allowed"
 	CodeRequestTooLarge      ErrorCode = "request_too_large"
 	CodeUnsupportedMediaType ErrorCode = "unsupported_media_type"
-	CodeInvalidLink          ErrorCode = "invalid_link"
+	CodeInvalidLoginLink     ErrorCode = "invalid_login_link"
 	CodeAlreadyExists        ErrorCode = "already_exists"
 	CodeTooManyAttempts      ErrorCode = "too_many_attempts"
 	CodeInternal             ErrorCode = "internal"

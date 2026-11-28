@@ -1,14 +1,14 @@
 import { useRef, useState } from "react";
 
-/** LinkBox shows a magic link, given only once. */
-export function LinkBox({ name, link }: { name: string; link: string }) {
-  const [copiedLink, setCopiedLink] = useState("");
+/** LoginLinkBox shows a login link, given only once. */
+export function LoginLinkBox({ name, loginLink }: { name: string; loginLink: string }) {
+  const [copiedLoginLink, setCopiedLoginLink] = useState("");
   const field = useRef<HTMLInputElement>(null);
 
-  // Clipboard refused: select the link instead
+  // Clipboard refused: select the login link instead
   function copy() {
-    navigator.clipboard.writeText(link).then(
-      () => setCopiedLink(link),
+    navigator.clipboard.writeText(loginLink).then(
+      () => setCopiedLoginLink(loginLink),
       () => field.current?.select(),
     );
   }
@@ -23,7 +23,7 @@ export function LinkBox({ name, link }: { name: string; link: string }) {
         <input
           ref={field}
           readOnly
-          value={link}
+          value={loginLink}
           aria-label="Lien de connexion"
           onFocus={(e) => e.target.select()}
           className="min-w-0 flex-1 rounded border border-gray-300 bg-white px-3 py-2 font-mono"
@@ -35,7 +35,7 @@ export function LinkBox({ name, link }: { name: string; link: string }) {
             onClick={copy}
             className="rounded border border-gray-300 bg-white px-3 py-2 hover:bg-gray-100"
           >
-            {copiedLink === link ? "Copié" : "Copier"}
+            {copiedLoginLink === loginLink ? "Copié" : "Copier"}
           </button>
         )}
       </div>

@@ -6,7 +6,7 @@ import {
   statusUnknown,
   statusUntranslated,
   type Token,
-  translate,
+  readTokens,
 } from "../../api/translate.ts";
 import { otherLanguage } from "../../api/words.ts";
 import { useSettings } from "../../settings.ts";
@@ -14,8 +14,8 @@ import { TranslationPicker } from "./components/TranslationPicker.tsx";
 import { TextInput } from "./components/TextInput.tsx";
 import { statusStyles } from "./status.ts";
 import { TokenChoice } from "./components/TokenChoice.tsx";
-import type { memorizeAction, translateLoader } from "./translate.ts";
-import { type Choices, translateText } from "./translation.ts";
+import type { addWordsAction, translateLoader } from "./translate.ts";
+import { type Choices, buildTranslatedText } from "./translation.ts";
 
 /** TranslatePage translates a typed text, word by word. */
 export function TranslatePage() {
@@ -30,11 +30,11 @@ export function TranslatePage() {
   const [copiedText, setCopiedText] = useState("");
   const output = useRef<HTMLTextAreaElement>(null);
   const [reading, setReading] = useState<{ tokens: Token[]; error?: string }>({ tokens: [] });
-  const memorize = useFetcher<typeof memorizeAction>();
+  const addWords = useFetcher<typeof addWordsAction>();
 
   const empty = text.trim() === "";
   const tokens = empty ? [] : reading.tokens;
-  const translated = translateText(tokens, choices);
+  const translatedText = buildTranslatedText(tokens, choices);
   const addingToken = adding === undefined ? undefined : tokens[adding];
   const unknownWords = [
     ...new Set(
@@ -50,7 +50,7 @@ export function TranslatePage() {
       return;
     }
     const controller = new AbortController();
-    translate(lang, typedText, controller.signal).then(
+    readTokens(lang, typedText, controller.signal).then(
       (tokens) => setReading({ tokens }),
       (err: unknown) => {
         if (!controller.signal.aborted) {
@@ -63,8 +63,8 @@ export function TranslatePage() {
 
   // Clipboard refused: select the text instead
   function copy() {
-    navigator.clipboard.writeText(translated).then(
-      () => setCopiedText(translated),
+    navigator.clipboard.writeText(translatedText).then(
+      () => setCopiedText(translatedText),
       () => output.current?.select(),
     );
   }
@@ -116,8 +116,8 @@ export function TranslatePage() {
             <span className={statusStyles[statusUntranslated]}>sans traduction</span>
             <span className={statusStyles[statusUnknown]}>inconnu</span>
             <span>
-              Tab passe d'un mot à l'autre, ↑ ↓ change de traduction, + en ajoute une, Suppr retire
-              le lien.
+              Tab passe d'un mot à l'autre, ↑ ↓ change de traduction, + en ajoute une, Suppr la
+              supprime.
             </span>
           </p>
           {addingToken && (
@@ -129,21 +129,21 @@ export function TranslatePage() {
             />
           )}
           {unknownWords.length > 0 && (
-            <memorize.Form method="post" action="/translate/words">
+            <addWords.Form method="post" action="/translate/words">
               <input type="hidden" name="lang" value={lang} />
               {unknownWords.map((word) => (
                 <input key={word} type="hidden" name="word" value={word} />
               ))}
               <button
                 type="submit"
-                disabled={memorize.state !== "idle"}
+                disabled={addWords.state !== "idle"}
                 className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-100 disabled:opacity-50"
               >
                 Mémoriser les nouveaux mots ({unknownWords.length})
               </button>
-            </memorize.Form>
+            </addWords.Form>
           )}
-          {memorize.data?.error && <p className="text-red-700">{memorize.data.error}</p>}
+          {addWords.data?.error && <p className="text-red-700">{addWords.data.error}</p>}
         </section>
       )}
 
@@ -153,7 +153,7 @@ export function TranslatePage() {
           <textarea
             ref={output}
             readOnly
-            value={translated}
+            value={translatedText}
             rows={4}
             aria-label={`Texte en ${languages[other]}`}
             onFocus={(e) => e.target.select()}
@@ -166,7 +166,7 @@ export function TranslatePage() {
               onClick={copy}
               className="self-start rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800"
             >
-              {copiedText === translated ? "Copié" : "Copier"}
+              {copiedText === translatedText ? "Copié" : "Copier"}
             </button>
           )}
         </section>

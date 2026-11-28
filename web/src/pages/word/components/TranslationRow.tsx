@@ -1,18 +1,18 @@
 import { type SubmitEvent, useState } from "react";
 import { Link, useFetcher } from "react-router";
 import type { Translation } from "../../../api/words.ts";
-import type { noteAction, unlinkAction } from "../word.ts";
+import type { noteAction, deleteTranslationAction } from "../word.ts";
 
 /** TranslationRow shows a translation, its note and its actions. */
 export function TranslationRow({ translation }: { translation: Translation }) {
   const note = useFetcher<typeof noteAction>();
-  const unlink = useFetcher<typeof unlinkAction>();
+  const deletion = useFetcher<typeof deleteTranslationAction>();
   const [editingNote, setEditingNote] = useState(false);
   // Shows the note being saved
   const shownNote = note.formData ? String(note.formData.get("note")) : translation.note;
 
-  function confirmUnlink(e: SubmitEvent) {
-    if (!window.confirm(`Supprimer le lien avec « ${translation.word.text} » ?`)) {
+  function confirmDeletion(e: SubmitEvent) {
+    if (!window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`)) {
       e.preventDefault();
     }
   }
@@ -37,19 +37,19 @@ export function TranslationRow({ translation }: { translation: Translation }) {
         >
           {shownNote ? "Modifier la note" : "Ajouter une note"}
         </button>
-        <unlink.Form
+        <deletion.Form
           method="post"
           action={`/translations/${translation.id}/delete`}
-          onSubmit={confirmUnlink}
+          onSubmit={confirmDeletion}
         >
           <button
             type="submit"
-            disabled={unlink.state !== "idle"}
+            disabled={deletion.state !== "idle"}
             className="rounded px-2 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
           >
             Supprimer
           </button>
-        </unlink.Form>
+        </deletion.Form>
       </div>
       {editingNote ? (
         <note.Form
@@ -78,7 +78,7 @@ export function TranslationRow({ translation }: { translation: Translation }) {
         shownNote && <p className="text-sm text-gray-600 italic">{shownNote}</p>
       )}
       {note.data?.error && <p className="text-sm text-red-700">{note.data.error}</p>}
-      {unlink.data?.error && <p className="text-sm text-red-700">{unlink.data.error}</p>}
+      {deletion.data?.error && <p className="text-sm text-red-700">{deletion.data.error}</p>}
     </li>
   );
 }

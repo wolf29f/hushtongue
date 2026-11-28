@@ -44,7 +44,7 @@ func TestMigrate(t *testing.T) {
 		assertViolation(t, err, "23505") // unique_violation
 	})
 
-	t.Run("gives no magic link to the GM", func(t *testing.T) {
+	t.Run("gives no login link to the GM", func(t *testing.T) {
 		pool := pgtest.New(t)
 
 		err := execErr(t, pool, `INSERT INTO users (name, role, login_token_hash) VALUES ('mj', 'gm', '\x01')`)

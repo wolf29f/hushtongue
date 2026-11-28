@@ -23,10 +23,15 @@ export type Word = {
   kind: Kind;
 };
 
-/** Translation is a link of a word to a word of the other language. */
+/** WordRef cites a word by its id and text. */
+export type WordRef = { id: number; text: string };
+
+/** Translation links a word to a word of the other language, seen from the first one. */
 export type Translation = {
   id: number;
-  word: { id: number; text: string };
+  word: WordRef;
+  /** symbol tells whether the word is a symbol, glued to the previous token. */
+  symbol: boolean;
   origin: "manual" | "generated";
   note: string;
 };
@@ -52,8 +57,8 @@ export function listWords(lang: Language, search: string, signal?: AbortSignal):
   return request("GET", `/words?${new URLSearchParams({ lang, search })}`, undefined, signal);
 }
 
-/** createWord adds a root. */
-export function createWord(lang: Language, text: string): Promise<Word> {
+/** addWord adds a root. */
+export function addWord(lang: Language, text: string): Promise<Word> {
   return request("POST", "/words", { lang, text });
 }
 
@@ -90,12 +95,12 @@ export function addTranslationText(id: number, text: string): Promise<void> {
   return request("POST", `/words/${id}/translations`, { text });
 }
 
-/** setTranslationNote sets the note of the link. An empty note removes it. */
+/** setTranslationNote sets the note of the translation. An empty note removes it. */
 export function setTranslationNote(id: number, note: string): Promise<void> {
   return request("PUT", `/translations/${id}/note`, { note });
 }
 
-/** deleteTranslation deletes the link, not its words. */
+/** deleteTranslation deletes the translation, not its words. */
 export function deleteTranslation(id: number): Promise<void> {
   return request("DELETE", `/translations/${id}`);
 }

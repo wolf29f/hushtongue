@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Token } from "../../api/translate.ts";
-import { translateText, wordAt } from "./translation.ts";
+import { buildTranslatedText, wordAt } from "./translation.ts";
 
 // token builds a token translated by translations, a symbol when it has no letter
 function token(space: string, text: string, ...translations: string[]): Token {
@@ -13,6 +13,7 @@ function token(space: string, text: string, ...translations: string[]): Token {
       id: index + 1,
       word: { id: 100 + index, text: translation },
       symbol: !/\p{L}/u.test(translation),
+      origin: "manual",
       note: "",
     })),
   };
@@ -21,25 +22,27 @@ function token(space: string, text: string, ...translations: string[]): Token {
 test("a symbol translated by a word is spaced like a word", () => {
   const tokens = [token("", "tu", "kaso"), token(" ", "viens", "va"), token("", "?", "na")];
 
-  expect(translateText(tokens, {})).toBe("kaso va na");
+  expect(buildTranslatedText(tokens, {})).toBe("kaso va na");
 });
 
 test("the word following a symbol translated by a word is spaced too", () => {
-  expect(translateText([token("", "?", "na"), token("", "oui", "ya")], {})).toBe("na ya");
+  expect(buildTranslatedText([token("", "?", "na"), token("", "oui", "ya")], {})).toBe("na ya");
 });
 
 test("a word translated by a symbol is glued to the previous token", () => {
-  expect(translateText([token("", "kaso", "viens"), token(" ", "na", "?")], {})).toBe("viens?");
+  expect(buildTranslatedText([token("", "kaso", "viens"), token(" ", "na", "?")], {})).toBe(
+    "viens?",
+  );
 });
 
 test("an untranslated token is copied with its typed spacing", () => {
   const tokens = [token("", "«"), token("", "Mer", "ailo"), token("", "»"), token("\n", "ciel")];
 
-  expect(translateText(tokens, {})).toBe("«ailo»\nciel");
+  expect(buildTranslatedText(tokens, {})).toBe("«ailo»\nciel");
 });
 
 test("the chosen translation replaces the first one", () => {
-  expect(translateText([token("", "mer", "ailo", "vora")], { 0: 2 })).toBe("vora");
+  expect(buildTranslatedText([token("", "mer", "ailo", "vora")], { 0: 2 })).toBe("vora");
 });
 
 test("wordAt finds the word under the caret, not a symbol", () => {

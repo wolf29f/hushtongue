@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createPlayer, deletePlayer, regenerateLink } from "./players.ts";
+import { createPlayer, deletePlayer, regenerateLoginLink } from "./players.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -9,26 +9,26 @@ test("createPlayer sends the name", async () => {
   const fetchMock = vi
     .fn<typeof fetch>()
     .mockResolvedValue(
-      Response.json({ id: 2, name: "Ana", link: "http://h/login/t" }, { status: 201 }),
+      Response.json({ id: 2, name: "Ana", login_link: "http://h/login/t" }, { status: 201 }),
     );
   vi.stubGlobal("fetch", fetchMock);
 
-  expect(await createPlayer("Ana")).toEqual({ id: 2, name: "Ana", link: "http://h/login/t" });
+  expect(await createPlayer("Ana")).toEqual({ id: 2, name: "Ana", login_link: "http://h/login/t" });
   expect(fetchMock).toHaveBeenCalledWith(
     "/api/players",
     expect.objectContaining({ method: "POST", body: '{"name":"Ana"}' }),
   );
 });
 
-test("regenerateLink calls the player's link route", async () => {
+test("regenerateLoginLink calls the player's login link route", async () => {
   const fetchMock = vi
     .fn<typeof fetch>()
-    .mockResolvedValue(Response.json({ link: "http://h/login/u" }));
+    .mockResolvedValue(Response.json({ login_link: "http://h/login/u" }));
   vi.stubGlobal("fetch", fetchMock);
 
-  expect(await regenerateLink(2)).toEqual({ link: "http://h/login/u" });
+  expect(await regenerateLoginLink(2)).toEqual({ login_link: "http://h/login/u" });
   expect(fetchMock).toHaveBeenCalledWith(
-    "/api/players/2/link",
+    "/api/players/2/login-link",
     expect.objectContaining({ method: "POST" }),
   );
 });

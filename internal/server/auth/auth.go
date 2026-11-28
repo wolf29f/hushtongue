@@ -37,7 +37,7 @@ const (
 // Store is the storage of the users and sessions the handlers need.
 type Store interface {
 	GM(ctx context.Context) (storage.User, error)
-	PlayerByLink(ctx context.Context, linkHash []byte) (storage.User, error)
+	PlayerByLoginLink(ctx context.Context, loginLinkHash []byte) (storage.User, error)
 	CreateSession(ctx context.Context, tokenHash []byte, userID int, lifetime time.Duration) error
 	DeleteSession(ctx context.Context, tokenHash []byte) error
 	PurgeSessions(ctx context.Context) (int64, error)
@@ -154,21 +154,21 @@ func (h *Handlers) Logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-type linkLoginRequest struct {
+type loginWithLinkRequest struct {
 	Token string `json:"token"`
 }
 
-// LinkLogin serves POST /api/login/link: it logs the player in with the token
-// of their magic link.
-func (h *Handlers) LinkLogin(w http.ResponseWriter, r *http.Request) {
-	var req linkLoginRequest
+// LoginWithLink serves POST /api/login/link: it logs the player in with the token
+// of their login link.
+func (h *Handlers) LoginWithLink(w http.ResponseWriter, r *http.Request) {
+	var req loginWithLinkRequest
 	if !httpapi.ReadJSON(w, r, &req) {
 		return
 	}
-	player, err := h.store.PlayerByLink(r.Context(), HashToken(req.Token))
+	player, err := h.store.PlayerByLoginLink(r.Context(), HashToken(req.Token))
 	if err != nil {
 		if errors.Is(err, storage.ErrNotFound) {
-			httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeInvalidLink, "Lien de connexion invalide, demandez-en un nouveau au MJ.")
+			httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeInvalidLoginLink, "Lien de connexion invalide, demandez-en un nouveau au MJ.")
 			return
 		}
 		httpapi.WriteInternalError(w, r, err)
@@ -193,7 +193,7 @@ func NewToken() (string, []byte, error) {
 }
 
 // HashToken returns the hash of the token, the form stored in the database
-// for the sessions and the magic links.
+// for the sessions and the login links.
 func HashToken(token string) []byte {
 	hash := sha256.Sum256([]byte(token))
 	return hash[:]

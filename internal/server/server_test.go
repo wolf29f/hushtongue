@@ -199,8 +199,8 @@ func login(t *testing.T, s *Server) *http.Cookie {
 }
 
 type player struct {
-	ID   int    `json:"id"`
-	Link string `json:"link"`
+	ID        int    `json:"id"`
+	LoginLink string `json:"login_link"`
 }
 
 // createPlayer creates the player as the GM.
@@ -215,9 +215,9 @@ func createPlayer(t *testing.T, s *Server, gm *http.Cookie, name string) player 
 	return created
 }
 
-// linkLogin logs in with the magic link.
-func linkLogin(s *Server, link string) *httptest.ResponseRecorder {
-	token := link[strings.LastIndex(link, "/")+1:]
+// linkLogin logs in with the login link.
+func loginWithLink(s *Server, loginLink string) *httptest.ResponseRecorder {
+	token := loginLink[strings.LastIndex(loginLink, "/")+1:]
 	return serve(s, http.MethodPost, "/api/login/link", `{"token": "`+token+`"}`)
 }
 
@@ -230,7 +230,7 @@ func TestReady(t *testing.T) {
 func TestPlayersRequireGM(t *testing.T) {
 	s := newTestServer(t)
 	created := createPlayer(t, s, login(t, s), "Ana")
-	playerCookie := sessionCookieOf(linkLogin(s, created.Link))
+	playerCookie := sessionCookieOf(loginWithLink(s, created.LoginLink))
 	path := "/api/players/" + strconv.Itoa(created.ID)
 
 	routes := []struct {
@@ -239,7 +239,7 @@ func TestPlayersRequireGM(t *testing.T) {
 	}{
 		{http.MethodGet, "/api/players"},
 		{http.MethodPost, "/api/players"},
-		{http.MethodPost, path + "/link"},
+		{http.MethodPost, path + "/login-link"},
 		{http.MethodDelete, path},
 	}
 	for _, route := range routes {
@@ -263,20 +263,20 @@ func TestPlayerLifecycle(t *testing.T) {
 	created := createPlayer(t, s, gm, "Ana")
 	assertError(t, serve(s, http.MethodPost, "/api/players", `{"name": "mj"}`, gm), http.StatusConflict, httpapi.CodeAlreadyExists)
 
-	oldSession := sessionCookieOf(linkLogin(s, created.Link))
+	oldSession := sessionCookieOf(loginWithLink(s, created.LoginLink))
 	if w := serve(s, http.MethodGet, "/api/me", "", oldSession); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"name":"Ana"`) {
 		t.Fatalf("player me = %d %s, want 200 Ana", w.Code, w.Body)
 	}
 
-	w := serve(s, http.MethodPost, "/api/players/"+strconv.Itoa(created.ID)+"/link", "{}", gm)
+	w := serve(s, http.MethodPost, "/api/players/"+strconv.Itoa(created.ID)+"/login-link", "{}", gm)
 	var regenerated player
 	decode(t, w, &regenerated)
 	if w.Code != http.StatusOK {
 		t.Fatalf("regenerate = %d, want 200", w.Code)
 	}
 	assertError(t, serve(s, http.MethodGet, "/api/me", "", oldSession), http.StatusUnauthorized, httpapi.CodeUnauthenticated)
-	assertError(t, linkLogin(s, created.Link), http.StatusUnauthorized, httpapi.CodeInvalidLink)
-	newSession := sessionCookieOf(linkLogin(s, regenerated.Link))
+	assertError(t, loginWithLink(s, created.LoginLink), http.StatusUnauthorized, httpapi.CodeInvalidLoginLink)
+	newSession := sessionCookieOf(loginWithLink(s, regenerated.LoginLink))
 	if newSession == nil {
 		t.Fatal("login with the new link refused")
 	}
@@ -334,7 +334,7 @@ func TestWordsRequireSession(t *testing.T) {
 	s := newTestServer(t)
 	gm := login(t, s)
 	mer := addWord(t, s, gm, "source", "mer")
-	playerCookie := sessionCookieOf(linkLogin(s, createPlayer(t, s, gm, "Ana").Link))
+	playerCookie := sessionCookieOf(loginWithLink(s, createPlayer(t, s, gm, "Ana").LoginLink))
 	path := "/api/words/" + strconv.Itoa(mer.ID)
 
 	routes := []struct {
@@ -351,8 +351,8 @@ func TestWordsRequireSession(t *testing.T) {
 		{http.MethodPost, path + "/translations"},
 		{http.MethodPut, "/api/translations/1/note"},
 		{http.MethodDelete, "/api/translations/1"},
-		{"QUERY", "/api/translate"},
-		{http.MethodGet, "/api/complete?lang=source"},
+		{"QUERY", "/api/tokens"},
+		{http.MethodGet, "/api/suggestions?lang=source"},
 		{http.MethodPost, "/api/import"},
 	}
 	for _, route := range routes {
@@ -376,8 +376,8 @@ func TestDictionaryIsolation(t *testing.T) {
 	if w := serve(s, http.MethodPost, "/api/words/"+strconv.Itoa(mer.ID)+"/translations", `{"text": "ailo"}`, gm); w.Code != http.StatusNoContent {
 		t.Fatalf("adding translation = %d %s, want 204", w.Code, w.Body)
 	}
-	link := sheet(t, s, gm, mer.ID).Translations[0]
-	playerCookie := sessionCookieOf(linkLogin(s, createPlayer(t, s, gm, "Ana").Link))
+	translation := sheet(t, s, gm, mer.ID).Translations[0]
+	playerCookie := sessionCookieOf(loginWithLink(s, createPlayer(t, s, gm, "Ana").LoginLink))
 	own := addWord(t, s, playerCookie, "source", "ciel")
 	path := "/api/words/" + strconv.Itoa(mer.ID)
 
@@ -392,9 +392,9 @@ func TestDictionaryIsolation(t *testing.T) {
 		{http.MethodPost, path + "/merge", `{"into": ` + strconv.Itoa(own.ID) + `}`},
 		{http.MethodPost, "/api/words/" + strconv.Itoa(own.ID) + "/merge", `{"into": ` + strconv.Itoa(mer.ID) + `}`},
 		{http.MethodPost, path + "/translations", `{"text": "vora"}`},
-		{http.MethodPost, "/api/words/" + strconv.Itoa(own.ID) + "/translations", `{"word_id": ` + strconv.Itoa(link.Word.ID) + `}`},
-		{http.MethodPut, "/api/translations/" + strconv.Itoa(link.ID) + "/note", `{"note": "vu"}`},
-		{http.MethodDelete, "/api/translations/" + strconv.Itoa(link.ID), "{}"},
+		{http.MethodPost, "/api/words/" + strconv.Itoa(own.ID) + "/translations", `{"word_id": ` + strconv.Itoa(translation.Word.ID) + `}`},
+		{http.MethodPut, "/api/translations/" + strconv.Itoa(translation.ID) + "/note", `{"note": "vu"}`},
+		{http.MethodDelete, "/api/translations/" + strconv.Itoa(translation.ID), "{}"},
 	}
 	for _, req := range requests {
 		t.Run(req.method+" "+req.path+" "+req.body, func(t *testing.T) {
@@ -437,7 +437,7 @@ func TestDictionaryLifecycle(t *testing.T) {
 		t.Fatalf("set note = %d %s, want 204", w.Code, w.Body)
 	}
 	if got := sheet(t, s, gm, mer.ID).Translations[1]; got.Note != "au sens figuré" {
-		t.Fatalf("vora's link = %+v, want its note", got)
+		t.Fatalf("vora's translation = %+v, want its note", got)
 	}
 
 	w := serve(s, http.MethodPut, merPath+"/text", `{"text": "Mere"}`, gm)
@@ -481,8 +481,8 @@ func TestDictionaryLifecycle(t *testing.T) {
 	}
 }
 
-// TestTranslate checks that QUERY reaches its route, past the middlewares.
-func TestTranslate(t *testing.T) {
+// TestTokens checks that QUERY reaches its route, past the middlewares.
+func TestTokens(t *testing.T) {
 	s := newTestServer(t)
 	gm := login(t, s)
 	mer := addWord(t, s, gm, "source", "mer")
@@ -490,10 +490,10 @@ func TestTranslate(t *testing.T) {
 		t.Fatalf("adding translation = %d %s, want 204", w.Code, w.Body)
 	}
 
-	if w := serve(s, "QUERY", "/api/translate", `{"lang": "source", "text": "la mer"}`, gm); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"text":"ailo"`) {
-		t.Errorf("translate = %d %s, want 200 with ailo", w.Code, w.Body)
+	if w := serve(s, "QUERY", "/api/tokens", `{"lang": "source", "text": "la mer"}`, gm); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"text":"ailo"`) {
+		t.Errorf("tokens = %d %s, want 200 with ailo", w.Code, w.Body)
 	}
-	if w := serve(s, http.MethodGet, "/api/complete?lang=source&search=me", "", gm); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"text":"mer"`) {
-		t.Errorf("complete = %d %s, want 200 with mer", w.Code, w.Body)
+	if w := serve(s, http.MethodGet, "/api/suggestions?lang=source&search=me", "", gm); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"text":"mer"`) {
+		t.Errorf("suggestions = %d %s, want 200 with mer", w.Code, w.Body)
 	}
 }

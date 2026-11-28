@@ -11,11 +11,11 @@ import (
 // fakeStore keeps the users and sessions in memory, safe for the purge
 // goroutine. When err is set, every call fails with it.
 type fakeStore struct {
-	mu       sync.Mutex
-	gm       storage.User
-	links    map[string]storage.User // by link hash
-	sessions map[string]*fakeSession // by token hash
-	err      error
+	mu         sync.Mutex
+	gm         storage.User
+	loginLinks map[string]storage.User // by login link hash
+	sessions   map[string]*fakeSession // by token hash
+	err        error
 }
 
 type fakeSession struct {
@@ -25,9 +25,9 @@ type fakeSession struct {
 
 func newFakeStore() *fakeStore {
 	return &fakeStore{
-		gm:       storage.User{ID: 1, Name: "mj", Role: storage.RoleGM},
-		links:    make(map[string]storage.User),
-		sessions: make(map[string]*fakeSession),
+		gm:         storage.User{ID: 1, Name: "mj", Role: storage.RoleGM},
+		loginLinks: make(map[string]storage.User),
+		sessions:   make(map[string]*fakeSession),
 	}
 }
 
@@ -37,13 +37,13 @@ func (s *fakeStore) GM(context.Context) (storage.User, error) {
 	return s.gm, s.err
 }
 
-func (s *fakeStore) PlayerByLink(_ context.Context, linkHash []byte) (storage.User, error) {
+func (s *fakeStore) PlayerByLoginLink(_ context.Context, loginLinkHash []byte) (storage.User, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.err != nil {
 		return storage.User{}, s.err
 	}
-	player, ok := s.links[string(linkHash)]
+	player, ok := s.loginLinks[string(loginLinkHash)]
 	if !ok {
 		return storage.User{}, storage.ErrNotFound
 	}
@@ -57,7 +57,7 @@ func (s *fakeStore) CreateSession(_ context.Context, tokenHash []byte, userID in
 		return s.err
 	}
 	user := s.gm
-	for _, player := range s.links {
+	for _, player := range s.loginLinks {
 		if player.ID == userID {
 			user = player
 		}

@@ -15,15 +15,15 @@ const (
 	KindSuffix = "suffix"
 )
 
-// Word is a word, as listed in a dictionary.
-type Word struct {
+// WordRef cites a word by its id and text.
+type WordRef struct {
 	ID   int
 	Text string
 }
 
-// WordDetails is a word of a dictionary with its language, normalized form
+// Word is a word of a dictionary, with its language, normalized form
 // and kind.
-type WordDetails struct {
+type Word struct {
 	ID         int
 	Language   string // source or con
 	Text       string
@@ -51,14 +51,14 @@ const (
 // is the word on the other side.
 type Translation struct {
 	ID     int
-	Word   Word
+	Word   WordRef
 	Origin string // manual or generated
 	Note   string // private note of the user, empty without one
 }
 
-// Entry is a root of a dictionary with its translation links.
-type Entry struct {
-	Word         Word
+// WordSheet is a word with its translations.
+type WordSheet struct {
+	Word         WordRef
 	Translations []Translation // insertion order
 }
 

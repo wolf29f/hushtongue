@@ -23,8 +23,8 @@ export async function loginAction({ request }: ActionFunctionArgs) {
   return redirect("/");
 }
 
-/** linkLoginLoader logs the player in, then goes home. replace drops the token from the history. */
-export async function linkLoginLoader({ params }: LoaderFunctionArgs) {
+/** loginLinkLoader logs the player in, then goes home. replace drops the token from the history. */
+export async function loginLinkLoader({ params }: LoaderFunctionArgs) {
   try {
     setCurrentUser(await loginWithLink(params.token ?? ""));
   } catch (err) {

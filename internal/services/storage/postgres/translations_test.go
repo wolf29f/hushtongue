@@ -24,8 +24,8 @@ func TestListTranslations(t *testing.T) {
 			t.Fatalf("ListTranslations() failed: %v", err)
 		}
 		want := []storage.Translation{
-			{ID: merVora, Word: storage.Word{ID: vora, Text: "vora"}, Origin: "manual"},
-			{ID: merAilo, Word: storage.Word{ID: ailo, Text: "ailo"}, Origin: "generated"},
+			{ID: merVora, Word: storage.WordRef{ID: vora, Text: "vora"}, Origin: "manual"},
+			{ID: merAilo, Word: storage.WordRef{ID: ailo, Text: "ailo"}, Origin: "generated"},
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("ListTranslations(mer) = %v, want %v", got, want)
@@ -36,8 +36,8 @@ func TestListTranslations(t *testing.T) {
 			t.Fatalf("ListTranslations() failed: %v", err)
 		}
 		want = []storage.Translation{
-			{ID: merAilo, Word: storage.Word{ID: mer, Text: "mer"}, Origin: "generated"},
-			{ID: cielAilo, Word: storage.Word{ID: ciel, Text: "ciel"}, Origin: "manual"},
+			{ID: merAilo, Word: storage.WordRef{ID: mer, Text: "mer"}, Origin: "generated"},
+			{ID: cielAilo, Word: storage.WordRef{ID: ciel, Text: "ciel"}, Origin: "manual"},
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("ListTranslations(ailo) = %v, want %v", got, want)

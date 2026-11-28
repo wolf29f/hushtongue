@@ -2,7 +2,7 @@ import { type ActionFunctionArgs, type LoaderFunctionArgs, redirect } from "reac
 import { errorMessage } from "../../api/auth.ts";
 import { importDictionary } from "../../api/dictimport.ts";
 import {
-  createWord,
+  addWord,
   existingWordID,
   langCon,
   type Language,
@@ -33,7 +33,7 @@ export async function dictionaryAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   const lang = form.get("lang") as Language;
   try {
-    const word = await createWord(lang, String(form.get("text")));
+    const word = await addWord(lang, String(form.get("text")));
     return redirect(`/dictionary?lang=${lang}&added=${word.id}`);
   } catch (err) {
     const existingID = existingWordID(err);

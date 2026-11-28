@@ -10,14 +10,14 @@ export function listPlayers(signal?: AbortSignal): Promise<Player[]> {
   return request("GET", "/players", undefined, signal);
 }
 
-/** createPlayer creates a player and returns their magic link. */
-export function createPlayer(name: string): Promise<Player & { link: string }> {
+/** createPlayer creates a player and returns their login link. */
+export function createPlayer(name: string): Promise<Player & { login_link: string }> {
   return request("POST", "/players", { name });
 }
 
-/** regenerateLink replaces the player's magic link and ends their sessions. */
-export function regenerateLink(id: number): Promise<{ link: string }> {
-  return request("POST", `/players/${id}/link`);
+/** regenerateLoginLink replaces the player's login link and ends their sessions. */
+export function regenerateLoginLink(id: number): Promise<{ login_link: string }> {
+  return request("POST", `/players/${id}/login-link`);
 }
 
 /** deletePlayer deletes the player with their dictionary, texts and sessions. */

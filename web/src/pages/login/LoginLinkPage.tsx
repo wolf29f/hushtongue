@@ -1,9 +1,9 @@
 import { useLoaderData } from "react-router";
-import type { linkLoginLoader } from "./login.ts";
+import type { loginLinkLoader } from "./login.ts";
 
-/** LinkLoginPage shows why a magic link failed. */
-export function LinkLoginPage() {
-  const { error } = useLoaderData<typeof linkLoginLoader>();
+/** LoginLinkPage shows why a login link failed. */
+export function LoginLinkPage() {
+  const { error } = useLoaderData<typeof loginLinkLoader>();
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6">

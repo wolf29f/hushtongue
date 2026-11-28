@@ -26,10 +26,10 @@ func TestLookupRoots(t *testing.T) {
 			t.Errorf("LookupRoots() = %v, want mer and terre only", got)
 		}
 		wantMer := []storage.Translation{
-			{ID: merVora, Word: storage.Word{ID: vora, Text: "vora"}, Origin: "generated"},
-			{ID: merAilo, Word: storage.Word{ID: ailo, Text: "ailo"}, Origin: "manual"},
+			{ID: merVora, Word: storage.WordRef{ID: vora, Text: "vora"}, Origin: "generated"},
+			{ID: merAilo, Word: storage.WordRef{ID: ailo, Text: "ailo"}, Origin: "manual"},
 		}
-		if got["mer"].Word != (storage.Word{ID: mer, Text: "mer"}) || !slices.Equal(got["mer"].Translations, wantMer) {
+		if got["mer"].Word != (storage.WordRef{ID: mer, Text: "mer"}) || !slices.Equal(got["mer"].Translations, wantMer) {
 			t.Errorf("mer = %+v, want word %d with %+v", got["mer"], mer, wantMer)
 		}
 		if got["terre"].Word.ID != terre || len(got["terre"].Translations) != 0 {
@@ -52,12 +52,12 @@ func TestLookupRoots(t *testing.T) {
 	})
 }
 
-func TestCompleteRoots(t *testing.T) {
+func TestSuggestRoots(t *testing.T) {
 	complete := func(t *testing.T, f fixture, prefix string, limit int) ([]string, bool) {
 		t.Helper()
-		words, more, err := f.store.CompleteRoots(t.Context(), f.user, storage.LangSource, prefix, limit)
+		words, more, err := f.store.SuggestRoots(t.Context(), f.user, storage.LangSource, prefix, limit)
 		if err != nil {
-			t.Fatalf("CompleteRoots(%q) failed: %v", prefix, err)
+			t.Fatalf("SuggestRoots(%q) failed: %v", prefix, err)
 		}
 		texts := make([]string, len(words))
 		for i, word := range words {
@@ -76,7 +76,7 @@ func TestCompleteRoots(t *testing.T) {
 		got, more := complete(t, f, "mai", 5)
 
 		if want := []string{"maison", "mare"}; !slices.Equal(got, want) || more {
-			t.Errorf("CompleteRoots(mai) = %v, %v, want %v without more", got, more, want)
+			t.Errorf("SuggestRoots(mai) = %v, %v, want %v without more", got, more, want)
 		}
 	})
 
@@ -86,7 +86,7 @@ func TestCompleteRoots(t *testing.T) {
 		f.word(t, "source", "mer", "root")
 
 		if got, _ := complete(t, f, "Î", 5); !slices.Equal(got, []string{"ile"}) {
-			t.Errorf("CompleteRoots(Î) = %v, want ile", got)
+			t.Errorf("SuggestRoots(Î) = %v, want ile", got)
 		}
 	})
 
@@ -99,7 +99,7 @@ func TestCompleteRoots(t *testing.T) {
 		got, more := complete(t, f, "ma", 5)
 
 		if want := []string{"ma", "mai", "mal", "mare", "malle"}; !slices.Equal(got, want) || !more {
-			t.Errorf("CompleteRoots(ma, 5) = %v, %v, want %v and more", got, more, want)
+			t.Errorf("SuggestRoots(ma, 5) = %v, %v, want %v and more", got, more, want)
 		}
 	})
 }

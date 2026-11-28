@@ -19,20 +19,20 @@ import (
 // fakeStore keeps the players in memory. When err is set, every call fails
 // with it.
 type fakeStore struct {
-	players []storage.User
-	links   map[int][]byte // by player id
-	err     error
+	players    []storage.User
+	loginLinks map[int][]byte // by player id
+	err        error
 }
 
 func newFakeStore() *fakeStore {
-	return &fakeStore{links: make(map[int][]byte)}
+	return &fakeStore{loginLinks: make(map[int][]byte)}
 }
 
 func (s *fakeStore) ListPlayers(context.Context) ([]storage.User, error) {
 	return s.players, s.err
 }
 
-func (s *fakeStore) CreatePlayer(_ context.Context, name string, linkHash []byte) (storage.User, error) {
+func (s *fakeStore) CreatePlayer(_ context.Context, name string, loginLinkHash []byte) (storage.User, error) {
 	if s.err != nil {
 		return storage.User{}, s.err
 	}
@@ -43,18 +43,18 @@ func (s *fakeStore) CreatePlayer(_ context.Context, name string, linkHash []byte
 	}
 	player := storage.User{ID: len(s.players) + 2, Name: name, Role: storage.RolePlayer}
 	s.players = append(s.players, player)
-	s.links[player.ID] = linkHash
+	s.loginLinks[player.ID] = loginLinkHash
 	return player, nil
 }
 
-func (s *fakeStore) SetPlayerLink(_ context.Context, id int, linkHash []byte) error {
+func (s *fakeStore) SetPlayerLoginLink(_ context.Context, id int, loginLinkHash []byte) error {
 	if s.err != nil {
 		return s.err
 	}
-	if _, ok := s.links[id]; !ok {
+	if _, ok := s.loginLinks[id]; !ok {
 		return storage.ErrNotFound
 	}
-	s.links[id] = linkHash
+	s.loginLinks[id] = loginLinkHash
 	return nil
 }
 
@@ -62,10 +62,10 @@ func (s *fakeStore) DeletePlayer(_ context.Context, id int) error {
 	if s.err != nil {
 		return s.err
 	}
-	if _, ok := s.links[id]; !ok {
+	if _, ok := s.loginLinks[id]; !ok {
 		return storage.ErrNotFound
 	}
-	delete(s.links, id)
+	delete(s.loginLinks, id)
 	s.players = slices.DeleteFunc(s.players, func(player storage.User) bool { return player.ID == id })
 	return nil
 }
@@ -75,7 +75,7 @@ func serve(h *Handlers, method, path, body string) *httptest.ResponseRecorder {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/players", h.List)
 	mux.HandleFunc("POST /api/players", h.Create)
-	mux.HandleFunc("POST /api/players/{id}/link", h.RegenerateLink)
+	mux.HandleFunc("POST /api/players/{id}/login-link", h.RegenerateLoginLink)
 	mux.HandleFunc("DELETE /api/players/{id}", h.Delete)
 
 	w := httptest.NewRecorder()
@@ -99,22 +99,22 @@ func assertError(t *testing.T, w *httptest.ResponseRecorder, status int, code ht
 	}
 }
 
-// linkToken returns the token of the magic link.
-func linkToken(t *testing.T, link string) string {
+// loginLinkToken returns the token of the login link.
+func loginLinkToken(t *testing.T, loginLink string) string {
 	t.Helper()
-	parsed, err := url.Parse(link)
+	parsed, err := url.Parse(loginLink)
 	if err != nil {
-		t.Fatalf("parsing link %q: %v", link, err)
+		t.Fatalf("parsing login link %q: %v", loginLink, err)
 	}
 	token, found := strings.CutPrefix(parsed.Path, "/login/")
 	if !found || token == "" {
-		t.Fatalf("link %q, want /login/{token}", link)
+		t.Fatalf("login link %q, want /login/{token}", loginLink)
 	}
 	return token
 }
 
 func TestCreate(t *testing.T) {
-	t.Run("creates a player with a magic link", func(t *testing.T) {
+	t.Run("creates a player with a login link", func(t *testing.T) {
 		store := newFakeStore()
 		h := New(nil, store)
 
@@ -125,10 +125,10 @@ func TestCreate(t *testing.T) {
 		if w.Code != http.StatusCreated || body.Name != "Ana" || body.ID != 2 {
 			t.Errorf("create = %d %+v, want 201 Ana", w.Code, body)
 		}
-		if !strings.HasPrefix(body.Link, "http://example.com/login/") || len(linkToken(t, body.Link)) < 43 {
-			t.Errorf("link = %q, want http://example.com/login/{32-byte token}", body.Link)
+		if !strings.HasPrefix(body.LoginLink, "http://example.com/login/") || len(loginLinkToken(t, body.LoginLink)) < 43 {
+			t.Errorf("link = %q, want http://example.com/login/{32-byte token}", body.LoginLink)
 		}
-		if !slices.Equal(store.links[2], auth.HashToken(linkToken(t, body.Link))) {
+		if !slices.Equal(store.loginLinks[2], auth.HashToken(loginLinkToken(t, body.LoginLink))) {
 			t.Error("stored link hash isn't the hash of the link's token")
 		}
 	})
@@ -203,19 +203,19 @@ func TestRegenerateLink(t *testing.T) {
 		var created createResponse
 		decode(t, serve(h, http.MethodPost, "/api/players", `{"name": "Ana"}`), &created)
 
-		w := serve(h, http.MethodPost, "/api/players/2/link", "{}")
+		w := serve(h, http.MethodPost, "/api/players/2/login-link", "{}")
 
-		var body linkResponse
+		var body loginLinkResponse
 		decode(t, w, &body)
-		if w.Code != http.StatusOK || body.Link == created.Link {
+		if w.Code != http.StatusOK || body.LoginLink == created.LoginLink {
 			t.Fatalf("regenerate = %d %+v, want 200 with a new link", w.Code, body)
 		}
-		if !slices.Equal(store.links[2], auth.HashToken(linkToken(t, body.Link))) {
+		if !slices.Equal(store.loginLinks[2], auth.HashToken(loginLinkToken(t, body.LoginLink))) {
 			t.Error("stored link hash isn't the hash of the new link's token")
 		}
 	})
 
-	for _, path := range []string{"/api/players/999/link", "/api/players/abc/link"} {
+	for _, path := range []string{"/api/players/999/login-link", "/api/players/abc/login-link"} {
 		t.Run("refuses "+path, func(t *testing.T) {
 			h := New(nil, newFakeStore())
 

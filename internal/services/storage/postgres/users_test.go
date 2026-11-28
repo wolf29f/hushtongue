@@ -71,9 +71,9 @@ func TestCreatePlayer(t *testing.T) {
 		if err != nil {
 			t.Fatalf("CreatePlayer() failed: %v", err)
 		}
-		found, err := store.PlayerByLink(t.Context(), []byte("link"))
+		found, err := store.PlayerByLoginLink(t.Context(), []byte("link"))
 		if err != nil || found != created || found.Name != "ana" || found.Role != storage.RolePlayer {
-			t.Errorf("PlayerByLink() = %+v, %v, want %+v", found, err, created)
+			t.Errorf("PlayerByLoginLink() = %+v, %v, want %+v", found, err, created)
 		}
 	})
 
@@ -110,8 +110,8 @@ func TestListPlayers(t *testing.T) {
 func TestPlayerByLink(t *testing.T) {
 	store := postgres.New(pgtest.New(t))
 
-	if _, err := store.PlayerByLink(t.Context(), []byte("unknown")); !errors.Is(err, storage.ErrNotFound) {
-		t.Errorf("PlayerByLink() = %v, want ErrNotFound", err)
+	if _, err := store.PlayerByLoginLink(t.Context(), []byte("unknown")); !errors.Is(err, storage.ErrNotFound) {
+		t.Errorf("PlayerByLoginLink() = %v, want ErrNotFound", err)
 	}
 }
 
@@ -126,14 +126,14 @@ func TestSetPlayerLink(t *testing.T) {
 			t.Fatalf("CreateSession() failed: %v", err)
 		}
 
-		if err := store.SetPlayerLink(t.Context(), player.ID, []byte("new")); err != nil {
-			t.Fatalf("SetPlayerLink() failed: %v", err)
+		if err := store.SetPlayerLoginLink(t.Context(), player.ID, []byte("new")); err != nil {
+			t.Fatalf("SetPlayerLoginLink() failed: %v", err)
 		}
-		if _, err := store.PlayerByLink(t.Context(), []byte("old")); !errors.Is(err, storage.ErrNotFound) {
-			t.Errorf("PlayerByLink(old) = %v, want ErrNotFound", err)
+		if _, err := store.PlayerByLoginLink(t.Context(), []byte("old")); !errors.Is(err, storage.ErrNotFound) {
+			t.Errorf("PlayerByLoginLink(old) = %v, want ErrNotFound", err)
 		}
-		if found, err := store.PlayerByLink(t.Context(), []byte("new")); err != nil || found.ID != player.ID {
-			t.Errorf("PlayerByLink(new) = %+v, %v, want ana", found, err)
+		if found, err := store.PlayerByLoginLink(t.Context(), []byte("new")); err != nil || found.ID != player.ID {
+			t.Errorf("PlayerByLoginLink(new) = %+v, %v, want ana", found, err)
 		}
 		if _, err := store.Session(t.Context(), []byte("session")); !errors.Is(err, storage.ErrNotFound) {
 			t.Errorf("Session() = %v, want ErrNotFound", err)
@@ -150,8 +150,8 @@ func TestSetPlayerLink(t *testing.T) {
 			t.Fatalf("GM() failed: %v", err)
 		}
 
-		if err := store.SetPlayerLink(t.Context(), gm.ID, []byte("link")); !errors.Is(err, storage.ErrNotFound) {
-			t.Errorf("SetPlayerLink(GM) = %v, want ErrNotFound", err)
+		if err := store.SetPlayerLoginLink(t.Context(), gm.ID, []byte("link")); !errors.Is(err, storage.ErrNotFound) {
+			t.Errorf("SetPlayerLoginLink(GM) = %v, want ErrNotFound", err)
 		}
 	})
 }

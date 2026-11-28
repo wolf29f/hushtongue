@@ -90,13 +90,13 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /api/settings", s.settings.Get)
 
 	mux.HandleFunc("POST /api/login", s.auth.Login)
-	mux.HandleFunc("POST /api/login/link", s.auth.LinkLogin)
+	mux.HandleFunc("POST /api/login/link", s.auth.LoginWithLink)
 	mux.HandleFunc("POST /api/logout", s.auth.Logout)
 	mux.Handle("GET /api/me", s.sessions.RequireSession(http.HandlerFunc(s.auth.Me)))
 
 	mux.Handle("GET /api/players", s.sessions.RequireGM(http.HandlerFunc(s.players.List)))
 	mux.Handle("POST /api/players", s.sessions.RequireGM(http.HandlerFunc(s.players.Create)))
-	mux.Handle("POST /api/players/{id}/link", s.sessions.RequireGM(http.HandlerFunc(s.players.RegenerateLink)))
+	mux.Handle("POST /api/players/{id}/login-link", s.sessions.RequireGM(http.HandlerFunc(s.players.RegenerateLoginLink)))
 	mux.Handle("DELETE /api/players/{id}", s.sessions.RequireGM(http.HandlerFunc(s.players.Delete)))
 
 	mux.Handle("GET /api/words", s.sessions.RequireSession(http.HandlerFunc(s.words.List)))
@@ -112,8 +112,8 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("DELETE /api/translations/{id}", s.sessions.RequireSession(http.HandlerFunc(s.translations.Delete)))
 
 	// QUERY (RFC 10008) is the safe method with a body
-	mux.Handle("QUERY /api/translate", s.sessions.RequireSession(http.HandlerFunc(s.translate.Translate)))
-	mux.Handle("GET /api/complete", s.sessions.RequireSession(http.HandlerFunc(s.translate.Complete)))
+	mux.Handle("QUERY /api/tokens", s.sessions.RequireSession(http.HandlerFunc(s.translate.ReadTokens)))
+	mux.Handle("GET /api/suggestions", s.sessions.RequireSession(http.HandlerFunc(s.translate.Suggest)))
 
 	mux.Handle("POST /api/import", s.sessions.RequireSession(http.HandlerFunc(s.dictimport.Import)))
 

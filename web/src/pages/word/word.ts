@@ -18,19 +18,19 @@ import {
 import { currentUser } from "../../session.ts";
 
 /**
- * wordLoader returns the word's sheet. With the search param, matches lists
- * the unlinked words of the other language containing it.
+ * wordLoader returns the word's sheet. With the search param, results lists
+ * the words of the other language, not translations yet, containing it.
  */
 export async function wordLoader({ params, request }: LoaderFunctionArgs) {
   const gm = (await currentUser())?.role === "gm";
   const word = await getWord(Number(params.id), request.signal);
   const search = new URL(request.url).searchParams.get("search");
   if (search === null) {
-    return { gm, word, search, matches: null };
+    return { gm, word, search, results: null };
   }
   const linked = new Set(word.translations.map((translation) => translation.word.id));
-  const matches = await listWords(otherLanguage(word.lang), search.trim(), request.signal);
-  return { gm, word, search, matches: matches.filter((match) => !linked.has(match.id)) };
+  const results = await listWords(otherLanguage(word.lang), search.trim(), request.signal);
+  return { gm, word, search, results: results.filter((result) => !linked.has(result.id)) };
 }
 
 /** renameAction renames the word, or returns the id of the word it collides with. */
@@ -105,8 +105,8 @@ export async function noteAction({ params, request }: ActionFunctionArgs) {
   }
 }
 
-/** unlinkAction deletes the translation link. */
-export async function unlinkAction({ params }: ActionFunctionArgs) {
+/** deleteTranslationAction deletes the translation. */
+export async function deleteTranslationAction({ params }: ActionFunctionArgs) {
   try {
     await deleteTranslation(Number(params.id));
     return {};

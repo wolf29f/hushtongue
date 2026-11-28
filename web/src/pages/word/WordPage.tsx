@@ -27,7 +27,7 @@ export function WordPage() {
 }
 
 function WordSheet() {
-  const { gm, word, search, matches } = useLoaderData<typeof wordLoader>();
+  const { gm, word, search, results } = useLoaderData<typeof wordLoader>();
   const rename = useFetcher<typeof renameAction>();
   const merge = useFetcher<typeof mergeAction>();
   const kindChange = useFetcher<typeof kindAction>();
@@ -39,7 +39,7 @@ function WordSheet() {
     if (
       word.translations.length > 0 &&
       !window.confirm(
-        `Passer en ${kindLabels[kind]} ? Les ${word.translations.length} liens de traduction seront supprimés.`,
+        `Passer en ${kindLabels[kind]} ? Ses ${word.translations.length} traductions seront supprimées.`,
       )
     ) {
       return;
@@ -48,7 +48,7 @@ function WordSheet() {
   }
 
   function confirmDelete(e: SubmitEvent) {
-    if (!window.confirm("Supprimer ce mot ? Ses liens de traduction seront aussi supprimés.")) {
+    if (!window.confirm("Supprimer ce mot ? Ses traductions seront aussi supprimées.")) {
       e.preventDefault();
     }
   }
@@ -172,7 +172,7 @@ function WordSheet() {
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline gap-3">
           <h2 className="text-lg font-semibold">Traductions</h2>
-          {matches === null && (
+          {results === null && (
             <Link
               to="?search="
               className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
@@ -182,11 +182,11 @@ function WordSheet() {
           )}
         </div>
 
-        {matches !== null && (
+        {results !== null && (
           <TranslationPicker
             wordID={word.id}
             search={search ?? ""}
-            matches={matches}
+            results={results}
             language={settings.languages[otherLanguage(word.lang)]}
           />
         )}

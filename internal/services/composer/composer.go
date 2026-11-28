@@ -48,8 +48,8 @@ func (p Proposal) rank() int {
 
 // Store is the storage of the dictionary the service needs.
 type Store interface {
-	Word(ctx context.Context, userID, id int) (storage.WordDetails, error)
-	ListWordDetails(ctx context.Context, userID int, language string) ([]storage.WordDetails, error)
+	Word(ctx context.Context, userID, id int) (storage.Word, error)
+	ListAllWords(ctx context.Context, userID int, language string) ([]storage.Word, error)
 	ListTranslations(ctx context.Context, userID, wordID int) ([]storage.Translation, error)
 	SaveGeneratedTranslation(ctx context.Context, userID, wordID int, parts []storage.TranslationPart) error
 }
@@ -71,11 +71,11 @@ func (s *Service) Propose(ctx context.Context, userID, wordID int) ([]Proposal, 
 	if err != nil {
 		return nil, err
 	}
-	sources, err := s.store.ListWordDetails(ctx, userID, storage.LangSource)
+	sources, err := s.store.ListAllWords(ctx, userID, storage.LangSource)
 	if err != nil {
 		return nil, err
 	}
-	cons, err := s.store.ListWordDetails(ctx, userID, storage.LangCon)
+	cons, err := s.store.ListAllWords(ctx, userID, storage.LangCon)
 	if err != nil {
 		return nil, err
 	}
@@ -83,8 +83,8 @@ func (s *Service) Propose(ctx context.Context, userID, wordID int) ([]Proposal, 
 	b := builder{
 		store:     s.store,
 		userID:    userID,
-		roots:     make(map[string]storage.WordDetails),
-		conRoots:  make(map[string]storage.WordDetails),
+		roots:     make(map[string]storage.Word),
+		conRoots:  make(map[string]storage.Word),
 		taken:     make(map[string]map[string]bool),
 		generated: make(map[string]string),
 	}
@@ -155,7 +155,7 @@ type section struct {
 	normalized string
 }
 
-func known(word storage.WordDetails) section {
+func known(word storage.Word) section {
 	return section{
 		part: storage.TranslationPart{
 			Kind:     word.Kind,
@@ -170,10 +170,10 @@ type builder struct {
 	store  Store
 	userID int
 
-	prefixes []storage.WordDetails
-	suffixes []storage.WordDetails
-	roots    map[string]storage.WordDetails // by normalized form
-	conRoots map[string]storage.WordDetails // by normalized form
+	prefixes []storage.Word
+	suffixes []storage.Word
+	roots    map[string]storage.Word // by normalized form
+	conRoots map[string]storage.Word // by normalized form
 
 	// taken holds the normalized con words, by kind, generated ones included
 	taken map[string]map[string]bool
@@ -212,7 +212,7 @@ func (b *builder) homonyms(ctx context.Context, wordID int, normalized string) (
 
 // segment lists every decomposition of the word into known prefixes, a root
 // and known suffixes, the whole word as root included.
-func (b *builder) segment(word storage.WordDetails) [][]section {
+func (b *builder) segment(word storage.Word) [][]section {
 	normalized := word.Normalized
 	var segmentations [][]section
 
@@ -252,7 +252,7 @@ func (b *builder) segment(word storage.WordDetails) [][]section {
 
 // root returns the root at bytes [start:end) of the word's normalized form.
 // An unknown root keeps the word's text, affixes stripped.
-func (b *builder) root(word storage.WordDetails, start, end int) section {
+func (b *builder) root(word storage.Word, start, end int) section {
 	normalized := word.Normalized[start:end]
 	if root, ok := b.roots[normalized]; ok {
 		return known(root)

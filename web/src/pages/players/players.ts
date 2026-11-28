@@ -1,6 +1,6 @@
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import { errorMessage } from "../../api/auth.ts";
-import { createPlayer, deletePlayer, listPlayers, regenerateLink } from "../../api/players.ts";
+import { createPlayer, deletePlayer, listPlayers, regenerateLoginLink } from "../../api/players.ts";
 
 export function playersLoader({ request }: LoaderFunctionArgs) {
   return listPlayers(request.signal);
@@ -16,11 +16,11 @@ export async function createPlayerAction({ request }: ActionFunctionArgs) {
   }
 }
 
-/** regenerateLinkAction replaces the player's magic link. */
-export async function regenerateLinkAction({ params }: ActionFunctionArgs) {
+/** regenerateLoginLinkAction replaces the player's login link. */
+export async function regenerateLoginLinkAction({ params }: ActionFunctionArgs) {
   try {
-    const { link } = await regenerateLink(Number(params.id));
-    return { link };
+    const { login_link: loginLink } = await regenerateLoginLink(Number(params.id));
+    return { loginLink };
   } catch (err) {
     return { error: errorMessage(err) };
   }

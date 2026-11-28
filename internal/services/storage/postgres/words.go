@@ -9,28 +9,28 @@ import (
 	"github.com/wolf29f/hushtongue/internal/services/storage"
 )
 
-func scanWord(row pgx.Row) (storage.WordDetails, error) {
-	var word storage.WordDetails
+func scanWord(row pgx.Row) (storage.Word, error) {
+	var word storage.Word
 	err := row.Scan(&word.ID, &word.Language, &word.Text, &word.Normalized, &word.Kind)
 	return word, err
 }
 
 // AddWord stores a root. It returns a *storage.WordExistsError when the user
 // has a root of the same language and normalized form.
-func (s *Store) AddWord(ctx context.Context, userID int, language, text string) (storage.WordDetails, error) {
+func (s *Store) AddWord(ctx context.Context, userID int, language, text string) (storage.Word, error) {
 	normalized := storage.Normalize(text)
 	word, err := scanWord(s.pool.QueryRow(ctx,
 		"INSERT INTO words (user_id, lang, text, normalized) VALUES ($1, $2, $3, $4) RETURNING id, lang, text, normalized, kind",
 		userID, language, text, normalized,
 	))
 	if isViolation(err, uniqueViolation) {
-		return storage.WordDetails{}, s.existingWord(ctx, err, userID, 0, language, normalized, storage.KindRoot)
+		return storage.Word{}, s.existingWord(ctx, err, userID, 0, language, normalized, storage.KindRoot)
 	}
 	return word, err
 }
 
-// ListWordDetails lists the user's words of language, in insertion order.
-func (s *Store) ListWordDetails(ctx context.Context, userID int, language string) ([]storage.WordDetails, error) {
+// ListAllWords lists the user's words of language, in insertion order.
+func (s *Store) ListAllWords(ctx context.Context, userID int, language string) ([]storage.Word, error) {
 	rows, err := s.pool.Query(ctx,
 		"SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 ORDER BY id",
 		userID, language,
@@ -38,7 +38,7 @@ func (s *Store) ListWordDetails(ctx context.Context, userID int, language string
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.WordDetails, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.Word, error) {
 		return scanWord(row)
 	})
 }
@@ -48,7 +48,7 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // ListWords lists the user's words of language containing search, ignoring
 // case and diacritics, in alphabetical order.
-func (s *Store) ListWords(ctx context.Context, userID int, language, search string) ([]storage.WordDetails, error) {
+func (s *Store) ListWords(ctx context.Context, userID int, language, search string) ([]storage.Word, error) {
 	rows, err := s.pool.Query(ctx,
 		`SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 AND normalized LIKE '%' || $3 || '%' ORDER BY normalized, kind`,
 		userID, language, likeEscaper.Replace(storage.Normalize(search)),
@@ -56,13 +56,13 @@ func (s *Store) ListWords(ctx context.Context, userID int, language, search stri
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.WordDetails, error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.Word, error) {
 		return scanWord(row)
 	})
 }
 
 // Word returns the user's word, or storage.ErrNotFound.
-func (s *Store) Word(ctx context.Context, userID, id int) (storage.WordDetails, error) {
+func (s *Store) Word(ctx context.Context, userID, id int) (storage.Word, error) {
 	word, err := scanWord(s.pool.QueryRow(ctx,
 		"SELECT id, lang, text, normalized, kind FROM words WHERE id = $1 AND user_id = $2",
 		id, userID,
@@ -72,14 +72,14 @@ func (s *Store) Word(ctx context.Context, userID, id int) (storage.WordDetails, 
 
 // SaveWord updates the word. It returns a *storage.WordExistsError when
 // another word of the user has the same language, normalized form and kind.
-func (s *Store) SaveWord(ctx context.Context, userID int, word storage.WordDetails) (storage.WordDetails, error) {
+func (s *Store) SaveWord(ctx context.Context, userID int, word storage.Word) (storage.Word, error) {
 	word.Normalized = storage.Normalize(word.Text)
 	saved, err := scanWord(s.pool.QueryRow(ctx,
 		"UPDATE words SET lang = $1, text = $2, normalized = $3, kind = $4 WHERE id = $5 AND user_id = $6 RETURNING id, lang, text, normalized, kind",
 		word.Language, word.Text, word.Normalized, word.Kind, word.ID, userID,
 	))
 	if isViolation(err, uniqueViolation) {
-		return storage.WordDetails{}, s.existingWord(ctx, err, userID, word.ID, word.Language, word.Normalized, word.Kind)
+		return storage.Word{}, s.existingWord(ctx, err, userID, word.ID, word.Language, word.Normalized, word.Kind)
 	}
 	return saved, notFoundIfNoRows(err)
 }
@@ -144,8 +144,8 @@ func (s *Store) DeleteWord(ctx context.Context, userID, id int) error {
 // ChangeWordKind sets the word's kind and deletes its translations, unless
 // the kind is the same. It returns a *storage.WordExistsError when the user
 // has a word of the same language and normalized form with that kind.
-func (s *Store) ChangeWordKind(ctx context.Context, userID, id int, kind string) (storage.WordDetails, error) {
-	var word storage.WordDetails
+func (s *Store) ChangeWordKind(ctx context.Context, userID, id int, kind string) (storage.Word, error) {
+	var word storage.Word
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var err error
 		word, err = scanWord(tx.QueryRow(ctx,
@@ -173,10 +173,10 @@ func (s *Store) ChangeWordKind(ctx context.Context, userID, id int, kind string)
 		return nil
 	})
 	if isViolation(err, uniqueViolation) {
-		return storage.WordDetails{}, s.existingWord(ctx, err, userID, id, word.Language, word.Normalized, kind)
+		return storage.Word{}, s.existingWord(ctx, err, userID, id, word.Language, word.Normalized, kind)
 	}
 	if err != nil {
-		return storage.WordDetails{}, err
+		return storage.Word{}, err
 	}
 	return word, nil
 }

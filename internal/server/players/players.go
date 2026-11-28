@@ -1,4 +1,4 @@
-// Package players lets the GM manage the players and their magic links.
+// Package players lets the GM manage the players and their login links.
 package players
 
 import (
@@ -15,8 +15,8 @@ import (
 // Store is the storage of the players the handlers need.
 type Store interface {
 	ListPlayers(ctx context.Context) ([]storage.User, error)
-	CreatePlayer(ctx context.Context, name string, linkHash []byte) (storage.User, error)
-	SetPlayerLink(ctx context.Context, id int, linkHash []byte) error
+	CreatePlayer(ctx context.Context, name string, loginLinkHash []byte) (storage.User, error)
+	SetPlayerLoginLink(ctx context.Context, id int, loginLinkHash []byte) error
 	DeletePlayer(ctx context.Context, id int) error
 }
 
@@ -26,7 +26,7 @@ type Handlers struct {
 	store     Store
 }
 
-// New creates the handlers on top of store. The magic links point to
+// New creates the handlers on top of store. The login links point to
 // publicURL, or to the address each request was sent to when nil.
 func New(publicURL *url.URL, store Store) *Handlers {
 	return &Handlers{publicURL: publicURL, store: store}
@@ -56,13 +56,13 @@ type createRequest struct {
 }
 
 type createResponse struct {
-	ID   int    `json:"id"`
-	Name string `json:"name"`
-	Link string `json:"link"`
+	ID        int    `json:"id"`
+	Name      string `json:"name"`
+	LoginLink string `json:"login_link"`
 }
 
 // Create serves POST /api/players: it creates a player and returns their
-// magic link, shown this once.
+// login link, shown this once.
 func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 	var req createRequest
 	if !httpapi.ReadJSON(w, r, &req) {
@@ -74,41 +74,41 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, linkHash, err := auth.NewToken()
+	token, loginLinkHash, err := auth.NewToken()
 	if err != nil {
 		httpapi.WriteInternalError(w, r, err)
 		return
 	}
-	player, err := h.store.CreatePlayer(r.Context(), name, linkHash)
+	player, err := h.store.CreatePlayer(r.Context(), name, loginLinkHash)
 	if err != nil {
 		httpapi.WriteServiceError(w, r, err)
 		return
 	}
-	httpapi.WriteJSON(w, http.StatusCreated, createResponse{ID: player.ID, Name: player.Name, Link: h.loginLink(r, token)})
+	httpapi.WriteJSON(w, http.StatusCreated, createResponse{ID: player.ID, Name: player.Name, LoginLink: h.loginLink(r, token)})
 }
 
-type linkResponse struct {
-	Link string `json:"link"`
+type loginLinkResponse struct {
+	LoginLink string `json:"login_link"`
 }
 
-// RegenerateLink serves POST /api/players/{id}/link: it replaces the
-// player's magic link, ends their sessions and returns the new link, shown
+// RegenerateLoginLink serves POST /api/players/{id}/login-link: it replaces the
+// player's login link, ends their sessions and returns the new link, shown
 // this once.
-func (h *Handlers) RegenerateLink(w http.ResponseWriter, r *http.Request) {
+func (h *Handlers) RegenerateLoginLink(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpapi.PathID(w, r)
 	if !ok {
 		return
 	}
-	token, linkHash, err := auth.NewToken()
+	token, loginLinkHash, err := auth.NewToken()
 	if err != nil {
 		httpapi.WriteInternalError(w, r, err)
 		return
 	}
-	if err := h.store.SetPlayerLink(r.Context(), id, linkHash); err != nil {
+	if err := h.store.SetPlayerLoginLink(r.Context(), id, loginLinkHash); err != nil {
 		httpapi.WriteServiceError(w, r, err)
 		return
 	}
-	httpapi.WriteJSON(w, http.StatusOK, linkResponse{Link: h.loginLink(r, token)})
+	httpapi.WriteJSON(w, http.StatusOK, loginLinkResponse{LoginLink: h.loginLink(r, token)})
 }
 
 // Delete serves DELETE /api/players/{id}: it deletes the player with their
@@ -125,7 +125,7 @@ func (h *Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// loginLink returns the magic link of token: the front's page /login/{token}
+// loginLink returns the login link of token: the front's page /login/{token}
 // on the public URL, or on the address the request was sent to.
 func (h *Handlers) loginLink(r *http.Request, token string) string {
 	base := h.publicURL

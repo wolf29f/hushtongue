@@ -8,12 +8,12 @@ import type { addWordTranslationAction } from "../word.ts";
 export function TranslationPicker({
   wordID,
   search,
-  matches,
+  results,
   language,
 }: {
   wordID: number;
   search: string;
-  matches: Word[];
+  results: Word[];
   language: string;
 }) {
   const add = useFetcher<typeof addWordTranslationAction>();
@@ -30,7 +30,7 @@ export function TranslationPicker({
     if (search === "" && field.current) {
       field.current.value = "";
     }
-  }, [search, matches]);
+  }, [search, results]);
 
   return (
     <div className="flex flex-col gap-2 rounded border border-gray-300 p-3">
@@ -65,22 +65,22 @@ export function TranslationPicker({
         </Link>
       </add.Form>
       {add.data?.error && <p className="text-red-700">{add.data.error}</p>}
-      {matches.length === 0 ? (
+      {results.length === 0 ? (
         <p className="text-sm text-gray-600">Aucun mot existant : Ajouter le crée.</p>
       ) : (
         <ul className="max-h-64 overflow-y-auto">
-          {matches.map((match) => (
-            <li key={match.id}>
+          {results.map((result) => (
+            <li key={result.id}>
               <add.Form method="post" action={action} onSubmit={() => filter.cancel()}>
-                <input type="hidden" name="word_id" value={match.id} />
+                <input type="hidden" name="word_id" value={result.id} />
                 <button
                   type="submit"
                   disabled={busy}
                   className="flex w-full items-baseline gap-2 rounded px-2 py-1 text-left hover:bg-gray-100 disabled:opacity-50"
                 >
-                  {match.text}
-                  {match.kind !== kindRoot && (
-                    <span className="text-sm text-gray-500">{kindLabels[match.kind]}</span>
+                  {result.text}
+                  {result.kind !== kindRoot && (
+                    <span className="text-sm text-gray-500">{kindLabels[result.kind]}</span>
                   )}
                 </button>
               </add.Form>

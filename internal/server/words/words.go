@@ -9,17 +9,18 @@ import (
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
 	"github.com/wolf29f/hushtongue/internal/services/storage"
+	"github.com/wolf29f/hushtongue/internal/services/tokens"
 )
 
 // Store is the storage of the words the handlers need.
 type Store interface {
-	ListWords(ctx context.Context, userID int, language, search string) ([]storage.WordDetails, error)
-	AddWord(ctx context.Context, userID int, language, text string) (storage.WordDetails, error)
-	Word(ctx context.Context, userID, id int) (storage.WordDetails, error)
-	SaveWord(ctx context.Context, userID int, word storage.WordDetails) (storage.WordDetails, error)
+	ListWords(ctx context.Context, userID int, language, search string) ([]storage.Word, error)
+	AddWord(ctx context.Context, userID int, language, text string) (storage.Word, error)
+	Word(ctx context.Context, userID, id int) (storage.Word, error)
+	SaveWord(ctx context.Context, userID int, word storage.Word) (storage.Word, error)
 	MergeWords(ctx context.Context, userID, fromID, intoID int) error
 	DeleteWord(ctx context.Context, userID, id int) error
-	ChangeWordKind(ctx context.Context, userID, id int, kind string) (storage.WordDetails, error)
+	ChangeWordKind(ctx context.Context, userID, id int, kind string) (storage.Word, error)
 	ListTranslations(ctx context.Context, userID, wordID int) ([]storage.Translation, error)
 }
 
@@ -40,7 +41,7 @@ type wordResponse struct {
 	Kind     string `json:"kind"`
 }
 
-func newWordResponse(word storage.WordDetails) wordResponse {
+func newWordResponse(word storage.Word) wordResponse {
 	return wordResponse{ID: word.ID, Language: word.Language, Text: word.Text, Kind: word.Kind}
 }
 
@@ -97,18 +98,19 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 type translationResponse struct {
-	ID     int            `json:"id"`
-	Word   translatedWord `json:"word"`
-	Origin string         `json:"origin"`
-	Note   string         `json:"note"`
+	ID     int             `json:"id"`
+	Word   wordRefResponse `json:"word"`
+	Symbol bool            `json:"symbol"` // the word is a symbol, glued to the previous token
+	Origin string          `json:"origin"`
+	Note   string          `json:"note"`
 }
 
-type translatedWord struct {
+type wordRefResponse struct {
 	ID   int    `json:"id"`
 	Text string `json:"text"`
 }
 
-type sheetResponse struct {
+type wordSheetResponse struct {
 	ID           int                   `json:"id"`
 	Language     string                `json:"lang"`
 	Text         string                `json:"text"`
@@ -134,7 +136,7 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := sheetResponse{
+	response := wordSheetResponse{
 		ID:           word.ID,
 		Language:     word.Language,
 		Text:         word.Text,
@@ -144,7 +146,8 @@ func (h *Handlers) Get(w http.ResponseWriter, r *http.Request) {
 	for _, translation := range translations {
 		response.Translations = append(response.Translations, translationResponse{
 			ID:     translation.ID,
-			Word:   translatedWord{ID: translation.Word.ID, Text: translation.Word.Text},
+			Word:   wordRefResponse{ID: translation.Word.ID, Text: translation.Word.Text},
+			Symbol: tokens.IsSymbol(translation.Word.Text),
 			Origin: translation.Origin,
 			Note:   translation.Note,
 		})

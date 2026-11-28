@@ -1,21 +1,22 @@
-import type { Token, TokenTranslation } from "../../api/translate.ts";
+import type { Token } from "../../api/translate.ts";
+import type { Translation } from "../../api/words.ts";
 
 /** Choices holds the translation id chosen for a token, by token position. */
 export type Choices = Record<number, number>;
 
 /** chosenTranslation returns the translation of the token in use: the chosen one, else the first. */
-export function chosenTranslation(token: Token, chosenID?: number): TokenTranslation | undefined {
+export function chosenTranslation(token: Token, chosenID?: number): Translation | undefined {
   return (
     token.translations.find((translation) => translation.id === chosenID) ?? token.translations[0]
   );
 }
 
 /**
- * translateText rebuilds the text with the chosen translations, an untranslated token copied as
+ * buildTranslatedText rebuilds the text with the chosen translations, an untranslated token copied as
  * typed. The typed spacing is kept, except that a symbol translated by a word is spaced like a
  * word, and a word translated by a symbol is glued to the previous token.
  */
-export function translateText(tokens: Token[], choices: Choices): string {
+export function buildTranslatedText(tokens: Token[], choices: Choices): string {
   let text = "";
   let previousSpaced = false;
   tokens.forEach((token, index) => {

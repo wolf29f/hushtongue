@@ -1,9 +1,9 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
-import { type Completion, complete, type Token } from "../../../api/translate.ts";
+import { type Suggestions, suggest, type Token } from "../../../api/translate.ts";
 import type { Language } from "../../../api/words.ts";
 import { wordAt } from "../translation.ts";
 
-/** TextInput is the typed text, the word under the caret completed from the dictionary. */
+/** TextInput is the typed text, with suggestions for the word under the caret. */
 export function TextInput({
   lang,
   label,
@@ -19,25 +19,25 @@ export function TextInput({
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [caret, setCaret] = useState(0);
-  const [completing, setCompleting] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const [highlight, setHighlight] = useState({ search: "", index: -1 });
   const [pasteRefused, setPasteRefused] = useState(false);
-  const [completion, setCompletion] = useState<{ search: string; result: Completion }>();
+  const [suggested, setSuggested] = useState<{ search: string; suggestions: Suggestions }>();
 
-  const word = completing ? wordAt(tokens, text, caret) : undefined;
+  const word = suggesting ? wordAt(tokens, text, caret) : undefined;
   const search = word ? text.slice(word.start, caret) : "";
-  const result = search && completion?.search === search ? completion.result : undefined;
-  const suggestions = result?.words ?? [];
+  const current = search && suggested?.search === search ? suggested.suggestions : undefined;
+  const suggestions = current?.words ?? [];
   const highlighted = highlight.search === search ? highlight.index : -1;
 
-  // A failed completion only shows no suggestion
+  // A failed request only shows no suggestion
   useEffect(() => {
     if (!search) {
       return;
     }
     const controller = new AbortController();
-    complete(lang, search, controller.signal).then(
-      (result) => setCompletion({ search, result }),
+    suggest(lang, search, controller.signal).then(
+      (suggestions) => setSuggested({ search, suggestions }),
       () => {},
     );
     return () => controller.abort();
@@ -50,7 +50,7 @@ export function TextInput({
       return;
     }
     area.setRangeText(suggestion, word.start, word.end, "end");
-    setCompleting(false);
+    setSuggesting(false);
     setCaret(area.selectionStart);
     onChange(area.value);
     area.focus();
@@ -70,7 +70,7 @@ export function TextInput({
       e.preventDefault();
       accept(suggestions[highlighted].text);
     } else if (e.key === "Escape") {
-      setCompleting(false);
+      setSuggesting(false);
     }
   }
 
@@ -97,11 +97,11 @@ export function TextInput({
         onChange={(e) => {
           onChange(e.target.value);
           setCaret(e.target.selectionStart);
-          setCompleting(true);
+          setSuggesting(true);
         }}
         onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
         onKeyDown={onKeyDown}
-        onBlur={() => setCompleting(false)}
+        onBlur={() => setSuggesting(false)}
         aria-label={label}
         aria-autocomplete="list"
         aria-controls="suggestions"
@@ -137,7 +137,7 @@ export function TextInput({
                 </button>
               </li>
             ))}
-            {result?.more && (
+            {current?.more && (
               <li aria-label="Autres mots" className="px-2 py-2 text-gray-500">
                 …
               </li>
