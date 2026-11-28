@@ -54,7 +54,7 @@ Hors périmètre : interface en anglais, partage de textes entre utilisateurs (l
 
 ## Isolation entre utilisateurs
 
-- L'utilisateur est un paramètre explicite de chaque appel, après le `context.Context` : le store Postgres (`Word(ctx, userID, id)`, `DeleteTranslation(ctx, userID, id)`, `MergeWords(ctx, userID, fromID, intoID)`…), `ListWords(ctx, userID, lang, query)`, `composer.Propose(ctx, userID, wordID)`, etc. Le serveur le prend dans la session.
+- L'utilisateur est un paramètre explicite de chaque appel, après le `context.Context` : le store Postgres (`Word(ctx, userID, id)`, `DeleteTranslation(ctx, userID, id)`, `MergeWords(ctx, userID, fromID, intoID)`…), `ListWords(ctx, userID, lang, search)`, `composer.Propose(ctx, userID, wordID)`, etc. Le serveur le prend dans la session.
 - Toute requête SQL filtre par `user_id`, y compris celles par id : un id d'un autre utilisateur est traité comme inexistant (`storage.ErrNotFound`, comme un id qui n'existe pas).
 - Tests requis : pour chaque méthode prenant un id, l'utilisateur A ne peut ni lire ni modifier un mot, une traduction ou un texte de B.
 
@@ -86,7 +86,7 @@ Toutes les fonctionnalités de la v1 sont reprises :
 - Traduction : choix de direction en gardant la saisie, coloration des mots (vert/orange/rouge), complétion (5 suggestions et `…`), choix d'une traduction par mot, ajout (`+`) et suppression d'un lien depuis la page, mémorisation des mots inconnus, copie du texte traduit, collage d'un texte.
 - Dictionnaire : liste par langue avec filtre, ajout d'un mot, fiche du mot (traductions, ajout par mot existant ou nouveau, suppression d'un lien, renommage avec proposition de fusion, suppression du mot).
 - MJ uniquement : changement de type de mot (avec suppression des liens après confirmation), génération de traduction avec décompositions, propositions classées et marquage des homonymes.
-- La saisie mot par mot de la TUI devient une saisie libre : le texte est découpé en jetons côté serveur (voir « Mots et symboles »), normalisés avec le même `Normalize` qu'en v1. `Clean`, qui retirait la ponctuation autour des mots, disparaît avec le découpage en jetons.
+- La saisie mot par mot de la TUI devient une saisie libre : le texte est découpé en jetons côté serveur (voir « Mots et symboles »), normalisés par `Normalize` : pliage de la casse (`cases.Fold`), retrait des accents et des formes de compatibilité (NFKD : `ﬁ` donne `fi`, l'espace insécable une espace), et variantes d'apostrophe et de trait d'union ramenées à `'` et `-`, que le découpage reconnaît aussi. `Clean`, qui retirait la ponctuation autour des mots, disparaît avec le découpage en jetons.
 - Le débordement en hauteur de la page de traduction, limitation connue de la v1, disparaît avec une page web qui défile.
 
 ## API
@@ -103,7 +103,7 @@ JSON sous `/api`, authentifiée par le cookie de session ; `401` sans session, `
 - Mots : `GET /api/words?lang=&search=` (ordre alphabétique de la forme normalisée ; `search`, optionnel, garde les mots qui le contiennent, sans tenir compte de la casse ni des accents), `POST /api/words` (une racine), `GET/DELETE /api/words/{id}` (`GET` renvoie la fiche : le mot et ses traductions avec leur origine et leur note), `PUT /api/words/{id}/text` (renomme), `PUT /api/words/{id}/kind` (MJ), `POST /api/words/{id}/merge` (`{"into": <id>}`). Chaque champ modifiable d'un mot a sa propre route `PUT`, car leurs règles diffèrent : le changement de type, réservé au MJ et qui supprime les traductions du mot, garde ainsi son contrôle de rôle sur la route. Une action qui fait plus que changer un champ, comme la fusion, est un `POST`.
 - Traductions : `POST /api/words/{id}/translations`, avec `{"word_id": <id>}` pour un mot existant ou `{"text": "…"}` pour la racine de l'autre langue écrite ainsi, créée si elle manque (seul `word_id` atteint un préfixe ou un suffixe) ; `PUT /api/translations/{id}/note` (`{"note": "…"}`, une note vide la retire), `DELETE /api/translations/{id}`.
 - Génération (MJ) : `GET /api/words/{id}/proposals`, `POST /api/words/{id}/proposals/apply`.
-- Traduction : `QUERY /api/translate` (langue, texte → mots découpés avec statut et traductions), `GET /api/complete?lang=&search=` (suggestions). `QUERY` (RFC 10008) est la méthode sûre et idempotente avec un corps ; `POST` en repli si le reverse proxy la rejette (à vérifier avec `curl -X QUERY` à travers Traefik).
+- Traduction : `QUERY /api/translate` (langue, texte → mots découpés avec statut et traductions), `GET /api/complete?lang=&search=` (suggestions). Chaque jeton vient avec l'espace qui le précède, son statut (`unknown`, `untranslated`, `translated`), l'id de sa racine et ses traductions. La complétion abaisse le seuil de `pg_trgm` à 0,3 : à 0,6, une seule lettre ne trouve rien. `QUERY` (RFC 10008) est la méthode sûre et idempotente avec un corps, que Traefik laisse passer au moins depuis la 3.8 (traefik/traefik#13667). L'instance est en 3.7, qui la laisserait déjà passer : à vérifier avec `curl -X QUERY` à travers Traefik avant le déploiement de la v2, et à défaut mettre Traefik à jour.
 - Textes : `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`. Un texte mémorisé n'a que des champs modifiables par son utilisateur, sans règle propre à l'un d'eux : `PUT` le remplace en entier (langue, contenu, note).
 - Import : `POST /api/import`, corps `{"file": "<fichier d'export en base64>"}`. Le fichier reste un document opaque, séparé de la requête qui le transporte : le serveur le décode puis le lit avec sa propre validation (`format`, `version`), indépendamment du schéma de la requête, et l'enveloppe peut recevoir des options plus tard. Le front l'envoie en JSON, pas en multipart, comme toute requête qui modifie (voir CSRF). La réponse compte ce que l'import a ajouté : `{"words_added": <n>, "translations_added": <n>}`. Un fichier refusé donne une `invalid_request` dont le message dit pourquoi (format, version, mot ou traduction invalide).
 
@@ -135,6 +135,7 @@ Le découpage en jetons et `Normalize` restent uniquement côté Go : le front n
 - Pages : Connexion, Traduction (accueil), Dictionnaire, Fiche du mot, Génération (MJ), Textes, Joueurs (MJ).
 - Raccourcis clavier de la v1 gardés quand ils ont un sens sur le web (navigation dans les suggestions, choix des traductions), chaque action restant faisable à la souris et au doigt.
 - Interface en français.
+- Statut des mots lisible sans les couleurs : un style s'ajoute à la couleur.
 - Outils : `tsc`, oxlint et oxfmt (avec le tri des classes Tailwind), l'équivalent de golangci-lint côté web ; ESLint et Prettier sont écartés car typescript-eslint ne prend pas en charge TypeScript 7, et oxlint et oxfmt sont les outils du gabarit officiel de Vite. oxfmt étant encore en bêta, sa version est épinglée et ses mises à jour se font dans un commit à part, qui peut reformater beaucoup de fichiers ; Vitest pour la logique pure du front, pas de tests de bout en bout pour l'instant.
 
 ## Dépôt et déploiement
@@ -157,7 +158,7 @@ hushtongue/
 │   │   ├── auth/           # sessions, login, logout
 │   │   ├── frontend/       # fichiers du front, index.html hors /api
 │   │   └── players/, health/, settings/, words/…  # un paquet par fonctionnalité
-│   └── services/           # métier : generator, composer
+│   └── services/           # métier : generator, composer, tokens (découpage en jetons)
 │       └── storage/
 │           ├── storage.go
 │           └── postgres/   # remplace sqlite/, migrations embarquées
@@ -211,15 +212,6 @@ hushtongue/
 | `HUSHTONGUE_SOURCE_LANG_LABEL` | non | `Français` |
 | `HUSHTONGUE_CON_LANG_LABEL` | non | `conLang` |
 
-## Sort de `IMPROVEMENTS.md`
-
-- Interface en français et en anglais : reportée, hors v2.0.
-- Statut des mots lisible sans les couleurs : repris dans le front (style en plus de la couleur).
-- Emojis du menu d'accueil, presse-papiers, choix du fichier de base (`--db`) : sans objet en v2.
-- Libellés des langues stockés en base : remplacés par des variables d'environnement, l'instance n'ayant qu'une conlang.
-- Jonction préfixe-racine : inchangée, indépendante de la v2.
-- Nettoyage : `translations.source` est affichée (voir modèle de données) ; le bloc de spec obsolète de `wordview.go` disparaît avec la TUI.
-
 ## Pistes pour plus tard
 
 - Recherche dans les textes mémorisés par les mots qu'ils contiennent : recherche plein texte Postgres (`tsvector` et index GIN) ou `pg_trgm`, selon le besoin.
@@ -247,7 +239,7 @@ hushtongue/
    1. API : paquet `dictimport`, `POST /api/import`, décodage du base64, validation du fichier (`format`, `version`, traductions qui renvoient à des mots du fichier), upsert des mots et des traductions en une transaction.
    2. Bouton d'import sur la page Dictionnaire : choix du fichier, envoi, résultat de l'import, visible ensuite dans la liste.
 6. Traduction :
-   1. API : découpage en jetons, `QUERY /api/translate` (avec le repli en `POST` si Traefik rejette `QUERY`) qui lit en une requête les racines et traductions des jetons (`normalized = ANY($1)`), `GET /api/complete` en SQL avec `pg_trgm` (`word_similarity`, puis la racine la plus courte, puis l'ordre alphabétique, comme le classement de la v1). Le paquet `lexicon` (index trigramme écrit en Go, chargé en mémoire) et `ListTranslationsByLanguage` sont retirés.
+   1. API : découpage en jetons, `QUERY /api/translate` qui lit en une requête les racines et traductions des jetons (`normalized = ANY($1)`), `GET /api/complete` en SQL avec `pg_trgm` (`word_similarity`, puis la racine la plus courte, puis l'ordre alphabétique, comme le classement de la v1). Le paquet `lexicon` (index trigramme écrit en Go, chargé en mémoire) et `ListTranslationsByLanguage` sont retirés.
    2. Page Traduction : saisie libre, choix de direction, coloration des mots, complétion, choix d'une traduction par mot, ajout (`+`) et suppression d'un lien, mémorisation des nouveaux mots, copie et collage, raccourcis clavier.
 7. Génération (MJ) :
    1. API : `GET /api/words/{id}/proposals`, `POST /api/words/{id}/proposals/apply`.

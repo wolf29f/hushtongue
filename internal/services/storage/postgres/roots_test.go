@@ -1,0 +1,105 @@
+package postgres_test
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/wolf29f/hushtongue/internal/services/storage"
+)
+
+func TestLookupRoots(t *testing.T) {
+	t.Run("returns the roots found, with their translations in insertion order", func(t *testing.T) {
+		f := newFixture(t)
+		mer := f.word(t, "source", "mer", "root")
+		terre := f.word(t, "source", "terre", "root")
+		f.word(t, "source", "anti", "prefix")
+		ailo := f.word(t, "con", "ailo", "root")
+		vora := f.word(t, "con", "vora", "root")
+		merVora := f.translation(t, mer, vora, "generated")
+		merAilo := f.translation(t, mer, ailo, "manual")
+
+		got, err := f.store.LookupRoots(t.Context(), f.user, storage.LangSource, []string{"mer", "terre", "anti", "ciel", "mer"})
+		if err != nil {
+			t.Fatalf("LookupRoots() failed: %v", err)
+		}
+		if len(got) != 2 {
+			t.Errorf("LookupRoots() = %v, want mer and terre only", got)
+		}
+		wantMer := []storage.Translation{
+			{ID: merVora, Word: storage.Word{ID: vora, Text: "vora"}, Origin: "generated"},
+			{ID: merAilo, Word: storage.Word{ID: ailo, Text: "ailo"}, Origin: "manual"},
+		}
+		if got["mer"].Word != (storage.Word{ID: mer, Text: "mer"}) || !slices.Equal(got["mer"].Translations, wantMer) {
+			t.Errorf("mer = %+v, want word %d with %+v", got["mer"], mer, wantMer)
+		}
+		if got["terre"].Word.ID != terre || len(got["terre"].Translations) != 0 {
+			t.Errorf("terre = %+v, want word %d without translation", got["terre"], terre)
+		}
+	})
+
+	t.Run("reads the translations of con roots", func(t *testing.T) {
+		f := newFixture(t)
+		mer := f.word(t, "source", "mer", "root")
+		f.translation(t, mer, f.word(t, "con", "ailo", "root"), "manual")
+
+		got, err := f.store.LookupRoots(t.Context(), f.user, storage.LangCon, []string{"ailo"})
+		if err != nil {
+			t.Fatalf("LookupRoots() failed: %v", err)
+		}
+		if translations := got["ailo"].Translations; len(translations) != 1 || translations[0].Word.ID != mer {
+			t.Errorf("ailo translations = %+v, want mer", translations)
+		}
+	})
+}
+
+func TestCompleteRoots(t *testing.T) {
+	complete := func(t *testing.T, f fixture, prefix string, limit int) ([]string, bool) {
+		t.Helper()
+		words, more, err := f.store.CompleteRoots(t.Context(), f.user, storage.LangSource, prefix, limit)
+		if err != nil {
+			t.Fatalf("CompleteRoots(%q) failed: %v", prefix, err)
+		}
+		texts := make([]string, len(words))
+		for i, word := range words {
+			texts[i] = word.Text
+		}
+		return texts, more
+	}
+
+	t.Run("returns the close roots, the closest first", func(t *testing.T) {
+		f := newFixture(t)
+		for _, word := range []string{"montagne", "maison", "mer", "mare", "ciel"} {
+			f.word(t, "source", word, "root")
+		}
+		f.word(t, "source", "mai", "prefix")
+
+		got, more := complete(t, f, "mai", 5)
+
+		if want := []string{"maison", "mare"}; !slices.Equal(got, want) || more {
+			t.Errorf("CompleteRoots(mai) = %v, %v, want %v without more", got, more, want)
+		}
+	})
+
+	t.Run("completes from the first letter, ignoring case and accents", func(t *testing.T) {
+		f := newFixture(t)
+		f.word(t, "source", "ile", "root")
+		f.word(t, "source", "mer", "root")
+
+		if got, _ := complete(t, f, "Î", 5); !slices.Equal(got, []string{"ile"}) {
+			t.Errorf("CompleteRoots(Î) = %v, want ile", got)
+		}
+	})
+
+	t.Run("ranks the equally close roots by length, then alphabetically, and caps them", func(t *testing.T) {
+		f := newFixture(t)
+		for _, word := range []string{"ma", "mai", "maison", "mal", "malle", "mare"} {
+			f.word(t, "source", word, "root")
+		}
+
+		got, more := complete(t, f, "ma", 5)
+
+		if want := []string{"ma", "mai", "mal", "mare", "malle"}; !slices.Equal(got, want) || !more {
+			t.Errorf("CompleteRoots(ma, 5) = %v, %v, want %v and more", got, more, want)
+		}
+	})
+}

@@ -73,7 +73,7 @@ It logs JSON to the standard output and, on SIGINT or SIGTERM, lets the requests
 
 At startup, it also creates the GM's account, or renames it after `HUSHTONGUE_GM_USERNAME`, keeping its dictionary. The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD`, at most 5 attempts per minute and per IP. Behind a reverse proxy, the client's IP is the last entry of `X-Forwarded-For`: the server must not be reachable without the proxy, which would let a client pick its IP. The session cookie is `Secure` unless `HUSHTONGUE_PUBLIC_URL` starts with `http://`, which local development over http needs (`HUSHTONGUE_PUBLIC_URL=http://localhost:5173` with the front's dev server, see below).
 
-The server runs as a single instance: the login attempts are counted in memory, and so will be the cache of each user's lexicon. Running several instances would need the attempts in the database and the lexicon reloaded on each request.
+The server runs as a single instance: the login attempts are counted in memory. Running several instances would need them in the database.
 
 ## Front
 

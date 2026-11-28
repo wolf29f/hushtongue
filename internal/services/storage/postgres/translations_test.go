@@ -45,29 +45,6 @@ func TestListTranslations(t *testing.T) {
 	})
 }
 
-func TestListTranslationsByLanguage(t *testing.T) {
-	t.Run("keys the links by the words of the language", func(t *testing.T) {
-		f := newFixture(t)
-		mer := f.word(t, "source", "mer", "root")
-		ailo := f.word(t, "con", "ailo", "root")
-		vora := f.word(t, "con", "vora", "root")
-		merAilo := f.translation(t, mer, ailo, "manual")
-		merVora := f.translation(t, mer, vora, "generated")
-
-		got, err := f.store.ListTranslationsByLanguage(t.Context(), f.user, storage.LangCon)
-		if err != nil {
-			t.Fatalf("ListTranslationsByLanguage() failed: %v", err)
-		}
-		want := map[int][]storage.Translation{
-			ailo: {{ID: merAilo, Word: storage.Word{ID: mer, Text: "mer"}, Origin: "manual"}},
-			vora: {{ID: merVora, Word: storage.Word{ID: mer, Text: "mer"}, Origin: "generated"}},
-		}
-		if len(got) != len(want) || !slices.Equal(got[ailo], want[ailo]) || !slices.Equal(got[vora], want[vora]) {
-			t.Errorf("ListTranslationsByLanguage(con) = %v, want %v", got, want)
-		}
-	})
-}
-
 func TestDeleteTranslation(t *testing.T) {
 	t.Run("deletes the link but keeps both words", func(t *testing.T) {
 		f := newFixture(t)

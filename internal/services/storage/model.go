@@ -56,6 +56,12 @@ type Translation struct {
 	Note   string // private note of the user, empty without one
 }
 
+// Entry is a root of a dictionary with its translation links.
+type Entry struct {
+	Word         Word
+	Translations []Translation // insertion order
+}
+
 // ImportedWord is a word of an imported dictionary. ID only links it to the
 // translations of the same import.
 type ImportedWord struct {

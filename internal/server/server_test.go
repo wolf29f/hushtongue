@@ -351,6 +351,8 @@ func TestWordsRequireSession(t *testing.T) {
 		{http.MethodPost, path + "/translations"},
 		{http.MethodPut, "/api/translations/1/note"},
 		{http.MethodDelete, "/api/translations/1"},
+		{"QUERY", "/api/translate"},
+		{http.MethodGet, "/api/complete?lang=source"},
 		{http.MethodPost, "/api/import"},
 	}
 	for _, route := range routes {
@@ -476,5 +478,22 @@ func TestDictionaryLifecycle(t *testing.T) {
 	}
 	if w := serve(s, http.MethodGet, "/api/words?lang=source", "", gm); w.Body.String() != "[]" {
 		t.Errorf("source words after the delete = %s, want []", w.Body)
+	}
+}
+
+// TestTranslate checks that QUERY reaches its route, past the middlewares.
+func TestTranslate(t *testing.T) {
+	s := newTestServer(t)
+	gm := login(t, s)
+	mer := addWord(t, s, gm, "source", "mer")
+	if w := serve(s, http.MethodPost, "/api/words/"+strconv.Itoa(mer.ID)+"/translations", `{"text": "ailo"}`, gm); w.Code != http.StatusNoContent {
+		t.Fatalf("adding translation = %d %s, want 204", w.Code, w.Body)
+	}
+
+	if w := serve(s, "QUERY", "/api/translate", `{"lang": "source", "text": "la mer"}`, gm); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"text":"ailo"`) {
+		t.Errorf("translate = %d %s, want 200 with ailo", w.Code, w.Body)
+	}
+	if w := serve(s, http.MethodGet, "/api/complete?lang=source&search=me", "", gm); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"text":"mer"`) {
+		t.Errorf("complete = %d %s, want 200 with mer", w.Code, w.Body)
 	}
 }

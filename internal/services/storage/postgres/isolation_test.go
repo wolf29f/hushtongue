@@ -96,9 +96,13 @@ func TestIsolation(t *testing.T) {
 		if err != nil || len(words) != 1 || words[0].ID != ciel {
 			t.Errorf("ListWordDetails() = %v, %v, want ciel only", words, err)
 		}
-		translations, err := other.store.ListTranslationsByLanguage(t.Context(), other.user, storage.LangSource)
-		if err != nil || len(translations) != 0 {
-			t.Errorf("ListTranslationsByLanguage() = %v, %v, want none", translations, err)
+		entries, err := other.store.LookupRoots(t.Context(), other.user, storage.LangSource, []string{"mer", "ciel"})
+		if err != nil || len(entries) != 1 || len(entries["ciel"].Translations) != 0 {
+			t.Errorf("LookupRoots() = %v, %v, want ciel only, untranslated", entries, err)
+		}
+		completed, _, err := other.store.CompleteRoots(t.Context(), other.user, storage.LangSource, "mer", 5)
+		if err != nil || len(completed) != 0 {
+			t.Errorf("CompleteRoots(mer) = %v, %v, want nothing", completed, err)
 		}
 	})
 }

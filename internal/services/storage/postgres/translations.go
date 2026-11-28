@@ -35,33 +35,6 @@ func (s *Store) ListTranslations(ctx context.Context, userID, wordID int) ([]sto
 	})
 }
 
-// ListTranslationsByLanguage lists the translation links of every word of
-// the user in language, keyed by word id, in insertion order.
-func (s *Store) ListTranslationsByLanguage(ctx context.Context, userID int, language string) (map[int][]storage.Translation, error) {
-	query := "SELECT t.source_word_id, t.id, w.id, w.text, t.origin, coalesce(t.note, '') FROM translations t " +
-		"JOIN words w ON w.id = t.con_word_id WHERE t.user_id = $1 ORDER BY t.id"
-	if language == storage.LangCon {
-		query = "SELECT t.con_word_id, t.id, w.id, w.text, t.origin, coalesce(t.note, '') FROM translations t " +
-			"JOIN words w ON w.id = t.source_word_id WHERE t.user_id = $1 ORDER BY t.id"
-	}
-
-	rows, err := s.pool.Query(ctx, query, userID)
-	if err != nil {
-		return nil, err
-	}
-	translations := make(map[int][]storage.Translation)
-	var wordID int
-	var translation storage.Translation
-	_, err = pgx.ForEachRow(rows, []any{&wordID, &translation.ID, &translation.Word.ID, &translation.Word.Text, &translation.Origin, &translation.Note}, func() error {
-		translations[wordID] = append(translations[wordID], translation)
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return translations, nil
-}
-
 // DeleteTranslation deletes the translation link, not its words.
 func (s *Store) DeleteTranslation(ctx context.Context, userID, id int) error {
 	return notFoundIfNoneAffected(s.pool.Exec(ctx, "DELETE FROM translations WHERE id = $1 AND user_id = $2", id, userID))
