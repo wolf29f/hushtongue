@@ -9,8 +9,8 @@ import {
   otherLanguage,
 } from "../../api/words.ts";
 import { useSettings } from "../../settings.ts";
-import { TranslationPicker } from "./TranslationPicker.tsx";
-import { TranslationRow } from "./TranslationRow.tsx";
+import { TranslationPicker } from "./components/TranslationPicker.tsx";
+import { TranslationRow } from "./components/TranslationRow.tsx";
 import type {
   deleteWordAction,
   kindAction,

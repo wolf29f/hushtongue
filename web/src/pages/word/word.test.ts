@@ -1,6 +1,6 @@
 import { RouterContextProvider } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
-import { addTranslationAction } from "./word.ts";
+import { addWordTranslationAction } from "./word.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -18,7 +18,7 @@ async function addTranslation(fields: Record<string, string>) {
     method: "POST",
     body: form,
   });
-  await addTranslationAction({
+  await addWordTranslationAction({
     request,
     url: new URL(request.url),
     pattern: "/dictionary/:id/translations",

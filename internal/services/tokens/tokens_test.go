@@ -36,3 +36,11 @@ func TestSplit(t *testing.T) {
 		})
 	}
 }
+
+func TestIsSymbol(t *testing.T) {
+	for text, want := range map[string]bool{"?": true, " … ": true, "?!": false, "mer": false, "": false} {
+		if got := IsSymbol(text); got != want {
+			t.Errorf("IsSymbol(%q) = %v, want %v", text, got, want)
+		}
+	}
+}

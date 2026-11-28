@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link, useFetcher, useSubmit } from "react-router";
 import { useDebouncedCallback } from "use-debounce";
-import { kindLabels, kindRoot, type Word } from "../../api/words.ts";
-import type { addTranslationAction } from "./word.ts";
+import { kindLabels, kindRoot, type Word } from "../../../api/words.ts";
+import type { addWordTranslationAction } from "../word.ts";
 
 /** TranslationPicker links the word to an existing word, or with Enter to the typed one. */
 export function TranslationPicker({
@@ -16,7 +16,7 @@ export function TranslationPicker({
   matches: Word[];
   language: string;
 }) {
-  const add = useFetcher<typeof addTranslationAction>();
+  const add = useFetcher<typeof addWordTranslationAction>();
   const busy = add.state !== "idle";
   const action = `/dictionary/${wordID}/translations`;
   const submit = useSubmit();

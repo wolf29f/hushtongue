@@ -18,6 +18,12 @@ import {
 import { PlayersPage } from "./pages/players/PlayersPage.tsx";
 import {
   addTranslationAction,
+  memorizeAction,
+  translateLoader,
+} from "./pages/translate/translate.ts";
+import { TranslatePage } from "./pages/translate/TranslatePage.tsx";
+import {
+  addWordTranslationAction,
   deleteWordAction,
   kindAction,
   mergeAction,
@@ -62,7 +68,15 @@ export const routes: RouteObject[] = [
           {
             ErrorBoundary: PageError,
             children: [
-              { index: true, element: <ComingSoonPage title="Traduction" /> },
+              { index: true, loader: translateLoader, Component: TranslatePage },
+              // Forms of the translation page: a token's root may not exist yet, hence no
+              // dictionary/:id route
+              { path: "translate/words", action: memorizeAction, Component: NotFoundPage },
+              {
+                path: "translate/translations",
+                action: addTranslationAction,
+                Component: NotFoundPage,
+              },
               {
                 path: "dictionary",
                 loader: dictionaryLoader,
@@ -77,7 +91,7 @@ export const routes: RouteObject[] = [
               { path: "dictionary/:id/delete", action: deleteWordAction, Component: NotFoundPage },
               {
                 path: "dictionary/:id/translations",
-                action: addTranslationAction,
+                action: addWordTranslationAction,
                 Component: NotFoundPage,
               },
               { path: "translations/:id/note", action: noteAction, Component: NotFoundPage },

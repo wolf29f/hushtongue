@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useFetcher, useLoaderData } from "react-router";
-import { LinkBox } from "./LinkBox.tsx";
-import { PlayerRow } from "./PlayerRow.tsx";
+import { LinkBox } from "./components/LinkBox.tsx";
+import { PlayerRow } from "./components/PlayerRow.tsx";
 import type { createPlayerAction, playersLoader } from "./players.ts";
 
 /** PlayersPage lists and creates the players. */

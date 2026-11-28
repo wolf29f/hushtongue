@@ -43,12 +43,13 @@ func TestTranslate(t *testing.T) {
 		store := &fakeStore{entries: map[string]storage.Entry{
 			"mer":   {Word: storage.Word{ID: 1, Text: "mer"}, Translations: []storage.Translation{{ID: 7, Word: storage.Word{ID: 2, Text: "ailo"}, Note: "vague"}}},
 			"terre": {Word: storage.Word{ID: 3, Text: "terre"}},
+			",":     {Word: storage.Word{ID: 4, Text: ","}, Translations: []storage.Translation{{ID: 8, Word: storage.Word{ID: 5, Text: "?"}}}},
 		}}
 
 		w := serve(New(store).Translate, "QUERY", "/api/translate", `{"lang": "source", "text": "Mer, terre ciel"}`)
 
-		want := `[{"space":"","text":"Mer","symbol":false,"status":"translated","word_id":1,"translations":[{"id":7,"word":{"id":2,"text":"ailo"},"note":"vague"}]},` +
-			`{"space":"","text":",","symbol":true,"status":"unknown","translations":[]},` +
+		want := `[{"space":"","text":"Mer","symbol":false,"status":"translated","word_id":1,"translations":[{"id":7,"word":{"id":2,"text":"ailo"},"symbol":false,"note":"vague"}]},` +
+			`{"space":"","text":",","symbol":true,"status":"translated","word_id":4,"translations":[{"id":8,"word":{"id":5,"text":"?"},"symbol":true,"note":""}]},` +
 			`{"space":" ","text":"terre","symbol":false,"status":"untranslated","word_id":3,"translations":[]},` +
 			`{"space":" ","text":"ciel","symbol":false,"status":"unknown","translations":[]}]`
 		if got := strings.TrimSpace(w.Body.String()); w.Code != http.StatusOK || got != want {

@@ -78,8 +78,8 @@ export async function deleteWordAction({ params, request }: ActionFunctionArgs) 
   return redirect(`/dictionary?lang=${form.get("lang")}`);
 }
 
-/** addTranslationAction links the word to word_id or text, keeping the picker open. */
-export async function addTranslationAction({ params, request }: ActionFunctionArgs) {
+/** addWordTranslationAction links the word to word_id or text, keeping the picker open. */
+export async function addWordTranslationAction({ params, request }: ActionFunctionArgs) {
   const id = Number(params.id);
   const form = await request.formData();
   try {

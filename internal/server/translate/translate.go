@@ -50,9 +50,10 @@ type tokenResponse struct {
 }
 
 type translationResponse struct {
-	ID   int            `json:"id"`
-	Word translatedWord `json:"word"`
-	Note string         `json:"note"`
+	ID     int            `json:"id"`
+	Word   translatedWord `json:"word"`
+	Symbol bool           `json:"symbol"` // the word is a symbol, glued to the previous token
+	Note   string         `json:"note"`
 }
 
 type translatedWord struct {
@@ -100,9 +101,10 @@ func (h *Handlers) Translate(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, translation := range entry.Translations {
 			response[i].Translations = append(response[i].Translations, translationResponse{
-				ID:   translation.ID,
-				Word: translatedWord{ID: translation.Word.ID, Text: translation.Word.Text},
-				Note: translation.Note,
+				ID:     translation.ID,
+				Word:   translatedWord{ID: translation.Word.ID, Text: translation.Word.Text},
+				Symbol: tokens.IsSymbol(translation.Word.Text),
+				Note:   translation.Note,
 			})
 		}
 	}

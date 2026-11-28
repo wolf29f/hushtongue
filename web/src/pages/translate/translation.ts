@@ -1,0 +1,60 @@
+import type { Token, TokenTranslation } from "../../api/translate.ts";
+
+/** Choices holds the translation id chosen for a token, by token position. */
+export type Choices = Record<number, number>;
+
+/** chosenTranslation returns the translation of the token in use: the chosen one, else the first. */
+export function chosenTranslation(token: Token, chosenID?: number): TokenTranslation | undefined {
+  return (
+    token.translations.find((translation) => translation.id === chosenID) ?? token.translations[0]
+  );
+}
+
+/**
+ * translateText rebuilds the text with the chosen translations, an untranslated token copied as
+ * typed. The typed spacing is kept, except that a symbol translated by a word is spaced like a
+ * word, and a word translated by a symbol is glued to the previous token.
+ */
+export function translateText(tokens: Token[], choices: Choices): string {
+  let text = "";
+  let previousSpaced = false;
+  tokens.forEach((token, index) => {
+    const translation = chosenTranslation(token, choices[index]);
+    const spaced = token.symbol && translation !== undefined && !translation.symbol;
+    let space = token.space;
+    if (translation?.symbol) {
+      space = "";
+    } else if (index > 0 && space === "" && (spaced || previousSpaced)) {
+      space = " ";
+    }
+    text += space + (translation?.word.text ?? token.text);
+    previousSpaced = spaced;
+  });
+  return text;
+}
+
+/** TokenRange is the position of a token in the text, end excluded. */
+export type TokenRange = { index: number; start: number; end: number };
+
+/**
+ * wordAt returns the word under the caret. It returns undefined when tokens, read for an older
+ * text, no longer match text before the caret.
+ */
+export function wordAt(tokens: Token[], text: string, caret: number): TokenRange | undefined {
+  let offset = 0;
+  for (const [index, token] of tokens.entries()) {
+    const start = offset + token.space.length;
+    const end = start + token.text.length;
+    if (start >= caret) {
+      return undefined;
+    }
+    if (text.slice(offset, end) !== token.space + token.text) {
+      return undefined;
+    }
+    if (!token.symbol && caret <= end) {
+      return { index, start, end };
+    }
+    offset = end;
+  }
+  return undefined;
+}

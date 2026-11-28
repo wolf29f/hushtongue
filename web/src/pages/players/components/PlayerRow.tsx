@@ -1,8 +1,8 @@
 import type { SubmitEvent } from "react";
 import { useFetcher } from "react-router";
-import type { Player } from "../../api/players.ts";
+import type { Player } from "../../../api/players.ts";
 import { LinkBox } from "./LinkBox.tsx";
-import type { deletePlayerAction, regenerateLinkAction } from "./players.ts";
+import type { deletePlayerAction, regenerateLinkAction } from "../players.ts";
 
 /** PlayerRow shows a player and its actions. */
 export function PlayerRow({ player }: { player: Player }) {

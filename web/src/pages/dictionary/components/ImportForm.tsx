@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
-import type { importAction } from "./dictionary.ts";
+import type { importAction } from "../dictionary.ts";
 
 /** ImportForm imports the dictionary exported by hushtongue v1. */
 export function ImportForm() {

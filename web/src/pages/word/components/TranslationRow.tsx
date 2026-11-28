@@ -1,7 +1,7 @@
 import { type SubmitEvent, useState } from "react";
 import { Link, useFetcher } from "react-router";
-import type { Translation } from "../../api/words.ts";
-import type { noteAction, unlinkAction } from "./word.ts";
+import type { Translation } from "../../../api/words.ts";
+import type { noteAction, unlinkAction } from "../word.ts";
 
 /** TranslationRow shows a translation, its note and its actions. */
 export function TranslationRow({ translation }: { translation: Translation }) {

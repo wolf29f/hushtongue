@@ -12,7 +12,7 @@ import { useDebouncedCallback } from "use-debounce";
 import { kindLabels, kindRoot, langCon, langSource } from "../../api/words.ts";
 import { useSettings } from "../../settings.ts";
 import type { dictionaryAction, dictionaryLoader } from "./dictionary.ts";
-import { ImportForm } from "./ImportForm.tsx";
+import { ImportForm } from "./components/ImportForm.tsx";
 
 /** DictionaryPage lists the words of a language. */
 export function DictionaryPage() {

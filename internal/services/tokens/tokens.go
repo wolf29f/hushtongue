@@ -41,6 +41,12 @@ func Split(text string) []Token {
 	return tokens
 }
 
+// IsSymbol tells whether text is a single symbol, like "?".
+func IsSymbol(text string) bool {
+	split := Split(text)
+	return len(split) == 1 && split[0].Symbol
+}
+
 func inWord(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r)
 }
