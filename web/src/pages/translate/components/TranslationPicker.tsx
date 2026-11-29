@@ -36,8 +36,8 @@ export function TranslationPicker({
   // Lists the words containing search, after a pause in typing
   useEffect(() => {
     const controller = new AbortController();
-    listWords(other, typedSearch.trim(), controller.signal).then(
-      (words) => setResults({ words }),
+    listWords(other, typedSearch.trim(), 1, controller.signal).then(
+      ({ words }) => setResults({ words }),
       (err: unknown) => {
         if (!controller.signal.aborted) {
           setResults({ words: [], error: (err as Error).message });

@@ -71,5 +71,7 @@ test("the dictionary lists the language the user knows least", async () => {
 
   await open("/dictionary");
 
-  expect(fetchMock.mock.calls.map(([input]) => input)).toContain("/api/words?lang=con&search=");
+  expect(fetchMock.mock.calls.map(([input]) => input)).toContain(
+    "/api/words?lang=con&search=&page=1",
+  );
 });

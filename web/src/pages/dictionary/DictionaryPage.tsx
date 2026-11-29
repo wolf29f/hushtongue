@@ -13,10 +13,12 @@ import { kindLabels, kindRoot, langCon, langSource } from "../../api/words.ts";
 import { useSettings } from "../../settings.ts";
 import type { dictionaryAction, dictionaryLoader } from "./dictionary.ts";
 import { ImportForm } from "./components/ImportForm.tsx";
+import { Pagination } from "./components/Pagination.tsx";
 
 /** DictionaryPage lists the words of a language. */
 export function DictionaryPage() {
-  const { lang, search, words, added, existing } = useLoaderData<typeof dictionaryLoader>();
+  const { lang, search, page, words, total, pages, shown, added } =
+    useLoaderData<typeof dictionaryLoader>();
   const result = useActionData<typeof dictionaryAction>();
   const busy = useNavigation().state === "submitting";
   const submit = useSubmit();
@@ -26,7 +28,6 @@ export function DictionaryPage() {
   const settings = useSettings();
   const navigationType = useNavigationType();
   const field = useRef<HTMLInputElement>(null);
-  const shown = added ?? existing;
 
   // Empties the field when the search is reset, without losing the focus
   useEffect(() => {
@@ -116,6 +117,14 @@ export function DictionaryPage() {
             </li>
           ))}
         </ul>
+      )}
+      {pages > 1 && (
+        <Pagination
+          page={page}
+          pages={pages}
+          total={total}
+          href={(page) => `?${new URLSearchParams({ lang, search, page: String(page) })}`}
+        />
       )}
     </div>
   );

@@ -52,9 +52,23 @@ export function existingWordID(err: unknown): number | undefined {
   return undefined;
 }
 
-/** listWords lists the words of lang containing search. */
-export function listWords(lang: Language, search: string, signal?: AbortSignal): Promise<Word[]> {
-  return request("GET", `/words?${new URLSearchParams({ lang, search })}`, undefined, signal);
+/** WordPage is a page of the words found, in alphabetical order. */
+export type WordPage = {
+  words: Word[];
+  /** total counts the words found, on every page. */
+  total: number;
+  pages: number;
+};
+
+/** listWords returns a page of the words of lang containing search. */
+export function listWords(
+  lang: Language,
+  search: string,
+  page = 1,
+  signal?: AbortSignal,
+): Promise<WordPage> {
+  const params = new URLSearchParams({ lang, search, page: String(page) });
+  return request("GET", `/words?${params}`, undefined, signal);
 }
 
 /** addWord adds a root. */

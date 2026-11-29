@@ -1,9 +1,10 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type Suggestions, suggest, type Token } from "../../../api/translate.ts";
 import type { Language } from "../../../api/words.ts";
+import { type CaretPosition, caretPosition } from "../caret.ts";
 import { wordAt } from "../translation.ts";
 
-/** TextInput is the typed text, with suggestions for the word under the caret. */
+/** TextInput is the typed text, with suggestions listed under the word being typed. */
 export function TextInput({
   lang,
   label,
@@ -19,8 +20,9 @@ export function TextInput({
 }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const [caret, setCaret] = useState(0);
+  const [anchor, setAnchor] = useState<CaretPosition>({ top: 0, left: 0, height: 0 });
   const [suggesting, setSuggesting] = useState(false);
-  const [highlight, setHighlight] = useState({ search: "", index: -1 });
+  const [highlight, setHighlight] = useState({ search: "", index: 0 });
   const [pasteRefused, setPasteRefused] = useState(false);
   const [suggested, setSuggested] = useState<{ search: string; suggestions: Suggestions }>();
 
@@ -28,7 +30,8 @@ export function TextInput({
   const search = word ? text.slice(word.start, caret) : "";
   const current = search && suggested?.search === search ? suggested.suggestions : undefined;
   const suggestions = current?.words ?? [];
-  const highlighted = highlight.search === search ? highlight.index : -1;
+  // The first suggestion is taken by default, like any completion
+  const highlighted = highlight.search === search ? highlight.index : 0;
 
   // A failed request only shows no suggestion
   useEffect(() => {
@@ -43,6 +46,13 @@ export function TextInput({
     return () => controller.abort();
   }, [lang, search]);
 
+  // Remembers the caret, and where the suggestions open under it, kept inside the field
+  function moveCaret(area: HTMLTextAreaElement) {
+    const position = caretPosition(area, area.selectionStart);
+    setCaret(area.selectionStart);
+    setAnchor({ ...position, left: Math.max(0, Math.min(position.left, area.clientWidth - 160)) });
+  }
+
   // Replaces the word under the caret
   function accept(suggestion: string) {
     const area = field.current;
@@ -51,7 +61,7 @@ export function TextInput({
     }
     area.setRangeText(suggestion, word.start, word.end, "end");
     setSuggesting(false);
-    setCaret(area.selectionStart);
+    moveCaret(area);
     onChange(area.value);
     area.focus();
   }
@@ -64,7 +74,7 @@ export function TextInput({
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
-      const index = Math.min(Math.max(highlighted + step, -1), suggestions.length - 1);
+      const index = Math.min(Math.max(highlighted + step, 0), suggestions.length - 1);
       setHighlight({ search, index });
     } else if ((e.key === "Enter" || e.key === "Tab") && suggestions[highlighted]) {
       e.preventDefault();
@@ -91,63 +101,65 @@ export function TextInput({
 
   return (
     <div className="flex flex-col gap-2">
-      <textarea
-        ref={field}
-        value={text}
-        onChange={(e) => {
-          onChange(e.target.value);
-          setCaret(e.target.selectionStart);
-          setSuggesting(true);
-        }}
-        onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-        onKeyDown={onKeyDown}
-        onBlur={() => setSuggesting(false)}
-        aria-label={label}
-        aria-autocomplete="list"
-        aria-controls="suggestions"
-        aria-activedescendant={highlighted >= 0 ? `suggestion-${highlighted}` : undefined}
-        placeholder={label}
-        rows={4}
-        className="rounded border border-gray-300 px-3 py-2"
-      />
-      {suggestions.length > 0 && (
-        <div className="flex flex-col gap-1">
-          <ul
-            id="suggestions"
-            role="listbox"
-            aria-label="Suggestions"
-            className="flex flex-wrap gap-1"
+      <div className="relative">
+        <textarea
+          ref={field}
+          value={text}
+          onChange={(e) => {
+            onChange(e.target.value);
+            moveCaret(e.target);
+            setSuggesting(true);
+          }}
+          onSelect={(e) => moveCaret(e.currentTarget)}
+          onScroll={(e) => moveCaret(e.currentTarget)}
+          onKeyDown={onKeyDown}
+          onBlur={() => setSuggesting(false)}
+          aria-label={label}
+          aria-autocomplete="list"
+          aria-controls="suggestions"
+          aria-activedescendant={suggestions.length > 0 ? `suggestion-${highlighted}` : undefined}
+          placeholder={label}
+          rows={4}
+          className="w-full rounded border border-gray-300 px-3 py-2"
+        />
+        {suggestions.length > 0 && (
+          <div
+            style={{ top: anchor.top + anchor.height, left: anchor.left }}
+            // min-w-40 is the 160 px kept inside the field
+            className="absolute z-10 flex max-w-64 min-w-40 flex-col rounded border border-gray-300 bg-white py-1 shadow-lg"
           >
-            {suggestions.map((suggestion, index) => (
-              <li
-                key={suggestion.id}
-                id={`suggestion-${index}`}
-                role="option"
-                aria-selected={index === highlighted}
-              >
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  // Keeps the focus in the text
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => accept(suggestion.text)}
-                  className={`rounded border px-3 py-2 ${index === highlighted ? "border-blue-700 bg-blue-700 text-white" : "border-gray-300 hover:bg-gray-100"}`}
+            <ul id="suggestions" role="listbox" aria-label="Suggestions">
+              {suggestions.map((suggestion, index) => (
+                <li
+                  key={suggestion.id}
+                  id={`suggestion-${index}`}
+                  role="option"
+                  aria-selected={index === highlighted}
                 >
-                  {suggestion.text}
-                </button>
-              </li>
-            ))}
-            {current?.more && (
-              <li aria-label="Autres mots" className="px-2 py-2 text-gray-500">
-                …
-              </li>
-            )}
-          </ul>
-          <p className="text-sm text-gray-600">
-            ↑ ↓ puis Entrée ou Tab pour compléter, Échap pour fermer.
-          </p>
-        </div>
-      )}
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    // Keeps the focus in the text
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => accept(suggestion.text)}
+                    className={`w-full px-3 py-2 text-left ${index === highlighted ? "bg-blue-700 text-white" : "hover:bg-gray-100"}`}
+                  >
+                    {suggestion.text}
+                  </button>
+                </li>
+              ))}
+              {current?.more && (
+                <li aria-label="Autres mots" className="px-3 text-gray-500">
+                  …
+                </li>
+              )}
+            </ul>
+            <p className="border-t border-gray-200 px-3 pt-1 text-xs text-gray-500">
+              Entrée ou Tab pour compléter, ↑ ↓ pour choisir, Échap pour fermer
+            </p>
+          </div>
+        )}
+      </div>
       {/* No clipboard outside HTTPS and localhost */}
       {navigator.clipboard && (
         <button

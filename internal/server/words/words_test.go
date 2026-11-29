@@ -21,7 +21,7 @@ type fakeStore struct {
 	words        []storage.Word
 	translations map[int][]storage.Translation // by word id
 	merged       [2]int                        // from and into ids of the last merge
-	listed       [2]string                     // language and search of the last list
+	listed       listed                        // the last list asked
 	err          error
 }
 
@@ -50,9 +50,14 @@ func (s *fakeStore) existing(word storage.Word) int {
 	return 0
 }
 
-func (s *fakeStore) ListWords(_ context.Context, _ int, language, search string) ([]storage.Word, error) {
-	s.listed = [2]string{language, search}
-	return s.words, s.err
+type listed struct {
+	language, search string
+	limit, offset    int
+}
+
+func (s *fakeStore) ListWords(_ context.Context, _ int, language, search string, limit, offset int) ([]storage.Word, int, error) {
+	s.listed = listed{language, search, limit, offset}
+	return s.words, 120, s.err
 }
 
 func (s *fakeStore) AddWord(_ context.Context, _ int, language, text string) (storage.Word, error) {
@@ -175,24 +180,21 @@ func TestList(t *testing.T) {
 	t.Run("lists the words of the language matching search", func(t *testing.T) {
 		store := newFakeStore(storage.Word{ID: 3, Language: "source", Text: "Éléphant", Kind: "root"})
 
-		w := serve(New(store), http.MethodGet, "/api/words?lang=source&search=+ele+", "")
+		w := serve(New(store), http.MethodGet, "/api/words?lang=source&search=+ele+&page=2", "")
 
-		var body []wordResponse
+		var body listResponse
 		decode(t, w, &body)
 		want := []wordResponse{{ID: 3, Language: "source", Text: "Éléphant", Kind: "root"}}
-		if w.Code != http.StatusOK || !slices.Equal(body, want) {
-			t.Errorf("list = %d %+v, want 200 %+v", w.Code, body, want)
+		if w.Code != http.StatusOK || !slices.Equal(body.Words, want) || body.Total != 120 || body.Pages != 3 {
+			t.Errorf("list = %d %+v, want 200 %+v of 120 words on 3 pages", w.Code, body, want)
 		}
-		if store.listed != [2]string{"source", "ele"} {
-			t.Errorf("listed = %q, want source and ele", store.listed)
+		if want := (listed{"source", "ele", pageSize, pageSize}); store.listed != want {
+			t.Errorf("listed = %+v, want %+v", store.listed, want)
 		}
 	})
 
-	t.Run("answers an empty list", func(t *testing.T) {
-		w := serve(New(newFakeStore()), http.MethodGet, "/api/words?lang=con", "")
-		if got := w.Body.String(); w.Code != http.StatusOK || got != "[]" {
-			t.Errorf("list = %d %s, want 200 []", w.Code, got)
-		}
+	t.Run("refuses an invalid page", func(t *testing.T) {
+		assertError(t, serve(New(newFakeStore()), http.MethodGet, "/api/words?lang=con&page=0", ""), http.StatusBadRequest, httpapi.CodeInvalidRequest)
 	})
 
 	t.Run("refuses an unknown language", func(t *testing.T) {

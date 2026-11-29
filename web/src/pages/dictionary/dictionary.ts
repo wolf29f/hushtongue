@@ -7,13 +7,14 @@ import {
   langCon,
   type Language,
   langSource,
+  getWord,
   listWords,
 } from "../../api/words.ts";
 import { currentUser } from "../../session.ts";
 
 /**
- * dictionaryLoader lists the words of lang, filtered by search. lang defaults
- * to source for the GM, con for a player.
+ * dictionaryLoader returns a page of the words of lang, filtered by search, and the word just
+ * added or found. lang defaults to source for the GM, con for a player.
  */
 export async function dictionaryLoader({ request }: LoaderFunctionArgs) {
   const params = new URL(request.url).searchParams;
@@ -22,10 +23,12 @@ export async function dictionaryLoader({ request }: LoaderFunctionArgs) {
     lang = (await currentUser())?.role === "gm" ? langSource : langCon;
   }
   const search = params.get("search") ?? "";
-  const words = await listWords(lang, search, request.signal);
-  const added = words.find((word) => word.id === Number(params.get("added")));
-  const existing = words.find((word) => word.id === Number(params.get("existing")));
-  return { lang, search, words, added, existing };
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const { words, total, pages } = await listWords(lang, search, page, request.signal);
+  // On any page, so read on its own
+  const shownID = Number(params.get("added") ?? params.get("existing"));
+  const shown = shownID ? await getWord(shownID, request.signal) : undefined;
+  return { lang, search, page, words, total, pages, shown, added: params.has("added") };
 }
 
 /** dictionaryAction adds a root, then shows the list with it. */

@@ -29,8 +29,8 @@ export async function wordLoader({ params, request }: LoaderFunctionArgs) {
     return { gm, word, search, results: null };
   }
   const linked = new Set(word.translations.map((translation) => translation.word.id));
-  const results = await listWords(otherLanguage(word.lang), search.trim(), request.signal);
-  return { gm, word, search, results: results.filter((result) => !linked.has(result.id)) };
+  const { words } = await listWords(otherLanguage(word.lang), search.trim(), 1, request.signal);
+  return { gm, word, search, results: words.filter((result) => !linked.has(result.id)) };
 }
 
 /** renameAction renames the word, or returns the id of the word it collides with. */

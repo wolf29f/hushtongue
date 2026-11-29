@@ -476,8 +476,8 @@ func TestDictionaryLifecycle(t *testing.T) {
 	if w := serve(s, http.MethodDelete, "/api/words/"+strconv.Itoa(mere.ID), "{}", gm); w.Code != http.StatusNoContent {
 		t.Fatalf("delete = %d, want 204", w.Code)
 	}
-	if w := serve(s, http.MethodGet, "/api/words?lang=source", "", gm); w.Body.String() != "[]" {
-		t.Errorf("source words after the delete = %s, want []", w.Body)
+	if w := serve(s, http.MethodGet, "/api/words?lang=source", "", gm); !strings.Contains(w.Body.String(), `"words":[]`) {
+		t.Errorf("source words after the delete = %s, want none", w.Body)
 	}
 }
 

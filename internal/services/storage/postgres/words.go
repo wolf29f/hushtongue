@@ -46,19 +46,33 @@ func (s *Store) ListAllWords(ctx context.Context, userID int, language string) (
 // likeEscaper escapes the wildcards of LIKE, which can be words themselves.
 var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
-// ListWords lists the user's words of language containing search, ignoring
-// case and diacritics, in alphabetical order.
-func (s *Store) ListWords(ctx context.Context, userID int, language, search string) ([]storage.Word, error) {
-	rows, err := s.pool.Query(ctx,
-		`SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 AND normalized LIKE '%' || $3 || '%' ORDER BY normalized, kind`,
-		userID, language, likeEscaper.Replace(storage.Normalize(search)),
-	)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.Word, error) {
-		return scanWord(row)
+// ListWords lists limit of the user's words of language containing search,
+// ignoring case and diacritics, in alphabetical order from offset. It also
+// counts all the words found, sending both queries at once.
+func (s *Store) ListWords(ctx context.Context, userID int, language, search string, limit, offset int) (words []storage.Word, total int, err error) {
+	search = likeEscaper.Replace(storage.Normalize(search))
+
+	batch := &pgx.Batch{}
+	batch.Queue(
+		`SELECT count(*) FROM words WHERE user_id = $1 AND lang = $2 AND normalized LIKE '%' || $3 || '%'`,
+		userID, language, search,
+	).QueryRow(func(row pgx.Row) error {
+		return row.Scan(&total)
 	})
+	batch.Queue(
+		`SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 AND normalized LIKE '%' || $3 || '%' `+
+			`ORDER BY normalized, kind, id LIMIT $4 OFFSET $5`,
+		userID, language, search, limit, offset,
+	).Query(func(rows pgx.Rows) error {
+		words, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.Word, error) {
+			return scanWord(row)
+		})
+		return err
+	})
+	if err := s.pool.SendBatch(ctx, batch).Close(); err != nil {
+		return nil, 0, err
+	}
+	return words, total, nil
 }
 
 // Word returns the user's word, or storage.ErrNotFound.

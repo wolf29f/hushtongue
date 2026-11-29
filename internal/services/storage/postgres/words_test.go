@@ -56,7 +56,7 @@ func TestListWords(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run("search="+tt.search, func(t *testing.T) {
-			words, err := f.store.ListWords(t.Context(), f.user, storage.LangSource, tt.search)
+			words, total, err := f.store.ListWords(t.Context(), f.user, storage.LangSource, tt.search, 10, 0)
 			if err != nil {
 				t.Fatalf("ListWords() failed: %v", err)
 			}
@@ -64,11 +64,28 @@ func TestListWords(t *testing.T) {
 			for _, word := range words {
 				got = append(got, word.ID)
 			}
-			if !slices.Equal(got, tt.want) {
-				t.Errorf("ListWords(%q) = %v, want %v", tt.search, got, tt.want)
+			if !slices.Equal(got, tt.want) || total != len(tt.want) {
+				t.Errorf("ListWords(%q) = %v, %d, want %v", tt.search, got, total, tt.want)
 			}
 		})
 	}
+
+	t.Run("returns a page and counts every word found", func(t *testing.T) {
+		words, total, err := f.store.ListWords(t.Context(), f.user, storage.LangSource, "", 2, 1)
+		if err != nil {
+			t.Fatalf("ListWords() failed: %v", err)
+		}
+		if len(words) != 2 || words[0].ID != elephant.ID || words[1].ID != me || total != 4 {
+			t.Errorf("ListWords(limit 2, offset 1) = %v, %d, want éléphant and me of 4", words, total)
+		}
+	})
+
+	t.Run("counts the words found past the last page", func(t *testing.T) {
+		words, total, err := f.store.ListWords(t.Context(), f.user, storage.LangSource, "", 2, 10)
+		if err != nil || len(words) != 0 || total != 4 {
+			t.Errorf("ListWords(offset 10) = %v, %d, %v, want no word of 4", words, total, err)
+		}
+	})
 }
 
 func TestWord(t *testing.T) {

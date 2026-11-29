@@ -1,4 +1,11 @@
-import { Form, NavLink, Outlet, useLoaderData, useNavigation } from "react-router";
+import {
+  Form,
+  NavLink,
+  Outlet,
+  ScrollRestoration,
+  useLoaderData,
+  useNavigation,
+} from "react-router";
 import { menuFor } from "../menu.ts";
 import type { layoutLoader } from "./layout.ts";
 
@@ -41,6 +48,8 @@ export function Layout() {
       </header>
       <main className="mx-auto max-w-3xl px-4 py-6">
         <Outlet />
+        {/* A new page opens at the top, history comes back where it was */}
+        <ScrollRestoration />
       </main>
     </div>
   );

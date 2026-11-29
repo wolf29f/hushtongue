@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
@@ -14,7 +15,7 @@ import (
 
 // Store is the storage of the words the handlers need.
 type Store interface {
-	ListWords(ctx context.Context, userID int, language, search string) ([]storage.Word, error)
+	ListWords(ctx context.Context, userID int, language, search string, limit, offset int) ([]storage.Word, int, error)
 	AddWord(ctx context.Context, userID int, language, text string) (storage.Word, error)
 	Word(ctx context.Context, userID, id int) (storage.Word, error)
 	SaveWord(ctx context.Context, userID int, word storage.Word) (storage.Word, error)
@@ -45,23 +46,41 @@ func newWordResponse(word storage.Word) wordResponse {
 	return wordResponse{ID: word.ID, Language: word.Language, Text: word.Text, Kind: word.Kind}
 }
 
-// List serves GET /api/words?lang=&search=: the words of lang in
-// alphabetical order, filtered by search, ignoring case and diacritics.
+// pageSize is the number of words of a page of the list.
+const pageSize = 50
+
+type listResponse struct {
+	Words []wordResponse `json:"words"`
+	Total int            `json:"total"` // words found, on every page
+	Pages int            `json:"pages"`
+}
+
+// List serves GET /api/words?lang=&search=&page=: a page of the words of
+// lang in alphabetical order, filtered by search, ignoring case and diacritics.
 func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
-	language := r.URL.Query().Get("lang")
+	query := r.URL.Query()
+	language := query.Get("lang")
 	if !validLanguage(w, language) {
 		return
 	}
-	search := strings.TrimSpace(r.URL.Query().Get("search"))
-	words, err := h.store.ListWords(r.Context(), httpapi.User(r.Context()).ID, language, search)
+	page := 1
+	if query.Has("page") {
+		var err error
+		if page, err = strconv.Atoi(query.Get("page")); err != nil || page < 1 {
+			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Page invalide.")
+			return
+		}
+	}
+	search := strings.TrimSpace(query.Get("search"))
+	words, total, err := h.store.ListWords(r.Context(), httpapi.User(r.Context()).ID, language, search, pageSize, (page-1)*pageSize)
 	if err != nil {
 		httpapi.WriteServiceError(w, r, err)
 		return
 	}
 
-	response := make([]wordResponse, 0, len(words))
+	response := listResponse{Words: make([]wordResponse, 0, len(words)), Total: total, Pages: max(1, (total+pageSize-1)/pageSize)}
 	for _, word := range words {
-		response = append(response, newWordResponse(word))
+		response.Words = append(response.Words, newWordResponse(word))
 	}
 	httpapi.WriteJSON(w, http.StatusOK, response)
 }
