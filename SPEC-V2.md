@@ -15,7 +15,7 @@ Hors périmètre : interface en anglais, partage de textes entre utilisateurs (l
 ## Séquencement
 
 1. `v1.0.0` : la v1 actuelle.
-2. `v1.1.0` : export du dictionnaire au format défini plus bas (« exporter », pas « explorer », dans ta réponse au point 4). Chaque utilisateur v1 exporte son dictionnaire avant de passer en v2.
+2. `v1.1.0` : export du dictionnaire au format défini plus bas. Chaque utilisateur v1 exporte son dictionnaire avant de passer en v2.
 3. `v2.0.0` : la v2 importe le fichier d'export. La TUI et SQLite sont retirés du dépôt dès le début du travail v2 (étape 2.1), la branche `v1` gardant la v1.
 
 ## Utilisateurs et rôles
@@ -56,7 +56,7 @@ Un terme par notion, dans la spec, l'interface et le code ; un même nom ne dés
 | Morceau du texte saisi, mot ou symbole | jeton | `Token` |
 | Racine dont la forme normalisée est celle d'un jeton | racine du jeton | `root_id` |
 | Ce que le dictionnaire sait d'un jeton | statut | `Status` (`unknown`, `untranslated`, `translated`) |
-| Racines proposées pour le mot en cours de frappe | suggestions | `Suggestion`, `suggest` |
+| Racines proposées pour le mot en cours de frappe | suggestions | `Suggestions`, `suggest` |
 | Mots trouvés par une recherche | résultats | `results` |
 | Texte reconstruit avec les traductions choisies | texte traduit | `translatedText` |
 | Ajout d'un mot au dictionnaire | ajouter | `add` (`AddWord`, `addWord`) |
@@ -83,7 +83,7 @@ Un terme par notion, dans la spec, l'interface et le code ; un même nom ne dés
 
 ## Isolation entre utilisateurs
 
-- L'utilisateur est un paramètre explicite de chaque appel, après le `context.Context` : le store Postgres (`Word(ctx, userID, id)`, `DeleteTranslation(ctx, userID, id)`, `MergeWords(ctx, userID, fromID, intoID)`…), `ListWords(ctx, userID, lang, search)`, `composer.Propose(ctx, userID, wordID)`, etc. Le serveur le prend dans la session.
+- L'utilisateur est un paramètre explicite de chaque appel, après le `context.Context` : le store Postgres (`Word(ctx, userID, id)`, `DeleteTranslation(ctx, userID, id)`, `MergeWords(ctx, userID, fromID, intoID)`…), `ListWords(ctx, userID, language, search, limit, offset)`, `composer.Propose(ctx, userID, wordID)`, etc. Le serveur le prend dans la session.
 - Toute requête SQL filtre par `user_id`, y compris celles par id : un id d'un autre utilisateur est traité comme inexistant (`storage.ErrNotFound`, comme un id qui n'existe pas).
 - Tests requis : pour chaque méthode prenant un id, l'utilisateur A ne peut ni lire ni modifier un mot, une traduction ou un texte de B.
 
@@ -124,8 +124,6 @@ JSON sous `/api`, authentifiée par le cookie de session ; `401` sans session, `
 
 - Erreurs : `{"error": "<code stable>", "message": "<texte en français>"}`. Le front affiche le message et réagit au code pour les cas particuliers (homonyme, fusion…). Un code par réaction du front, pas par type de donnée : `already_exists` (409) pour un nom de joueur pris comme pour un mot déjà là, `invalid_request` (400) pour toute requête refusée que le front se contente d'afficher, avec un message propre à chaque cas. Un mot qui en percute un autre de même langue, forme normalisée et type (à l'ajout, au renommage ou au changement de type) ajoute `"details": {"existing_id": <id>}`, l'id du mot existant : le front propose la fusion au renommage, comme la v1, et un lien vers le mot existant dans les deux autres cas. `details` est l'objet, absent par défaut, où une erreur porte les données dont le front a besoin pour réagir.
 - Limites : timeouts de lecture, d'écriture et d'inactivité sur le serveur HTTP ; corps de requête limité à 10 Mo sur toutes les routes, la taille dont l'import a besoin.
-
-
 - Auth : `POST /api/login`, `POST /api/logout`, `GET /api/me` (nom, rôle), `POST /api/login/link` (token du lien de connexion).
 - Réglages : `GET /api/settings`, sans session pour que la page de connexion puisse les afficher : libellés des langues, lus dans `HUSHTONGUE_SOURCE_LANG_LABEL` et `HUSHTONGUE_CON_LANG_LABEL`.
 - Joueurs (MJ) : `GET/POST /api/players`, `POST /api/players/{id}/login-link` (régénère, renvoie le lien de connexion une fois), `DELETE /api/players/{id}`.
@@ -214,7 +212,7 @@ hushtongue/
 - En dev : `make db` lance Postgres seul (`compose.dev.yaml`), `make run` le serveur Go, `make web-dev` le serveur de dev de Vite. Vite transmet `/api` au serveur Go ; le cookie reste sur la même origine, sans CORS.
 - Pas d'outillage monorepo (un seul paquet JS), pas de génération de types depuis Go pour l'instant.
 - Serveur HTTP : bibliothèque standard (`net/http`, routage par motifs, `encoding/json/v2`, actif par défaut depuis Go 1.27), `pgx/v5` pour Postgres.
-- Organisation de `internal/server` : un sous-paquet par fonctionnalité (`auth`, `players`, `health`, `settings`, puis `words`, `translations`, `generation`, `translate`, `texts`, `dictimport` : `import` est un mot réservé de Go), plus `httpapi` pour ce qu'ils partagent (lecture et écriture JSON, format d'erreur, `PathID`, utilisateur de la requête) et `middleware` pour tous les middlewares (réponses 404/405 en JSON et contrôle du `Content-Type`, protection cross-origin, `RequireSession`, `RequireGM`).
+- Organisation de `internal/server` : un sous-paquet par fonctionnalité (`auth`, `players`, `health`, `settings`, puis `words`, `translations`, `proposals`, `translate`, `texts`, `dictimport` : `import` est un mot réservé de Go), plus `httpapi` pour ce qu'ils partagent (lecture et écriture JSON, format d'erreur, `PathID`, utilisateur de la requête) et `middleware` pour tous les middlewares (réponses 404/405 en JSON et contrôle du `Content-Type`, protection cross-origin, `RequireSession`, `RequireGM`).
   - Les middlewares ont la forme standard `func(http.Handler) http.Handler`, pour s'enchaîner librement. `RequireSession` met l'utilisateur dans le contexte de la requête (`httpapi.WithUser`) ; un handler le lit avec `httpapi.User(r.Context())`, qui panique sans utilisateur : lire l'utilisateur sur une route sans `RequireSession` est une erreur de câblage, couverte par les tests de `internal/server`.
   - Chaque fonctionnalité a une struct `Handlers` créée par `New`, dont les méthodes sont les handlers, sans variable globale. Ses dépendances sont des interfaces déclarées dans le paquet, réduites aux méthodes qu'il appelle (`players.Store`, `health.Pinger`…) : un handler ne voit que ce dont il a besoin, et ses tests passent de petits faux écrits à la main, sans Postgres.
   - `httpapi` n'importe aucune fonctionnalité ; une fonctionnalité peut en importer une autre pour un helper (`players` utilise `auth.NewToken` et `auth.HashToken`, `middleware` le cookie et les durées de session d'`auth`), sans cycle.
