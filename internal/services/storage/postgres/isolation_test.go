@@ -7,13 +7,14 @@ import (
 	"github.com/wolf29f/hushtongue/internal/services/storage"
 )
 
-// TestIsolation acts as another user on the words and links of f.user: each
+// TestIsolation acts as another user on the words, links and saved texts of f.user: each
 // call must report them as missing and leave them untouched.
 func TestIsolation(t *testing.T) {
 	f := newFixture(t)
 	mer := f.word(t, "source", "mer", "root")
 	ailo := f.word(t, "con", "ailo", "root")
 	merAilo := f.translation(t, mer, ailo, "manual")
+	saved := f.saveText(t, "la mer", "")
 
 	other := f.otherUser(t)
 	ciel := other.word(t, "source", "ciel", "root")
@@ -60,6 +61,17 @@ func TestIsolation(t *testing.T) {
 		"AddTranslationWord": func() error {
 			return other.store.AddTranslationWord(t.Context(), other.user, mer, "terra")
 		},
+		"SavedText": func() error {
+			_, err := other.store.SavedText(t.Context(), other.user, saved.ID)
+			return err
+		},
+		"UpdateSavedText": func() error {
+			_, err := other.store.UpdateSavedText(t.Context(), other.user, storage.SavedText{ID: saved.ID, Language: "source", Content: "le ciel"})
+			return err
+		},
+		"DeleteSavedText": func() error {
+			return other.store.DeleteSavedText(t.Context(), other.user, saved.ID)
+		},
 		"SaveGeneratedTranslation word": func() error {
 			return other.store.SaveGeneratedTranslation(t.Context(), other.user, mer, []storage.TranslationPart{
 				{Kind: "root", Source: "mer", Con: "kalo"},
@@ -88,6 +100,9 @@ func TestIsolation(t *testing.T) {
 			}
 			f.assertTranslations(t, mer, "ailo")
 			other.assertTranslations(t, ciel)
+			if text, err := f.store.SavedText(t.Context(), f.user, saved.ID); err != nil || text != saved {
+				t.Errorf("SavedText(saved) = %+v, %v, want it unchanged", text, err)
+			}
 		})
 	}
 
@@ -99,6 +114,10 @@ func TestIsolation(t *testing.T) {
 		entries, err := other.store.LookupRoots(t.Context(), other.user, storage.LangSource, []string{"mer", "ciel"})
 		if err != nil || len(entries) != 1 || len(entries["ciel"].Translations) != 0 {
 			t.Errorf("LookupRoots() = %v, %v, want ciel only, untranslated", entries, err)
+		}
+		texts, err := other.store.ListSavedTexts(t.Context(), other.user)
+		if err != nil || len(texts) != 0 {
+			t.Errorf("ListSavedTexts() = %v, %v, want none", texts, err)
 		}
 		completed, _, err := other.store.SuggestRoots(t.Context(), other.user, storage.LangSource, "mer", 5)
 		if err != nil || len(completed) != 0 {

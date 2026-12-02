@@ -356,6 +356,11 @@ func TestWordsRequireSession(t *testing.T) {
 		{"QUERY", "/api/tokens"},
 		{http.MethodGet, "/api/suggestions?lang=source"},
 		{http.MethodPost, "/api/import"},
+		{http.MethodGet, "/api/texts"},
+		{http.MethodPost, "/api/texts"},
+		{http.MethodGet, "/api/texts/1"},
+		{http.MethodPut, "/api/texts/1"},
+		{http.MethodDelete, "/api/texts/1"},
 	}
 	for _, route := range routes {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {

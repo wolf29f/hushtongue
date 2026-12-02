@@ -62,6 +62,17 @@ type WordSheet struct {
 	Translations []Translation // insertion order
 }
 
+// SavedText is a typed text the user saved to come back to it, read again
+// with the dictionary of the moment.
+type SavedText struct {
+	ID        int
+	Language  string // source or con
+	Content   string
+	Note      string // private note of the user, empty without one
+	CreatedAt time.Time
+	UpdatedAt time.Time
+}
+
 // ImportedWord is a word of an imported dictionary. ID only links it to the
 // translations of the same import.
 type ImportedWord struct {

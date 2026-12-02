@@ -18,6 +18,7 @@ import (
 	"github.com/wolf29f/hushtongue/internal/server/players"
 	"github.com/wolf29f/hushtongue/internal/server/proposals"
 	"github.com/wolf29f/hushtongue/internal/server/settings"
+	"github.com/wolf29f/hushtongue/internal/server/texts"
 	"github.com/wolf29f/hushtongue/internal/server/translate"
 	"github.com/wolf29f/hushtongue/internal/server/translations"
 	"github.com/wolf29f/hushtongue/internal/server/words"
@@ -48,6 +49,7 @@ type Server struct {
 	translations *translations.Handlers
 	translate    *translate.Handlers
 	proposals    *proposals.Handlers
+	texts        *texts.Handlers
 	dictimport   *dictimport.Handlers
 }
 
@@ -64,6 +66,7 @@ func New(cfg config.Config, store *postgres.Store, front fs.FS) *Server {
 		translations: translations.New(store),
 		translate:    translate.New(store),
 		proposals:    proposals.New(composer.New(store)),
+		texts:        texts.New(store),
 		dictimport:   dictimport.New(store),
 	}
 }
@@ -121,6 +124,12 @@ func (s *Server) routes() http.Handler {
 
 	mux.Handle("GET /api/words/{id}/translation-proposals", s.sessions.RequireGM(http.HandlerFunc(s.proposals.List)))
 	mux.Handle("POST /api/words/{id}/translation-proposals/apply", s.sessions.RequireGM(http.HandlerFunc(s.proposals.Apply)))
+
+	mux.Handle("GET /api/texts", s.sessions.RequireSession(http.HandlerFunc(s.texts.List)))
+	mux.Handle("POST /api/texts", s.sessions.RequireSession(http.HandlerFunc(s.texts.Add)))
+	mux.Handle("GET /api/texts/{id}", s.sessions.RequireSession(http.HandlerFunc(s.texts.Get)))
+	mux.Handle("PUT /api/texts/{id}", s.sessions.RequireSession(http.HandlerFunc(s.texts.Update)))
+	mux.Handle("DELETE /api/texts/{id}", s.sessions.RequireSession(http.HandlerFunc(s.texts.Delete)))
 
 	mux.Handle("POST /api/import", s.sessions.RequireSession(http.HandlerFunc(s.dictimport.Import)))
 
