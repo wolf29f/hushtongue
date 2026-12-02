@@ -65,7 +65,11 @@ export function TokenChoice({
       </legend>
       {token.translations.map((translation) => (
         <div key={translation.id} className="flex items-center">
-          <label className="cursor-pointer rounded px-2 py-2 text-gray-600 hover:bg-gray-100 has-checked:bg-green-100 has-checked:font-medium has-checked:text-green-900 has-focus-visible:ring-2 has-focus-visible:ring-blue-600">
+          <label
+            // The note on hover; the chosen one's also shows under the token
+            title={translation.note || undefined}
+            className="cursor-pointer rounded px-2 py-2 text-gray-600 hover:bg-gray-100 has-checked:bg-green-100 has-checked:font-medium has-checked:text-green-900 has-focus-visible:ring-2 has-focus-visible:ring-blue-600"
+          >
             <input
               type="radio"
               name={`token-${index}`}
@@ -89,6 +93,7 @@ export function TokenChoice({
           </button>
         </div>
       ))}
+      {chosen?.note && <p className="max-w-48 px-2 text-sm text-gray-500 italic">{chosen.note}</p>}
       <button
         type="button"
         onClick={onAdd}

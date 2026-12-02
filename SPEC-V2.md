@@ -91,12 +91,12 @@ Un terme par notion, dans la spec, l'interface et le code ; un même nom ne dés
 
 - Depuis la page de traduction, « Mémoriser le texte » enregistre le texte brut, sa langue et une note optionnelle. Les traductions choisies ne sont pas gardées.
 - À la réouverture, le texte est relu avec le dictionnaire actuel : couleurs et traductions sont celles du moment, choix par défaut compris.
-- La page « Textes » liste les textes de l'utilisateur (début du texte, note, date), du plus récent au plus ancien. Ouvrir un texte le charge dans la page de traduction ; « Enregistrer » met à jour le texte ouvert, « Mémoriser comme nouveau » en crée un autre.
+- La page « Textes » liste les textes de l'utilisateur (début du texte, note, langue, date), du plus récent au plus ancien. Ouvrir un texte le charge dans la page de traduction (`/?text=<id>&lang=<langue>`) ; « Enregistrer » met à jour le texte ouvert, « Mémoriser comme nouveau » en crée un autre, qui devient le texte ouvert. Inverser la direction garde le texte ouvert, et « Enregistrer » garde alors la nouvelle langue.
 - Suppression d'un texte après confirmation.
 
 ## Notes
 
-- Une note privée optionnelle sur un lien de traduction, éditable depuis la fiche du mot et visible dans la page de traduction (survol ou appui long sur la traduction choisie).
+- Une note privée optionnelle sur un lien de traduction, éditable depuis la fiche du mot et visible dans la page de traduction : au survol de chaque traduction, et sous le jeton pour la traduction choisie, pour qu'elle se lise aussi au doigt.
 - Une note optionnelle sur un texte mémorisé, éditable depuis la page de traduction et affichée dans la liste des textes.
 
 ## Mots et symboles
