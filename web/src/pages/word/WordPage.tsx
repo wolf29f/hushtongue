@@ -1,42 +1,70 @@
 import { type SubmitEvent, useState } from "react";
-import { Link, useFetcher, useLoaderData } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
+  changeWordKind,
+  deleteWord,
+  existingWordID,
+  getWord,
   type Kind,
   kindLabels,
   kindPrefix,
   kindRoot,
   kindSuffix,
   langSource,
-  otherLanguage,
+  mergeWords,
+  renameWord,
 } from "../../api/words.ts";
+import { otherLanguage } from "../../services/words.ts";
+import { useAction } from "../../lib/useAction.ts";
+import { useResource } from "../../lib/useResource.ts";
+import { useSession } from "../../session.ts";
 import { useSettings } from "../../settings.ts";
+import { LoadingPage, PageError } from "../error/ErrorPage.tsx";
 import { TranslationPicker } from "./components/TranslationPicker.tsx";
 import { TranslationRow } from "./components/TranslationRow.tsx";
-import type {
-  deleteWordAction,
-  kindAction,
-  mergeAction,
-  renameAction,
-  wordLoader,
-} from "./word.ts";
 
 /** WordPage is the sheet of a word. */
 export function WordPage() {
-  const { word } = useLoaderData<typeof wordLoader>();
-  // The page stays mounted between words: key resets its state
-  return <WordSheet key={word.id} />;
+  const { id } = useParams();
+  // The page stays mounted between words: key resets its state and its data
+  return <WordSheet key={id} id={Number(id)} />;
 }
 
-function WordSheet() {
-  const { gm, word, search, results } = useLoaderData<typeof wordLoader>();
-  const rename = useFetcher<typeof renameAction>();
-  const merge = useFetcher<typeof mergeAction>();
-  const kindChange = useFetcher<typeof kindAction>();
-  const deletion = useFetcher<typeof deleteWordAction>();
-  const [renaming, setRenaming] = useState(false);
+function WordSheet({ id }: { id: number }) {
+  const sheet = useResource((signal) => getWord(id, signal), "sheet");
+  const gm = useSession().me?.role === "gm";
+  const [params] = useSearchParams();
+  const search = params.get("search");
+  const navigate = useNavigate();
+  const renaming = useAction(renameWord);
+  const merging = useAction(async (into: number) => {
+    await mergeWords(id, into);
+    navigate(`/dictionary/${into}`);
+  });
+  const kindChange = useAction(changeWordKind);
+  const deletion = useAction(async (lang: string) => {
+    await deleteWord(id);
+    navigate(`/dictionary?lang=${lang}`);
+  });
+  const [editingText, setEditingText] = useState(false);
   const settings = useSettings();
+  const mergeID = existingWordID(renaming.error);
+  const kindCollisionID = existingWordID(kindChange.error);
 
-  function changeKind(kind: Kind) {
+  if (!sheet.data) {
+    return sheet.error ? <PageError message={sheet.error} /> : <LoadingPage />;
+  }
+  const word = sheet.data;
+
+  async function rename(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setEditingText(false);
+    if (await renaming.run(id, String(new FormData(e.currentTarget).get("text")))) {
+      sheet.reload();
+    }
+  }
+
+  async function changeKind(kind: Kind) {
     if (
       word.translations.length > 0 &&
       !window.confirm(
@@ -45,12 +73,14 @@ function WordSheet() {
     ) {
       return;
     }
-    kindChange.submit({ kind }, { method: "post", action: `/dictionary/${word.id}/kind` });
+    if (await kindChange.run(id, kind)) {
+      sheet.reload();
+    }
   }
 
-  function confirmDelete(e: SubmitEvent) {
-    if (!window.confirm("Supprimer ce mot ? Ses traductions seront aussi supprimées.")) {
-      e.preventDefault();
+  function remove() {
+    if (window.confirm("Supprimer ce mot ? Ses traductions seront aussi supprimées.")) {
+      void deletion.run(word.lang);
     }
   }
 
@@ -64,17 +94,12 @@ function WordSheet() {
         >
           ← Dictionnaire
         </Link>
-        {renaming ? (
-          <rename.Form
-            method="post"
-            action={`/dictionary/${word.id}/text`}
-            onSubmit={() => setRenaming(false)}
-            className="flex flex-wrap gap-2"
-          >
+        {editingText ? (
+          <form onSubmit={rename} className="flex flex-wrap gap-2">
             <input
               name="text"
               defaultValue={word.text}
-              onKeyDown={(e) => e.key === "Escape" && setRenaming(false)}
+              onKeyDown={(e) => e.key === "Escape" && setEditingText(false)}
               aria-label="Texte du mot"
               required
               autoFocus
@@ -88,53 +113,50 @@ function WordSheet() {
             </button>
             <button
               type="button"
-              onClick={() => setRenaming(false)}
+              onClick={() => setEditingText(false)}
               className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-100"
             >
               Annuler
             </button>
-          </rename.Form>
+          </form>
         ) : (
           <div className="flex items-baseline gap-3">
             <h1 className="text-2xl font-semibold">{word.text}</h1>
             <button
               type="button"
-              onClick={() => setRenaming(true)}
-              disabled={rename.state !== "idle"}
+              onClick={() => setEditingText(true)}
+              disabled={renaming.pending}
               className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100 disabled:opacity-50"
             >
               Renommer
             </button>
           </div>
         )}
-        {rename.data?.existingID ? (
-          <merge.Form
-            method="post"
-            action={`/dictionary/${word.id}/merge`}
-            className="flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50 p-3"
-          >
-            <input type="hidden" name="into" value={rename.data.existingID} />
+        {mergeID ? (
+          <div className="flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50 p-3">
             <span className="flex-1">
-              {rename.data.error} Fusionner les deux mots ? Leurs traductions seront regroupées.
+              {renaming.error?.message} Fusionner les deux mots ? Leurs traductions seront
+              regroupées.
             </span>
             <button
-              type="submit"
-              disabled={merge.state !== "idle"}
+              type="button"
+              onClick={() => void merging.run(mergeID)}
+              disabled={merging.pending}
               className="rounded bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
             >
               Fusionner
             </button>
             <button
               type="button"
-              onClick={() => rename.reset()}
+              onClick={() => renaming.reset()}
               className="rounded border border-gray-300 px-3 py-2 text-sm hover:bg-white"
             >
               Annuler
             </button>
-            {merge.data?.error && <p className="w-full text-red-700">{merge.data.error}</p>}
-          </merge.Form>
+            {merging.error && <p className="w-full text-red-700">{merging.error.message}</p>}
+          </div>
         ) : (
-          rename.data?.error && <p className="text-red-700">{rename.data.error}</p>
+          renaming.error && <p className="text-red-700">{renaming.error.message}</p>
         )}
 
         <div className="flex flex-wrap items-center gap-2 text-gray-600">
@@ -145,8 +167,8 @@ function WordSheet() {
                 <button
                   key={kind}
                   type="button"
-                  onClick={() => changeKind(kind)}
-                  disabled={kindChange.state !== "idle" || kind === word.kind}
+                  onClick={() => void changeKind(kind)}
+                  disabled={kindChange.pending || kind === word.kind}
                   aria-pressed={kind === word.kind}
                   className="border border-gray-300 px-3 py-2 text-sm not-first:-ml-px first:rounded-l last:rounded-r hover:bg-gray-100 disabled:hover:bg-transparent aria-pressed:border-blue-700 aria-pressed:bg-blue-700 aria-pressed:text-white"
                 >
@@ -158,22 +180,23 @@ function WordSheet() {
             <span>{kindLabels[word.kind]}</span>
           )}
         </div>
-        {kindChange.data?.error && (
+        {kindChange.error && (
           <p className="text-red-700">
-            {kindChange.data.error}{" "}
-            {kindChange.data.existingID && (
-              <Link to={`/dictionary/${kindChange.data.existingID}`} className="underline">
+            {kindChange.error.message}{" "}
+            {kindCollisionID && (
+              <Link to={`/dictionary/${kindCollisionID}`} className="underline">
                 Voir le mot
               </Link>
             )}
           </p>
         )}
+        {sheet.error && <p className="text-red-700">{sheet.error}</p>}
       </div>
 
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline gap-3">
           <h2 className="text-lg font-semibold">Traductions</h2>
-          {results === null && (
+          {search === null && (
             <Link
               to="?search="
               className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
@@ -191,12 +214,12 @@ function WordSheet() {
           )}
         </div>
 
-        {results !== null && (
+        {search !== null && (
           <TranslationPicker
-            wordID={word.id}
-            search={search ?? ""}
-            results={results}
+            word={word}
+            search={search}
             language={settings.languages[otherLanguage(word.lang)]}
+            onAdded={sheet.reload}
           />
         )}
 
@@ -205,28 +228,27 @@ function WordSheet() {
         ) : (
           <ul className="divide-y divide-gray-200 border-y border-gray-200">
             {word.translations.map((translation) => (
-              <TranslationRow key={translation.id} translation={translation} />
+              <TranslationRow
+                key={translation.id}
+                translation={translation}
+                onChanged={sheet.reload}
+              />
             ))}
           </ul>
         )}
       </section>
 
-      <deletion.Form
-        method="post"
-        action={`/dictionary/${word.id}/delete`}
-        onSubmit={confirmDelete}
-        className="flex flex-col items-start gap-2"
-      >
-        <input type="hidden" name="lang" value={word.lang} />
+      <div className="flex flex-col items-start gap-2">
         <button
-          type="submit"
-          disabled={deletion.state !== "idle"}
+          type="button"
+          onClick={remove}
+          disabled={deletion.pending}
           className="rounded border border-red-300 px-3 py-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
         >
           Supprimer le mot
         </button>
-        {deletion.data?.error && <p className="text-red-700">{deletion.data.error}</p>}
-      </deletion.Form>
+        {deletion.error && <p className="text-red-700">{deletion.error.message}</p>}
+      </div>
     </div>
   );
 }

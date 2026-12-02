@@ -1,19 +1,42 @@
 import { type SubmitEvent, useState } from "react";
-import { Link, useFetcher } from "react-router";
-import type { Translation } from "../../../api/words.ts";
-import type { noteAction, deleteTranslationAction } from "../word.ts";
+import { Link } from "react-router";
+import { deleteTranslation, setTranslationNote, type Translation } from "../../../api/words.ts";
+import { useAction } from "../../../lib/useAction.ts";
 
 /** TranslationRow shows a translation, its note and its actions. */
-export function TranslationRow({ translation }: { translation: Translation }) {
-  const note = useFetcher<typeof noteAction>();
-  const deletion = useFetcher<typeof deleteTranslationAction>();
+export function TranslationRow({
+  translation,
+  onChanged,
+}: {
+  translation: Translation;
+  onChanged: () => void;
+}) {
+  const noting = useAction(setTranslationNote);
+  const deletion = useAction(deleteTranslation);
   const [editingNote, setEditingNote] = useState(false);
-  // Shows the note being saved
-  const shownNote = note.formData ? String(note.formData.get("note")) : translation.note;
+  // The note saved, shown until the sheet is read again, null when it failed
+  const [sentNote, setSentNote] = useState<string | null>(null);
+  const shownNote = sentNote ?? translation.note;
 
-  function confirmDeletion(e: SubmitEvent) {
-    if (!window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`)) {
-      e.preventDefault();
+  async function saveNote(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const note = String(new FormData(e.currentTarget).get("note"));
+    setSentNote(note);
+    setEditingNote(false);
+    if (await noting.run(translation.id, note)) {
+      onChanged();
+    } else {
+      setSentNote(null);
+    }
+  }
+
+  async function remove(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (
+      window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`) &&
+      (await deletion.run(translation.id))
+    ) {
+      onChanged();
     }
   }
 
@@ -37,27 +60,18 @@ export function TranslationRow({ translation }: { translation: Translation }) {
         >
           {shownNote ? "Modifier la note" : "Ajouter une note"}
         </button>
-        <deletion.Form
-          method="post"
-          action={`/translations/${translation.id}/delete`}
-          onSubmit={confirmDeletion}
-        >
+        <form onSubmit={remove}>
           <button
             type="submit"
-            disabled={deletion.state !== "idle"}
+            disabled={deletion.pending}
             className="rounded px-2 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
           >
             Supprimer
           </button>
-        </deletion.Form>
+        </form>
       </div>
       {editingNote ? (
-        <note.Form
-          method="post"
-          action={`/translations/${translation.id}/note`}
-          onSubmit={() => setEditingNote(false)}
-          className="flex gap-2"
-        >
+        <form onSubmit={saveNote} className="flex gap-2">
           <input
             name="note"
             defaultValue={translation.note}
@@ -73,12 +87,12 @@ export function TranslationRow({ translation }: { translation: Translation }) {
           >
             Enregistrer
           </button>
-        </note.Form>
+        </form>
       ) : (
         shownNote && <p className="text-sm text-gray-600 italic">{shownNote}</p>
       )}
-      {note.data?.error && <p className="text-sm text-red-700">{note.data.error}</p>}
-      {deletion.data?.error && <p className="text-sm text-red-700">{deletion.data.error}</p>}
+      {noting.error && <p className="text-sm text-red-700">{noting.error.message}</p>}
+      {deletion.error && <p className="text-sm text-red-700">{deletion.error.message}</p>}
     </li>
   );
 }

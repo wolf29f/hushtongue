@@ -1,13 +1,12 @@
 import type { KeyboardEvent } from "react";
-import { useFetcher } from "react-router";
 import {
   statusTranslated,
   statusUnknown,
   statusUntranslated,
   type Token,
 } from "../../../api/translate.ts";
-import type { Translation } from "../../../api/words.ts";
-import type { deleteTranslationAction } from "../../word/word.ts";
+import { deleteTranslation, type Translation } from "../../../api/words.ts";
+import { useAction } from "../../../lib/useAction.ts";
 import { statusStyles } from "../status.ts";
 import { chosenTranslation } from "../translation.ts";
 
@@ -24,32 +23,34 @@ export function TokenChoice({
   chosenID,
   onChoose,
   onAdd,
+  onDeleted,
 }: {
   token: Token;
   index: number;
   chosenID?: number;
   onChoose: (id: number) => void;
   onAdd: () => void;
+  onDeleted: () => void;
 }) {
-  const deletion = useFetcher<typeof deleteTranslationAction>();
+  const deletion = useAction(deleteTranslation);
   const chosen = chosenTranslation(token, chosenID);
   // An unknown symbol is copied as is: neutral, not an error
   const style =
     token.symbol && token.status === statusUnknown ? "text-gray-500" : statusStyles[token.status];
 
-  function confirmDeletion(translation: Translation) {
-    if (window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`)) {
-      void deletion.submit(null, {
-        method: "post",
-        action: `/translations/${translation.id}/delete`,
-      });
+  async function confirmDeletion(translation: Translation) {
+    if (
+      window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`) &&
+      (await deletion.run(translation.id))
+    ) {
+      onDeleted();
     }
   }
 
   function onKeyDown(e: KeyboardEvent, translation: Translation) {
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
-      confirmDeletion(translation);
+      void confirmDeletion(translation);
     } else if (e.key === "+") {
       e.preventDefault();
       onAdd();
@@ -77,8 +78,8 @@ export function TokenChoice({
           </label>
           <button
             type="button"
-            onClick={() => confirmDeletion(translation)}
-            disabled={deletion.state !== "idle"}
+            onClick={() => void confirmDeletion(translation)}
+            disabled={deletion.pending}
             // Suppr on the translation does it from the keyboard
             tabIndex={-1}
             aria-label={`Supprimer la traduction « ${translation.word.text} »`}
@@ -96,7 +97,7 @@ export function TokenChoice({
       >
         +
       </button>
-      {deletion.data?.error && <p className="text-sm text-red-700">{deletion.data.error}</p>}
+      {deletion.error && <p className="text-sm text-red-700">{deletion.error.message}</p>}
     </fieldset>
   );
 }

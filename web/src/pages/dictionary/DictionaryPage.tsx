@@ -1,29 +1,55 @@
-import { useEffect, useRef } from "react";
-import {
-  Form,
-  Link,
-  useActionData,
-  useLoaderData,
-  useNavigation,
-  useNavigationType,
-  useSubmit,
-} from "react-router";
+import { type SubmitEvent, useEffect, useRef } from "react";
+import { Link, useNavigate, useNavigationType, useSearchParams } from "react-router";
 import { useDebouncedCallback } from "use-debounce";
-import { kindLabels, kindRoot, langCon, langSource } from "../../api/words.ts";
+import {
+  getWord,
+  kindLabels,
+  kindRoot,
+  langCon,
+  type Language,
+  langSource,
+  listWords,
+} from "../../api/words.ts";
+import { useAction } from "../../lib/useAction.ts";
+import { addOrFindWord } from "../../services/words.ts";
+import { useResource } from "../../lib/useResource.ts";
+import { useSession } from "../../session.ts";
 import { useSettings } from "../../settings.ts";
-import type { dictionaryAction, dictionaryLoader } from "./dictionary.ts";
 import { ImportForm } from "./components/ImportForm.tsx";
 import { Pagination } from "./components/Pagination.tsx";
 
-/** DictionaryPage lists the words of a language. */
+/**
+ * DictionaryPage lists the words of a language, filtered by search, with the word just added or
+ * found. lang defaults to source for the GM, con for a player.
+ */
 export function DictionaryPage() {
-  const { lang, search, page, words, total, pages, shown, added } =
-    useLoaderData<typeof dictionaryLoader>();
-  const result = useActionData<typeof dictionaryAction>();
-  const busy = useNavigation().state === "submitting";
-  const submit = useSubmit();
+  const [params, setParams] = useSearchParams();
+  const { me } = useSession();
+  let lang = params.get("lang") as Language;
+  if (lang !== langSource && lang !== langCon) {
+    lang = me?.role === "gm" ? langSource : langCon;
+  }
+  const search = params.get("search") ?? "";
+  const page = Math.max(1, Number(params.get("page")) || 1);
+  const added = params.has("added");
+  const shownID = Number(params.get("added") ?? params.get("existing"));
+
+  const words = useResource(
+    (signal) => listWords(lang, search, page, signal),
+    `${lang}|${search}|${page}`,
+  );
+  // On any page, so read on its own
+  const shown = useResource(
+    (signal) => (shownID ? getWord(shownID, signal) : Promise.resolve(undefined)),
+    String(shownID),
+  );
+  const navigate = useNavigate();
+  const addition = useAction(async (text: string) => {
+    const root = await addOrFindWord(lang, text);
+    navigate(`?lang=${lang}&${root.added ? "added" : "existing"}=${root.id}`);
+  });
   const filter = useDebouncedCallback((text: string) => {
-    submit({ lang, search: text }, { method: "get", replace: true });
+    setParams({ lang, search: text }, { replace: true });
   }, 300);
   const settings = useSettings();
   const navigationType = useNavigationType();
@@ -34,20 +60,29 @@ export function DictionaryPage() {
     if (search === "" && field.current) {
       field.current.value = "";
     }
-  }, [search, words]);
+  }, [search, words.data]);
 
   // Focus for the next word, but not on history navigation (phone keyboard)
   useEffect(() => {
-    if (shown && navigationType !== "POP") {
+    if (shown.data && navigationType !== "POP") {
       field.current?.focus();
     }
-  }, [shown, navigationType]);
+  }, [shown.data, navigationType]);
+
+  // A pending filter would undo the navigation to the added word
+  async function add(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    filter.cancel();
+    if (await addition.run(String(new FormData(e.currentTarget).get("text")))) {
+      words.reload();
+    }
+  }
 
   return (
     <div className="flex flex-col gap-4">
       <title>Dictionnaire · hushtongue</title>
       <h1 className="text-2xl font-semibold">Dictionnaire</h1>
-      <ImportForm />
+      <ImportForm onImported={words.reload} />
 
       <nav className="flex gap-2">
         {[langSource, langCon].map((language) => (
@@ -65,9 +100,8 @@ export function DictionaryPage() {
         ))}
       </nav>
 
-      {/* Typing filters, Enter adds. A pending filter would undo the redirect */}
-      <Form method="post" onSubmit={() => filter.cancel()} className="flex gap-2">
-        <input type="hidden" name="lang" value={lang} />
+      {/* Typing filters, Enter adds */}
+      <form onSubmit={add} className="flex gap-2">
         <input
           type="search"
           ref={field}
@@ -81,33 +115,37 @@ export function DictionaryPage() {
         />
         <button
           type="submit"
-          disabled={busy}
+          disabled={addition.pending}
           className="rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
         >
           Ajouter
         </button>
-      </Form>
-      {result?.error && <p className="text-red-700">{result.error}</p>}
-      {shown && (
+      </form>
+      {addition.error && <p className="text-red-700">{addition.error.message}</p>}
+      {shown.data && (
         <p className="rounded border border-green-300 bg-green-50 px-3 py-2">
-          « {shown.text} » {added ? "ajouté" : "existe déjà"}.{" "}
-          <Link to={`/dictionary/${shown.id}`} className="font-medium text-blue-700 underline">
+          « {shown.data.text} » {added ? "ajouté" : "existe déjà"}.{" "}
+          <Link to={`/dictionary/${shown.data.id}`} className="font-medium text-blue-700 underline">
             Ouvrir la fiche
           </Link>
         </p>
       )}
 
-      {words.length === 0 ? (
+      {/* The field stays while the list is read, to keep the focus */}
+      {words.error && <p className="text-red-700">{words.error}</p>}
+      {!words.data ? (
+        !words.error && <p className="text-gray-500">Chargement…</p>
+      ) : words.data.words.length === 0 ? (
         <p className="text-gray-600">
           {search ? `Aucun mot ne contient « ${search} ». Entrée l'ajoute.` : "Aucun mot."}
         </p>
       ) : (
         <ul className="divide-y divide-gray-200 border-y border-gray-200">
-          {words.map((word) => (
+          {words.data.words.map((word) => (
             <li key={word.id}>
               <Link
                 to={`/dictionary/${word.id}`}
-                className={`flex items-baseline gap-2 px-1 py-2 hover:bg-gray-50 ${word.id === shown?.id ? "bg-green-50" : ""}`}
+                className={`flex items-baseline gap-2 px-1 py-2 hover:bg-gray-50 ${word.id === shown.data?.id ? "bg-green-50" : ""}`}
               >
                 {word.text}
                 {word.kind !== kindRoot && (
@@ -118,11 +156,11 @@ export function DictionaryPage() {
           ))}
         </ul>
       )}
-      {pages > 1 && (
+      {words.data && words.data.pages > 1 && (
         <Pagination
           page={page}
-          pages={pages}
-          total={total}
+          pages={words.data.pages}
+          total={words.data.total}
           href={(page) => `?${new URLSearchParams({ lang, search, page: String(page) })}`}
         />
       )}

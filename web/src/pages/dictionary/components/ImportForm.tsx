@@ -1,29 +1,26 @@
-import { useEffect, useRef } from "react";
-import { useFetcher } from "react-router";
-import type { importAction } from "../dictionary.ts";
+import type { SubmitEvent } from "react";
+import { importDictionary } from "../../../api/dictimport.ts";
+import { useAction } from "../../../lib/useAction.ts";
+import { readBase64 } from "../dictionary.ts";
 
 /** ImportForm imports the dictionary exported by hushtongue v1. */
-export function ImportForm() {
-  const importing = useFetcher<typeof importAction>();
-  const form = useRef<HTMLFormElement>(null);
-  const result = importing.data?.result;
+export function ImportForm({ onImported }: { onImported: () => void }) {
+  const importing = useAction(async (file: File) => importDictionary(await readBase64(file)));
+  const result = importing.result;
 
-  useEffect(() => {
-    if (importing.data?.result) {
-      form.current?.reset();
+  async function submit(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    if (await importing.run(new FormData(form).get("file") as File)) {
+      form.reset();
+      onImported();
     }
-  }, [importing.data]);
+  }
 
   return (
     <details className="rounded border border-gray-200 px-3 py-2">
       <summary className="cursor-pointer py-1">Importer un dictionnaire de la v1</summary>
-      <importing.Form
-        method="post"
-        action="/dictionary/import"
-        encType="multipart/form-data"
-        ref={form}
-        className="mt-2 flex flex-wrap items-center gap-2"
-      >
+      <form onSubmit={submit} className="mt-2 flex flex-wrap items-center gap-2">
         <input
           type="file"
           name="file"
@@ -34,12 +31,12 @@ export function ImportForm() {
         />
         <button
           type="submit"
-          disabled={importing.state !== "idle"}
+          disabled={importing.pending}
           className="rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
         >
-          {importing.state === "idle" ? "Importer" : "Import…"}
+          {importing.pending ? "Import…" : "Importer"}
         </button>
-      </importing.Form>
+      </form>
       <p className="mt-2 text-sm text-gray-600">
         Le fichier exporté depuis la v1. Les mots et traductions déjà présents sont gardés.
       </p>
@@ -50,7 +47,7 @@ export function ImportForm() {
           ajoutés.
         </p>
       )}
-      {importing.data?.error && <p className="mt-2 text-red-700">{importing.data.error}</p>}
+      {importing.error && <p className="mt-2 text-red-700">{importing.error.message}</p>}
     </details>
   );
 }

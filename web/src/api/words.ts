@@ -39,11 +39,6 @@ export type Translation = {
 /** WordSheet is a word with its translations. */
 export type WordSheet = Word & { translations: Translation[] };
 
-/** otherLanguage returns the language a word of lang is translated to. */
-export function otherLanguage(lang: Language): Language {
-  return lang === langSource ? langCon : langSource;
-}
-
 /** existingWordID returns the id of the word err collides with. */
 export function existingWordID(err: unknown): number | undefined {
   if (err instanceof ApiError && err.code === "already_exists") {

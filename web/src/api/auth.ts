@@ -13,14 +13,6 @@ export function isUnauthenticated(err: unknown): boolean {
   return err instanceof ApiError && err.code === "unauthenticated";
 }
 
-/** errorMessage returns the message of an action error. It rethrows a missing session. */
-export function errorMessage(err: unknown): string {
-  if (isUnauthenticated(err)) {
-    throw err;
-  }
-  return (err as Error).message;
-}
-
 /** getMe returns the logged in user, or null without a session. */
 export async function getMe(): Promise<Me | null> {
   try {

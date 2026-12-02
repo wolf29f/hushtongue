@@ -1,17 +1,19 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter } from "react-router";
-import { RouterProvider } from "react-router/dom";
+import { BrowserRouter } from "react-router";
+import { SessionProvider } from "./components/SessionProvider.tsx";
 import { SettingsProvider } from "./components/SettingsProvider.tsx";
 import "./index.css";
-import { routes } from "./routes.tsx";
-
-const router = createBrowserRouter(routes);
+import { AppRoutes } from "./routes.tsx";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <SettingsProvider>
-      <RouterProvider router={router} />
+      <SessionProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </SessionProvider>
     </SettingsProvider>
   </StrictMode>,
 );

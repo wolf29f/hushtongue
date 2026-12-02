@@ -1,22 +1,20 @@
-import { getMe, type Me } from "./api/auth.ts";
+import { createContext, useContext } from "react";
+import type { Me } from "./api/auth.ts";
 
-// undefined until the API is asked, null without a session
-let current: Me | null | undefined;
+/** Session is the logged in user, null without a session, and its setter. */
+export type Session = {
+  me: Me | null;
+  setMe: (me: Me | null) => void;
+};
 
-/** currentUser returns the logged in user, asked to the API once. */
-export async function currentUser(): Promise<Me | null> {
-  if (current === undefined) {
-    current = await getMe();
+/** SessionContext holds the session, set by SessionProvider. */
+export const SessionContext = createContext<Session | null>(null);
+
+/** useSession returns the session. It throws outside SessionProvider. */
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) {
+    throw new Error("useSession called outside SessionProvider");
   }
-  return current;
-}
-
-/** setCurrentUser records the user after a login, or null after a logout. */
-export function setCurrentUser(me: Me | null) {
-  current = me;
-}
-
-/** forgetCurrentUser clears the cached user, for the tests. */
-export function forgetCurrentUser() {
-  current = undefined;
+  return session;
 }

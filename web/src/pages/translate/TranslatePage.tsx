@@ -1,26 +1,33 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useFetcher, useLoaderData } from "react-router";
+import { type SubmitEvent, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { useDebounce } from "use-debounce";
 import {
+  readTokens,
   statusTranslated,
   statusUnknown,
   statusUntranslated,
   type Token,
-  readTokens,
 } from "../../api/translate.ts";
-import { otherLanguage } from "../../api/words.ts";
+import { langCon, type Language, langSource } from "../../api/words.ts";
+import { addOrFindWord, otherLanguage } from "../../services/words.ts";
+import { useAction } from "../../lib/useAction.ts";
+import { useResource } from "../../lib/useResource.ts";
+import { useSession } from "../../session.ts";
 import { useSettings } from "../../settings.ts";
-import { TranslationPicker } from "./components/TranslationPicker.tsx";
 import { TextInput } from "./components/TextInput.tsx";
-import { statusStyles } from "./status.ts";
 import { TokenChoice } from "./components/TokenChoice.tsx";
-import type { addWordsAction, translateLoader } from "./translate.ts";
+import { TranslationPicker } from "./components/TranslationPicker.tsx";
+import { statusStyles } from "./status.ts";
 import { type Choices, buildTranslatedText } from "./translation.ts";
 
-/** TranslatePage translates a typed text, word by word. */
+/** TranslatePage translates a typed text, word by word. lang defaults to the one the user knows least. */
 export function TranslatePage() {
-  const page = useLoaderData<typeof translateLoader>();
-  const { gm, lang } = page;
+  const [params] = useSearchParams();
+  const gm = useSession().me?.role === "gm";
+  let lang = params.get("lang") as Language;
+  if (lang !== langSource && lang !== langCon) {
+    lang = gm ? langSource : langCon;
+  }
   const languages = useSettings().languages;
   const other = otherLanguage(lang);
   const [text, setText] = useState("");
@@ -29,11 +36,20 @@ export function TranslatePage() {
   const [adding, setAdding] = useState<number | null>(null);
   const [copiedText, setCopiedText] = useState("");
   const output = useRef<HTMLTextAreaElement>(null);
-  const [reading, setReading] = useState<{ tokens: Token[]; error?: string }>({ tokens: [] });
-  const addWords = useFetcher<typeof addWordsAction>();
+  // Read after a pause in typing, and again after each write
+  const reading = useResource(
+    (signal): Promise<Token[]> =>
+      typedText.trim() === "" ? Promise.resolve([]) : readTokens(lang, typedText, signal),
+    `${lang}|${typedText}`,
+  );
+  const wordsAddition = useAction(async (words: string[]) => {
+    for (const word of words) {
+      await addOrFindWord(lang, word);
+    }
+  });
 
   const empty = text.trim() === "";
-  const tokens = empty ? [] : reading.tokens;
+  const tokens = empty ? [] : (reading.data ?? []);
   const translatedText = buildTranslatedText(tokens, choices);
   const addingToken = adding === null ? undefined : tokens[adding];
   const unknownWords = [
@@ -44,22 +60,12 @@ export function TranslatePage() {
     ),
   ];
 
-  // Reads the tokens after a pause in typing, and again after each action, which reloads page
-  useEffect(() => {
-    if (typedText.trim() === "") {
-      return;
+  async function addWords(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (await wordsAddition.run(unknownWords)) {
+      reading.reload();
     }
-    const controller = new AbortController();
-    readTokens(lang, typedText, controller.signal).then(
-      (tokens) => setReading({ tokens }),
-      (err: unknown) => {
-        if (!controller.signal.aborted) {
-          setReading((previous) => ({ tokens: previous.tokens, error: (err as Error).message }));
-        }
-      },
-    );
-    return () => controller.abort();
-  }, [page, lang, typedText]);
+  }
 
   // Clipboard refused: select the text instead
   function copy() {
@@ -112,6 +118,7 @@ export function TranslatePage() {
                 chosenID={choices[index]}
                 onChoose={(id) => setChoices({ ...choices, [index]: id })}
                 onAdd={() => setAdding(index)}
+                onDeleted={reading.reload}
               />
             ))}
           </div>
@@ -130,25 +137,22 @@ export function TranslatePage() {
               gm={gm}
               lang={lang}
               token={addingToken}
+              onChanged={reading.reload}
               onClose={() => setAdding(null)}
             />
           )}
           {unknownWords.length > 0 && (
-            <addWords.Form method="post" action="/translate/words">
-              <input type="hidden" name="lang" value={lang} />
-              {unknownWords.map((word) => (
-                <input key={word} type="hidden" name="word" value={word} />
-              ))}
+            <form onSubmit={addWords}>
               <button
                 type="submit"
-                disabled={addWords.state !== "idle"}
+                disabled={wordsAddition.pending}
                 className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-100 disabled:opacity-50"
               >
                 Mémoriser les nouveaux mots ({unknownWords.length})
               </button>
-            </addWords.Form>
+            </form>
           )}
-          {addWords.data?.error && <p className="text-red-700">{addWords.data.error}</p>}
+          {wordsAddition.error && <p className="text-red-700">{wordsAddition.error.message}</p>}
         </section>
       )}
 
