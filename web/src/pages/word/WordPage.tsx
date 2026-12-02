@@ -14,9 +14,9 @@ import {
   mergeWords,
   renameWord,
 } from "../../api/words.ts";
-import { otherLanguage } from "../../services/words.ts";
 import { useAction } from "../../lib/useAction.ts";
 import { useResource } from "../../lib/useResource.ts";
+import { otherLanguage } from "../../services/words.ts";
 import { useSession } from "../../session.ts";
 import { useSettings } from "../../settings.ts";
 import { LoadingPage, PageError } from "../error/ErrorPage.tsx";
@@ -31,7 +31,7 @@ export function WordPage() {
 }
 
 function WordSheet({ id }: { id: number }) {
-  const sheet = useResource((signal) => getWord(id, signal), "sheet");
+  const sheet = useResource((signal) => getWord(id, signal), String(id));
   const gm = useSession().me?.role === "gm";
   const [params] = useSearchParams();
   const search = params.get("search");

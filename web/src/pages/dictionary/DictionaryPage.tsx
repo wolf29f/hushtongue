@@ -11,8 +11,8 @@ import {
   listWords,
 } from "../../api/words.ts";
 import { useAction } from "../../lib/useAction.ts";
-import { addOrFindWord } from "../../services/words.ts";
 import { useResource } from "../../lib/useResource.ts";
+import { addOrFindWord } from "../../services/words.ts";
 import { useSession } from "../../session.ts";
 import { useSettings } from "../../settings.ts";
 import { ImportForm } from "./components/ImportForm.tsx";

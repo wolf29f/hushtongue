@@ -7,7 +7,6 @@ export type Resource<T> = {
   /** data is undefined until the first read arrives. */
   data?: T;
   error?: string;
-  loading: boolean;
   reload: () => void;
 };
 
@@ -21,9 +20,7 @@ export function useResource<T>(
 ): Resource<T> {
   const { setMe } = useSession();
   const [version, setVersion] = useState(0);
-  const [read, setRead] = useState<{ request: string; data?: T; error?: string }>({
-    request: "",
-  });
+  const [read, setRead] = useState<{ data?: T; error?: string }>({});
   const request = `${version}:${key}`;
   // load is a new function on each render: only key and reload start a read
   const loadLatest = useEffectEvent(load);
@@ -33,7 +30,7 @@ export function useResource<T>(
     loadLatest(controller.signal).then(
       (data) => {
         if (!controller.signal.aborted) {
-          setRead({ request, data });
+          setRead({ data });
         }
       },
       (err: unknown) => {
@@ -44,16 +41,11 @@ export function useResource<T>(
           setMe(null);
           return;
         }
-        setRead((previous) => ({ request, data: previous.data, error: (err as Error).message }));
+        setRead((previous) => ({ data: previous.data, error: (err as Error).message }));
       },
     );
     return () => controller.abort();
   }, [request, setMe]);
 
-  return {
-    data: read.data,
-    error: read.error,
-    loading: read.request !== request,
-    reload: () => setVersion((previous) => previous + 1),
-  };
+  return { ...read, reload: () => setVersion((previous) => previous + 1) };
 }

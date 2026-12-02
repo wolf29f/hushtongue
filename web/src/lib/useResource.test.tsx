@@ -32,15 +32,15 @@ test("reads again when the key changes, cancelling the previous read and keeping
   });
 
   await act(() => reads[0]!.resolve("A"));
-  expect(result.current).toMatchObject({ data: "A", loading: false });
+  expect(result.current.data).toBe("A");
 
   rerender({ key: "b" });
   rerender({ key: "c" });
   expect(signals[1]!.aborted).toBe(true);
-  expect(result.current).toMatchObject({ data: "A", loading: true });
+  expect(result.current.data).toBe("A");
 
   await act(() => reads[2]!.resolve("C"));
-  expect(result.current).toMatchObject({ data: "C", loading: false });
+  expect(result.current.data).toBe("C");
 });
 
 test("reload reads again with the same key", async () => {

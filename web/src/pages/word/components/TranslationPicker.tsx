@@ -9,9 +9,9 @@ import {
   listWords,
   type WordSheet,
 } from "../../../api/words.ts";
-import { otherLanguage } from "../../../services/words.ts";
 import { useAction } from "../../../lib/useAction.ts";
 import { useResource } from "../../../lib/useResource.ts";
+import { otherLanguage } from "../../../services/words.ts";
 
 /**
  * TranslationPicker links the word to an existing word of the other language containing search,

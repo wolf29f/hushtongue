@@ -24,7 +24,7 @@ export const UNAVAILABLE = "unavailable";
 
 const unavailableMessage = "Le serveur ne répond pas, réessayez plus tard.";
 
-/** request calls the API with body as JSON. Loaders pass their signal. */
+/** request calls the API with body as JSON. A read passes its signal, to be cancelled. */
 export async function request<T>(
   method: string,
   path: string,

@@ -5,10 +5,10 @@ import {
 } from "../../../api/proposals.ts";
 import type { Token } from "../../../api/translate.ts";
 import type { Language } from "../../../api/words.ts";
-import { addOrFindWord } from "../../../services/words.ts";
 import { ProposalList } from "../../../components/ProposalList.tsx";
 import { useAction } from "../../../lib/useAction.ts";
 import { useResource } from "../../../lib/useResource.ts";
+import { addOrFindWord } from "../../../services/words.ts";
 
 /** TranslationGenerator proposes generated translations of the token, storing its root first when unknown. */
 export function TranslationGenerator({

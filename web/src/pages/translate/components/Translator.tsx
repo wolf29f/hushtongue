@@ -1,4 +1,4 @@
-import { type SubmitEvent, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useDebounce } from "use-debounce";
 import {
@@ -10,17 +10,17 @@ import {
 } from "../../../api/translate.ts";
 import type { SavedText } from "../../../api/texts.ts";
 import type { Language } from "../../../api/words.ts";
-import { addOrFindWord, otherLanguage } from "../../../services/words.ts";
 import { useAction } from "../../../lib/useAction.ts";
 import { useResource } from "../../../lib/useResource.ts";
+import { addOrFindWord, otherLanguage } from "../../../services/words.ts";
 import { useSession } from "../../../session.ts";
 import { useSettings } from "../../../settings.ts";
+import { statusStyles } from "../status.ts";
+import { type Choices, buildTranslatedText } from "../translation.ts";
 import { SavedTextForm } from "./SavedTextForm.tsx";
 import { TextInput } from "./TextInput.tsx";
 import { TokenChoice } from "./TokenChoice.tsx";
 import { TranslationPicker } from "./TranslationPicker.tsx";
-import { statusStyles } from "../status.ts";
-import { type Choices, buildTranslatedText } from "../translation.ts";
 
 /** Translator translates a typed text of lang word by word, savedText being the text opened. */
 export function Translator({ lang, savedText }: { lang: Language; savedText?: SavedText }) {
@@ -63,8 +63,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
     ),
   ];
 
-  async function addWords(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function addWords() {
     if (await wordsAddition.run(unknownWords)) {
       reading.reload();
     }
@@ -145,15 +144,14 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
             />
           )}
           {unknownWords.length > 0 && (
-            <form onSubmit={addWords}>
-              <button
-                type="submit"
-                disabled={wordsAddition.pending}
-                className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-100 disabled:opacity-50"
-              >
-                Mémoriser les nouveaux mots ({unknownWords.length})
-              </button>
-            </form>
+            <button
+              type="button"
+              onClick={() => void addWords()}
+              disabled={wordsAddition.pending}
+              className="self-start rounded border border-gray-300 px-3 py-2 hover:bg-gray-100 disabled:opacity-50"
+            >
+              Mémoriser les nouveaux mots ({unknownWords.length})
+            </button>
           )}
           {wordsAddition.error && <p className="text-red-700">{wordsAddition.error.message}</p>}
         </section>

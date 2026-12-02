@@ -30,8 +30,7 @@ export function TranslationRow({
     }
   }
 
-  async function remove(e: SubmitEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function remove() {
     if (
       window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`) &&
       (await deletion.run(translation.id))
@@ -60,15 +59,14 @@ export function TranslationRow({
         >
           {shownNote ? "Modifier la note" : "Ajouter une note"}
         </button>
-        <form onSubmit={remove}>
-          <button
-            type="submit"
-            disabled={deletion.pending}
-            className="rounded px-2 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
-          >
-            Supprimer
-          </button>
-        </form>
+        <button
+          type="button"
+          onClick={() => void remove()}
+          disabled={deletion.pending}
+          className="rounded px-2 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+        >
+          Supprimer
+        </button>
       </div>
       {editingNote ? (
         <form onSubmit={saveNote} className="flex gap-2">
