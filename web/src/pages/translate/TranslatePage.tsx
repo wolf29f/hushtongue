@@ -20,13 +20,13 @@ import { type Choices, buildTranslatedText } from "./translation.ts";
 /** TranslatePage translates a typed text, word by word. */
 export function TranslatePage() {
   const page = useLoaderData<typeof translateLoader>();
-  const { lang } = page;
+  const { gm, lang } = page;
   const languages = useSettings().languages;
   const other = otherLanguage(lang);
   const [text, setText] = useState("");
   const [typedText] = useDebounce(text, 300);
   const [choices, setChoices] = useState<Choices>({});
-  const [adding, setAdding] = useState<number>();
+  const [adding, setAdding] = useState<number | null>(null);
   const [copiedText, setCopiedText] = useState("");
   const output = useRef<HTMLTextAreaElement>(null);
   const [reading, setReading] = useState<{ tokens: Token[]; error?: string }>({ tokens: [] });
@@ -35,7 +35,7 @@ export function TranslatePage() {
   const empty = text.trim() === "";
   const tokens = empty ? [] : reading.tokens;
   const translatedText = buildTranslatedText(tokens, choices);
-  const addingToken = adding === undefined ? undefined : tokens[adding];
+  const addingToken = adding === null ? undefined : tokens[adding];
   const unknownWords = [
     ...new Set(
       tokens
@@ -91,7 +91,11 @@ export function TranslatePage() {
         label={`Texte en ${languages[lang]}`}
         text={text}
         tokens={tokens}
-        onChange={setText}
+        onChange={(text) => {
+          setText(text);
+          // The picker's token may no longer be at its position
+          setAdding(null);
+        }}
       />
       {!empty && reading.error && <p className="text-red-700">{reading.error}</p>}
 
@@ -123,9 +127,10 @@ export function TranslatePage() {
           {addingToken && (
             <TranslationPicker
               key={adding}
+              gm={gm}
               lang={lang}
               token={addingToken}
-              onClose={() => setAdding(undefined)}
+              onClose={() => setAdding(null)}
             />
           )}
           {unknownWords.length > 0 && (

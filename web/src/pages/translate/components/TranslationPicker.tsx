@@ -6,19 +6,23 @@ import {
   kindLabels,
   kindRoot,
   type Language,
+  langSource,
   listWords,
   otherLanguage,
   type Word,
 } from "../../../api/words.ts";
 import { useSettings } from "../../../settings.ts";
 import type { addTranslationAction } from "../translate.ts";
+import { TranslationGenerator } from "./TranslationGenerator.tsx";
 
 /** TranslationPicker links the token to an existing word, or with Enter to the typed one. */
 export function TranslationPicker({
+  gm,
   lang,
   token,
   onClose,
 }: {
+  gm: boolean;
   lang: Language;
   token: Token;
   onClose: () => void;
@@ -99,6 +103,9 @@ export function TranslationPicker({
           Annuler
         </button>
       </add.Form>
+      {gm && lang === langSource && (
+        <TranslationGenerator lang={lang} token={token} onApplied={onClose} />
+      )}
       {add.data?.error && <p className="text-red-700">{add.data.error}</p>}
       {results?.error && <p className="text-red-700">{results.error}</p>}
       {results && !results.error && words.length === 0 ? (

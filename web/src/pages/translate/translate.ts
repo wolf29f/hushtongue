@@ -13,11 +13,12 @@ import { currentUser } from "../../session.ts";
 
 /** translateLoader returns the language typed, by default the one the user knows least. */
 export async function translateLoader({ request }: LoaderFunctionArgs) {
+  const gm = (await currentUser())?.role === "gm";
   let lang = new URL(request.url).searchParams.get("lang") as Language;
   if (lang !== langSource && lang !== langCon) {
-    lang = (await currentUser())?.role === "gm" ? langSource : langCon;
+    lang = gm ? langSource : langCon;
   }
-  return { lang };
+  return { gm, lang };
 }
 
 /**

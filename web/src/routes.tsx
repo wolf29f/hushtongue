@@ -23,6 +23,12 @@ import {
 } from "./pages/translate/translate.ts";
 import { TranslatePage } from "./pages/translate/TranslatePage.tsx";
 import {
+  applyProposalAction,
+  translationProposalsAction,
+  translationProposalsLoader,
+} from "./pages/translation-proposals/translationProposals.ts";
+import { TranslationProposalsPage } from "./pages/translation-proposals/TranslationProposalsPage.tsx";
+import {
   addWordTranslationAction,
   deleteWordAction,
   kindAction,
@@ -121,6 +127,17 @@ export const routes: RouteObject[] = [
                     Component: NotFoundPage,
                   },
                   { path: "dictionary/:id/kind", action: kindAction, Component: NotFoundPage },
+                  {
+                    path: "dictionary/:id/translation-proposals/apply",
+                    action: applyProposalAction,
+                    Component: NotFoundPage,
+                  },
+                  {
+                    path: "dictionary/:id/translation-proposals",
+                    loader: translationProposalsLoader,
+                    action: translationProposalsAction,
+                    Component: TranslationProposalsPage,
+                  },
                 ],
               },
               { path: "*", Component: NotFoundPage },

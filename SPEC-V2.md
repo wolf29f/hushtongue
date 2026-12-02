@@ -163,6 +163,7 @@ Le découpage en jetons et `Normalize` restent uniquement côté Go : le front n
 - Pages : Connexion, Traduction (accueil), Dictionnaire, Fiche du mot, Génération (MJ), Textes, Joueurs (MJ).
 - Raccourcis clavier de la v1 gardés quand ils ont un sens sur le web (navigation dans les suggestions, choix des traductions), chaque action restant faisable à la souris et au doigt.
 - Interface en français.
+- `undefined` pour un champ optionnel ou une donnée pas encore arrivée (`root_id?`, un état `useState<T>()` rempli par une requête) ; `null` pour un « rien » posé exprès par le code (aucun jeton en cours d'ajout, pas de session).
 - Statut des mots lisible sans les couleurs : un style s'ajoute à la couleur.
 - Outils : `tsc`, oxlint et oxfmt (avec le tri des classes Tailwind), l'équivalent de golangci-lint côté web ; ESLint et Prettier sont écartés car typescript-eslint ne prend pas en charge TypeScript 7, et oxlint et oxfmt sont les outils du gabarit officiel de Vite. oxfmt étant encore en bêta, sa version est épinglée et ses mises à jour se font dans un commit à part, qui peut reformater beaucoup de fichiers ; Vitest pour la logique pure du front, pas de tests de bout en bout pour l'instant.
 
@@ -245,6 +246,7 @@ hushtongue/
 - Recherche dans les textes mémorisés par les mots qu'ils contiennent : recherche plein texte Postgres (`tsvector` et index GIN) ou `pg_trgm`, selon le besoin.
 - Titre optionnel sur un texte mémorisé.
 - Espace française avant `?`, `!`, `:` et `;` dans le texte traduit.
+- Après la `v2.0.0` : suggestions qui connaissent les préfixes et les suffixes, pour écrire plus simplement un texte avec des mots composés, en complétant chaque partie d'un mot composé.
 
 ## Étapes
 
@@ -274,8 +276,9 @@ hushtongue/
 7. Génération (MJ) :
    1. API : `GET /api/words/{id}/translation-proposals`, `POST /api/words/{id}/translation-proposals/apply`.
    2. Page Génération, ouverte depuis la fiche d'un mot de la langue source : décompositions, propositions classées, homonymes marqués.
-8. Notes et textes mémorisés :
+8. React Router en mode déclaratif, sans nouvelle fonctionnalité : les routes ne servent plus qu'à la navigation, sans loaders, actions, fetchers ni middlewares. Les données passent par deux petits hooks écrits à la main plutôt que par une bibliothèque : `useResource` lit une donnée de la page (chargement, erreur, requête annulée quand sa clé change, ancienne donnée gardée pendant la relecture, `reload()` après une écriture) et `useAction` envoie une écriture (envoi en cours, erreur, résultat). La garde de session et celle du MJ deviennent des composants de route. La partie Front de la spec est réécrite pour décrire ce fonctionnement.
+9. Notes et textes mémorisés :
    1. API : `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`.
    2. Front : note des traductions visible dans la page de traduction, page Textes, « Mémoriser le texte », « Enregistrer » et « Mémoriser comme nouveau » depuis la page de traduction.
-9. Qualité du code, sans nouvelle fonctionnalité : relecture globale du back et du front ; nettoyage (code mort, doublons, commentaires qui paraphrasent) ; code idiomatique en Go comme en React ; tri des tests, en gardant ceux qui vérifient un comportement ou une règle de la spec et en retirant ceux qui répètent le code ou se recouvrent ; cohérence des noms, des routes et des messages d'erreur ; spec relue pour qu'elle décrive le code livré.
-10. Workflow de release (image Docker), `v2.0.0`. Le Dockerfile, les fichiers Compose et le Makefile sont arrivés après l'étape 3.1.
+10. Qualité du code, sans nouvelle fonctionnalité : relecture globale du back et du front ; nettoyage (code mort, doublons, commentaires qui paraphrasent) ; code idiomatique en Go comme en React ; tri des tests, en gardant ceux qui vérifient un comportement ou une règle de la spec et en retirant ceux qui répètent le code ou se recouvrent ; cohérence des noms, des routes et des messages d'erreur ; spec relue pour qu'elle décrive le code livré.
+11. Workflow de release (image Docker), `v2.0.0`. Le Dockerfile, les fichiers Compose et le Makefile sont arrivés après l'étape 3.1.

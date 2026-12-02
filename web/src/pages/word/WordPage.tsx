@@ -6,6 +6,7 @@ import {
   kindPrefix,
   kindRoot,
   kindSuffix,
+  langSource,
   otherLanguage,
 } from "../../api/words.ts";
 import { useSettings } from "../../settings.ts";
@@ -178,6 +179,14 @@ function WordSheet() {
               className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
             >
               Ajouter une traduction
+            </Link>
+          )}
+          {gm && word.lang === langSource && (
+            <Link
+              to={`/dictionary/${word.id}/translation-proposals`}
+              className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
+            >
+              Générer une traduction
             </Link>
           )}
         </div>
