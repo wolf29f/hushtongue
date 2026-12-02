@@ -98,7 +98,7 @@ func TestWord(t *testing.T) {
 	})
 }
 
-func TestListWordDetails(t *testing.T) {
+func TestListAllWords(t *testing.T) {
 	t.Run("lists the words of the language with their details", func(t *testing.T) {
 		f := newFixture(t)
 		mer := f.word(t, "source", "mer", "root")

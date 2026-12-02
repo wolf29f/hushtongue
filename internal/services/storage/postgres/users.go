@@ -65,8 +65,8 @@ func (s *Store) PlayerByLoginLink(ctx context.Context, loginLinkHash []byte) (st
 	return player, notFoundIfNoRows(err)
 }
 
-// SetPlayerLoginLink replaces the player's login link with the one of token hash
-// loginLinkHash, and deletes the player's sessions.
+// SetPlayerLoginLink replaces the player's login link with the one of token
+// hash loginLinkHash, and deletes the player's sessions.
 func (s *Store) SetPlayerLoginLink(ctx context.Context, id int, loginLinkHash []byte) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := notFoundIfNoneAffected(tx.Exec(ctx,

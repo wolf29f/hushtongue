@@ -53,11 +53,11 @@ func TestLookupRoots(t *testing.T) {
 }
 
 func TestSuggestRoots(t *testing.T) {
-	complete := func(t *testing.T, f fixture, prefix string, limit int) ([]string, bool) {
+	complete := func(t *testing.T, f fixture, search string, limit int) ([]string, bool) {
 		t.Helper()
-		words, more, err := f.store.SuggestRoots(t.Context(), f.user, storage.LangSource, prefix, limit)
+		words, more, err := f.store.SuggestRoots(t.Context(), f.user, storage.LangSource, search, limit)
 		if err != nil {
-			t.Fatalf("SuggestRoots(%q) failed: %v", prefix, err)
+			t.Fatalf("SuggestRoots(%q) failed: %v", search, err)
 		}
 		texts := make([]string, len(words))
 		for i, word := range words {

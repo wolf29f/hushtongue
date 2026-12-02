@@ -241,7 +241,7 @@ func TestClientIP(t *testing.T) {
 	}
 }
 
-func TestLinkLogin(t *testing.T) {
+func TestLoginWithLink(t *testing.T) {
 	t.Run("logs the player in", func(t *testing.T) {
 		store := newFakeStore()
 		h := New(testConfig, store)

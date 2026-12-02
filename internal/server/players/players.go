@@ -91,9 +91,9 @@ type loginLinkResponse struct {
 	LoginLink string `json:"login_link"`
 }
 
-// RegenerateLoginLink serves POST /api/players/{id}/login-link: it replaces the
-// player's login link, ends their sessions and returns the new link, shown
-// this once.
+// RegenerateLoginLink serves POST /api/players/{id}/login-link: it replaces
+// the player's login link, ends their sessions and returns the new link,
+// shown this once.
 func (h *Handlers) RegenerateLoginLink(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpapi.PathID(w, r)
 	if !ok {

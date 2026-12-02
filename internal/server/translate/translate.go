@@ -15,7 +15,7 @@ import (
 // Store is the storage of the dictionary the handlers need.
 type Store interface {
 	LookupRoots(ctx context.Context, userID int, language string, normalized []string) (map[string]storage.WordSheet, error)
-	SuggestRoots(ctx context.Context, userID int, language, prefix string, limit int) ([]storage.WordRef, bool, error)
+	SuggestRoots(ctx context.Context, userID int, language, search string, limit int) ([]storage.WordRef, bool, error)
 }
 
 // Handlers serves the routes of the translation page.

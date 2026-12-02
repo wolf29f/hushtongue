@@ -31,20 +31,20 @@ func (l *limiter) allow(key string) (bool, time.Duration) {
 	defer l.mu.Unlock()
 
 	now := time.Now()
-	for k, w := range l.windows {
-		if now.Sub(w.start) >= l.period {
-			delete(l.windows, k)
+	for windowKey, current := range l.windows {
+		if now.Sub(current.start) >= l.period {
+			delete(l.windows, windowKey)
 		}
 	}
 
-	w, ok := l.windows[key]
+	current, ok := l.windows[key]
 	if !ok {
-		w = window{start: now}
+		current = window{start: now}
 	}
-	if w.attempts >= l.limit {
-		return false, w.start.Add(l.period).Sub(now)
+	if current.attempts >= l.limit {
+		return false, current.start.Add(l.period).Sub(now)
 	}
-	w.attempts++
-	l.windows[key] = w
+	current.attempts++
+	l.windows[key] = current
 	return true, 0
 }

@@ -45,12 +45,12 @@ func (s *Store) LookupRoots(ctx context.Context, userID int, language string, no
 	return sheets, nil
 }
 
-// SuggestRoots returns up to limit roots of language close to prefix, best
-// first, and whether more were left out. A root ranks by the similarity of
-// prefix with its closest part, then the shorter first, then in alphabetical
-// order.
-func (s *Store) SuggestRoots(ctx context.Context, userID int, language, prefix string, limit int) (words []storage.WordRef, more bool, err error) {
-	normalized := storage.Normalize(prefix)
+// SuggestRoots returns up to limit roots of language close to search, the
+// start of a word, best first, and whether more were left out. A root ranks
+// by the similarity of search with its closest part, then the shorter first,
+// then in alphabetical order.
+func (s *Store) SuggestRoots(ctx context.Context, userID int, language, search string, limit int) (words []storage.WordRef, more bool, err error) {
+	normalized := storage.Normalize(search)
 	if normalized == "" {
 		return nil, false, nil
 	}

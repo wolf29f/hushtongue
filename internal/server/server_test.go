@@ -330,7 +330,7 @@ func sheet(t *testing.T, s *Server, cookie *http.Cookie, id int) word {
 	return got
 }
 
-func TestWordsRequireSession(t *testing.T) {
+func TestRoutesRequireSession(t *testing.T) {
 	s := newTestServer(t)
 	gm := login(t, s)
 	mer := addWord(t, s, gm, "source", "mer")

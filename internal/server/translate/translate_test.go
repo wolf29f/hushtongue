@@ -16,7 +16,7 @@ import (
 type fakeStore struct {
 	sheets    map[string]storage.WordSheet
 	suggested []storage.WordRef
-	prefix    string
+	search    string
 	limit     int
 }
 
@@ -24,8 +24,8 @@ func (s *fakeStore) LookupRoots(_ context.Context, _ int, _ string, _ []string) 
 	return s.sheets, nil
 }
 
-func (s *fakeStore) SuggestRoots(_ context.Context, _ int, _, prefix string, limit int) ([]storage.WordRef, bool, error) {
-	s.prefix, s.limit = prefix, limit
+func (s *fakeStore) SuggestRoots(_ context.Context, _ int, _, search string, limit int) ([]storage.WordRef, bool, error) {
+	s.search, s.limit = search, limit
 	return s.suggested, true, nil
 }
 
@@ -74,7 +74,7 @@ func TestSuggest(t *testing.T) {
 	if got, want := strings.TrimSpace(w.Body.String()), `{"words":[{"id":1,"text":"mer"}],"more":true}`; w.Code != http.StatusOK || got != want {
 		t.Errorf("suggestions = %d %s, want 200 %s", w.Code, got, want)
 	}
-	if store.prefix != "me" || store.limit != maxSuggestions {
-		t.Errorf("suggested %q with limit %d, want me with %d", store.prefix, store.limit, maxSuggestions)
+	if store.search != "me" || store.limit != maxSuggestions {
+		t.Errorf("suggested %q with limit %d, want me with %d", store.search, store.limit, maxSuggestions)
 	}
 }

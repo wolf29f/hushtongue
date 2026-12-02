@@ -196,7 +196,7 @@ func TestList(t *testing.T) {
 	}
 }
 
-func TestRegenerateLink(t *testing.T) {
+func TestRegenerateLoginLink(t *testing.T) {
 	t.Run("replaces the link", func(t *testing.T) {
 		store := newFakeStore()
 		h := New(nil, store)

@@ -107,7 +107,7 @@ func (s *Server) routes() http.Handler {
 	mux.Handle("DELETE /api/players/{id}", s.sessions.RequireGM(http.HandlerFunc(s.players.Delete)))
 
 	mux.Handle("GET /api/words", s.sessions.RequireSession(http.HandlerFunc(s.words.List)))
-	mux.Handle("POST /api/words", s.sessions.RequireSession(http.HandlerFunc(s.words.Create)))
+	mux.Handle("POST /api/words", s.sessions.RequireSession(http.HandlerFunc(s.words.Add)))
 	mux.Handle("GET /api/words/{id}", s.sessions.RequireSession(http.HandlerFunc(s.words.Get)))
 	mux.Handle("PUT /api/words/{id}/text", s.sessions.RequireSession(http.HandlerFunc(s.words.Rename)))
 	mux.Handle("DELETE /api/words/{id}", s.sessions.RequireSession(http.HandlerFunc(s.words.Delete)))

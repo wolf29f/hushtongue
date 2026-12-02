@@ -146,7 +146,7 @@ func (s *fakeStore) ListTranslations(_ context.Context, callerID, wordID int) ([
 func serve(h *Handlers, method, path, body string) *httptest.ResponseRecorder {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/words", h.List)
-	mux.HandleFunc("POST /api/words", h.Create)
+	mux.HandleFunc("POST /api/words", h.Add)
 	mux.HandleFunc("GET /api/words/{id}", h.Get)
 	mux.HandleFunc("PUT /api/words/{id}/text", h.Rename)
 	mux.HandleFunc("DELETE /api/words/{id}", h.Delete)
@@ -202,7 +202,7 @@ func TestList(t *testing.T) {
 	})
 }
 
-func TestCreate(t *testing.T) {
+func TestAdd(t *testing.T) {
 	t.Run("adds a root", func(t *testing.T) {
 		h := New(newFakeStore())
 
@@ -212,7 +212,7 @@ func TestCreate(t *testing.T) {
 		decode(t, w, &body)
 		want := wordResponse{ID: 1, Language: "con", Text: "ailo", Kind: "root"}
 		if w.Code != http.StatusCreated || body != want {
-			t.Errorf("create = %d %+v, want 201 %+v", w.Code, body, want)
+			t.Errorf("add = %d %+v, want 201 %+v", w.Code, body, want)
 		}
 	})
 

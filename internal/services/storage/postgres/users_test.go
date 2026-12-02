@@ -107,7 +107,7 @@ func TestListPlayers(t *testing.T) {
 	}
 }
 
-func TestPlayerByLink(t *testing.T) {
+func TestPlayerByLoginLink(t *testing.T) {
 	store := postgres.New(pgtest.New(t))
 
 	if _, err := store.PlayerByLoginLink(t.Context(), []byte("unknown")); !errors.Is(err, storage.ErrNotFound) {
@@ -115,7 +115,7 @@ func TestPlayerByLink(t *testing.T) {
 	}
 }
 
-func TestSetPlayerLink(t *testing.T) {
+func TestSetPlayerLoginLink(t *testing.T) {
 	t.Run("replaces the link and ends the sessions", func(t *testing.T) {
 		store := postgres.New(pgtest.New(t))
 		player, err := store.CreatePlayer(t.Context(), "ana", []byte("old"))

@@ -158,8 +158,8 @@ type loginWithLinkRequest struct {
 	Token string `json:"token"`
 }
 
-// LoginWithLink serves POST /api/login/link: it logs the player in with the token
-// of their login link.
+// LoginWithLink serves POST /api/login/link: it logs the player in with the
+// token of their login link.
 func (h *Handlers) LoginWithLink(w http.ResponseWriter, r *http.Request) {
 	var req loginWithLinkRequest
 	if !httpapi.ReadJSON(w, r, &req) {

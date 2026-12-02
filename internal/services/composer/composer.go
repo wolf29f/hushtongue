@@ -148,8 +148,8 @@ func (s *Service) Propose(ctx context.Context, userID, wordID int) ([]Proposal, 
 		proposals[i].Homonyms = homonyms[normalized]
 	}
 
-	slices.SortStableFunc(proposals, func(a, b Proposal) int {
-		return cmp.Compare(b.rank(), a.rank())
+	slices.SortStableFunc(proposals, func(first, second Proposal) int {
+		return cmp.Compare(second.rank(), first.rank())
 	})
 	return proposals, nil
 }
@@ -295,8 +295,8 @@ func (b *builder) root(word storage.Word, start, end int) sourcePart {
 // translate returns a proposal per combination of the parts' translations.
 func (b *builder) translate(ctx context.Context, parts []sourcePart) ([]Proposal, error) {
 	proposals := []Proposal{{}}
-	for _, s := range parts {
-		options, err := b.options(ctx, s)
+	for _, part := range parts {
+		options, err := b.options(ctx, part)
 		if err != nil {
 			return nil, err
 		}
@@ -313,16 +313,16 @@ func (b *builder) translate(ctx context.Context, parts []sourcePart) ([]Proposal
 }
 
 // options returns the part's existing translations, or a generated one.
-func (b *builder) options(ctx context.Context, s sourcePart) ([]storage.TranslationPart, error) {
-	if s.part.SourceID != 0 {
-		translations, err := b.store.ListTranslations(ctx, b.userID, s.part.SourceID)
+func (b *builder) options(ctx context.Context, source sourcePart) ([]storage.TranslationPart, error) {
+	if source.part.SourceID != 0 {
+		translations, err := b.store.ListTranslations(ctx, b.userID, source.part.SourceID)
 		if err != nil {
 			return nil, err
 		}
 		if len(translations) > 0 {
 			options := make([]storage.TranslationPart, len(translations))
 			for i, translation := range translations {
-				options[i] = s.part
+				options[i] = source.part
 				options[i].ConID = translation.Word.ID
 				options[i].Con = translation.Word.Text
 			}
@@ -330,8 +330,8 @@ func (b *builder) options(ctx context.Context, s sourcePart) ([]storage.Translat
 		}
 	}
 
-	part := s.part
-	con, err := b.generate(s.normalized, part.Kind)
+	part := source.part
+	con, err := b.generate(source.normalized, part.Kind)
 	if err != nil {
 		return nil, err
 	}

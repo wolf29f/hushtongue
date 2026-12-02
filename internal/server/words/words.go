@@ -85,14 +85,14 @@ func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
 	httpapi.WriteJSON(w, http.StatusOK, response)
 }
 
-type createRequest struct {
+type addRequest struct {
 	Language string `json:"lang"`
 	Text     string `json:"text"`
 }
 
-// Create serves POST /api/words: it adds a root.
-func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
-	var req createRequest
+// Add serves POST /api/words: it adds a root.
+func (h *Handlers) Add(w http.ResponseWriter, r *http.Request) {
+	var req addRequest
 	if !httpapi.ReadJSON(w, r, &req) {
 		return
 	}

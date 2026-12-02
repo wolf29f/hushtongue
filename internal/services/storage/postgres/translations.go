@@ -151,9 +151,9 @@ func (s *Store) SaveGeneratedTranslation(ctx context.Context, userID, wordID int
 	})
 }
 
-// insertTranslation links the two words of the user, unless they already are. A word of
-// another user breaks the composite foreign keys and is reported as
-// storage.ErrNotFound.
+// insertTranslation links the two words of the user, unless they already
+// are. A word of another user breaks the composite foreign keys and is
+// reported as storage.ErrNotFound.
 func insertTranslation(ctx context.Context, q querier, userID, sourceID, conID int, origin string) error {
 	_, err := q.Exec(ctx,
 		"INSERT INTO translations (user_id, source_word_id, con_word_id, origin) VALUES ($1, $2, $3, $4) "+
