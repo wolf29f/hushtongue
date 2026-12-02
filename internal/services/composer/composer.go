@@ -6,6 +6,7 @@ package composer
 import (
 	"cmp"
 	"context"
+	"errors"
 	"math"
 	"slices"
 	"strings"
@@ -18,6 +19,13 @@ import (
 // minRootLength is the minimum length, in characters, of a root left once
 // the affixes are stripped.
 const minRootLength = 2
+
+// ErrNotSourceWord is returned when proposing translations of a con word.
+var ErrNotSourceWord = errors.New("not a source word")
+
+// ErrStaleProposal is returned when applying a proposal that is no longer
+// proposed, the dictionary having changed since.
+var ErrStaleProposal = errors.New("stale proposal")
 
 // Proposal is a way to translate a source word: its parts, in the order
 // prefixes, root, suffixes.
@@ -71,6 +79,9 @@ func (s *Service) Propose(ctx context.Context, userID, wordID int) ([]Proposal, 
 	if err != nil {
 		return nil, err
 	}
+	if word.Language != storage.LangSource {
+		return nil, ErrNotSourceWord
+	}
 	sources, err := s.store.ListAllWords(ctx, userID, storage.LangSource)
 	if err != nil {
 		return nil, err
@@ -105,14 +116,14 @@ func (s *Service) Propose(ctx context.Context, userID, wordID int) ([]Proposal, 
 		}
 	}
 
-	segmentations := [][]section{{known(word)}}
+	decompositions := [][]sourcePart{{known(word)}}
 	if word.Kind == storage.KindRoot {
-		segmentations = b.segment(word)
+		decompositions = b.decompose(word)
 	}
 
 	var proposals []Proposal
-	for _, segmentation := range segmentations {
-		translated, err := b.translate(ctx, segmentation)
+	for _, decomposition := range decompositions {
+		translated, err := b.translate(ctx, decomposition)
 		if err != nil {
 			return nil, err
 		}
@@ -143,20 +154,29 @@ func (s *Service) Propose(ctx context.Context, userID, wordID int) ([]Proposal, 
 	return proposals, nil
 }
 
-// Apply stores the proposal as a translation of the source word wordID.
-func (s *Service) Apply(ctx context.Context, userID, wordID int, proposal Proposal) error {
-	return s.store.SaveGeneratedTranslation(ctx, userID, wordID, proposal.Parts)
+// Apply stores the parts of a proposal as a translation of the source word
+// wordID. They must be those of one of the current proposals: generation
+// being deterministic, the parts sent back by a client are checked this way.
+func (s *Service) Apply(ctx context.Context, userID, wordID int, parts []storage.TranslationPart) error {
+	proposals, err := s.Propose(ctx, userID, wordID)
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(proposals, func(proposal Proposal) bool { return slices.Equal(proposal.Parts, parts) }) {
+		return ErrStaleProposal
+	}
+	return s.store.SaveGeneratedTranslation(ctx, userID, wordID, parts)
 }
 
-// section is a part of the source word, with the normalized form its
+// sourcePart is a part of the source word, with the normalized form its
 // translation is generated from.
-type section struct {
+type sourcePart struct {
 	part       storage.TranslationPart
 	normalized string
 }
 
-func known(word storage.Word) section {
-	return section{
+func known(word storage.Word) sourcePart {
+	return sourcePart{
 		part: storage.TranslationPart{
 			Kind:     word.Kind,
 			SourceID: word.ID,
@@ -210,15 +230,15 @@ func (b *builder) homonyms(ctx context.Context, wordID int, normalized string) (
 	return sources, nil
 }
 
-// segment lists every decomposition of the word into known prefixes, a root
+// decompose lists every decomposition of the word into known prefixes, a root
 // and known suffixes, the whole word as root included.
-func (b *builder) segment(word storage.Word) [][]section {
+func (b *builder) decompose(word storage.Word) [][]sourcePart {
 	normalized := word.Normalized
-	var segmentations [][]section
+	var decompositions [][]sourcePart
 
-	var stripSuffixes func(start, end int, prefixes, suffixes []section)
-	stripSuffixes = func(start, end int, prefixes, suffixes []section) {
-		segmentations = append(segmentations, slices.Concat(prefixes, []section{b.root(word, start, end)}, suffixes))
+	var stripSuffixes func(start, end int, prefixes, suffixes []sourcePart)
+	stripSuffixes = func(start, end int, prefixes, suffixes []sourcePart) {
+		decompositions = append(decompositions, slices.Concat(prefixes, []sourcePart{b.root(word, start, end)}, suffixes))
 		for _, suffix := range b.suffixes {
 			rest := normalized[start:end]
 			if suffix.Normalized == "" || !strings.HasSuffix(rest, suffix.Normalized) {
@@ -227,12 +247,12 @@ func (b *builder) segment(word storage.Word) [][]section {
 			if utf8.RuneCountInString(rest)-utf8.RuneCountInString(suffix.Normalized) < minRootLength {
 				continue
 			}
-			stripSuffixes(start, end-len(suffix.Normalized), prefixes, slices.Concat([]section{known(suffix)}, suffixes))
+			stripSuffixes(start, end-len(suffix.Normalized), prefixes, slices.Concat([]sourcePart{known(suffix)}, suffixes))
 		}
 	}
 
-	var stripPrefixes func(start int, prefixes []section)
-	stripPrefixes = func(start int, prefixes []section) {
+	var stripPrefixes func(start int, prefixes []sourcePart)
+	stripPrefixes = func(start int, prefixes []sourcePart) {
 		stripSuffixes(start, len(normalized), prefixes, nil)
 		for _, prefix := range b.prefixes {
 			rest := normalized[start:]
@@ -242,17 +262,17 @@ func (b *builder) segment(word storage.Word) [][]section {
 			if utf8.RuneCountInString(rest)-utf8.RuneCountInString(prefix.Normalized) < minRootLength {
 				continue
 			}
-			stripPrefixes(start+len(prefix.Normalized), slices.Concat(prefixes, []section{known(prefix)}))
+			stripPrefixes(start+len(prefix.Normalized), slices.Concat(prefixes, []sourcePart{known(prefix)}))
 		}
 	}
 
 	stripPrefixes(0, nil)
-	return segmentations
+	return decompositions
 }
 
 // root returns the root at bytes [start:end) of the word's normalized form.
 // An unknown root keeps the word's text, affixes stripped.
-func (b *builder) root(word storage.Word, start, end int) section {
+func (b *builder) root(word storage.Word, start, end int) sourcePart {
 	normalized := word.Normalized[start:end]
 	if root, ok := b.roots[normalized]; ok {
 		return known(root)
@@ -266,16 +286,16 @@ func (b *builder) root(word storage.Word, start, end int) section {
 		text = string(runes[from:to])
 	}
 
-	return section{
+	return sourcePart{
 		part:       storage.TranslationPart{Kind: storage.KindRoot, Source: text},
 		normalized: normalized,
 	}
 }
 
-// translate returns a proposal per combination of the sections' translations.
-func (b *builder) translate(ctx context.Context, sections []section) ([]Proposal, error) {
+// translate returns a proposal per combination of the parts' translations.
+func (b *builder) translate(ctx context.Context, parts []sourcePart) ([]Proposal, error) {
 	proposals := []Proposal{{}}
-	for _, s := range sections {
+	for _, s := range parts {
 		options, err := b.options(ctx, s)
 		if err != nil {
 			return nil, err
@@ -292,8 +312,8 @@ func (b *builder) translate(ctx context.Context, sections []section) ([]Proposal
 	return proposals, nil
 }
 
-// options returns the section's existing translations, or a generated one.
-func (b *builder) options(ctx context.Context, s section) ([]storage.TranslationPart, error) {
+// options returns the part's existing translations, or a generated one.
+func (b *builder) options(ctx context.Context, s sourcePart) ([]storage.TranslationPart, error) {
 	if s.part.SourceID != 0 {
 		translations, err := b.store.ListTranslations(ctx, b.userID, s.part.SourceID)
 		if err != nil {

@@ -16,10 +16,12 @@ import (
 	"github.com/wolf29f/hushtongue/internal/server/health"
 	"github.com/wolf29f/hushtongue/internal/server/middleware"
 	"github.com/wolf29f/hushtongue/internal/server/players"
+	"github.com/wolf29f/hushtongue/internal/server/proposals"
 	"github.com/wolf29f/hushtongue/internal/server/settings"
 	"github.com/wolf29f/hushtongue/internal/server/translate"
 	"github.com/wolf29f/hushtongue/internal/server/translations"
 	"github.com/wolf29f/hushtongue/internal/server/words"
+	"github.com/wolf29f/hushtongue/internal/services/composer"
 	"github.com/wolf29f/hushtongue/internal/services/storage/postgres"
 )
 
@@ -45,6 +47,7 @@ type Server struct {
 	words        *words.Handlers
 	translations *translations.Handlers
 	translate    *translate.Handlers
+	proposals    *proposals.Handlers
 	dictimport   *dictimport.Handlers
 }
 
@@ -60,6 +63,7 @@ func New(cfg config.Config, store *postgres.Store, front fs.FS) *Server {
 		words:        words.New(store),
 		translations: translations.New(store),
 		translate:    translate.New(store),
+		proposals:    proposals.New(composer.New(store)),
 		dictimport:   dictimport.New(store),
 	}
 }
@@ -114,6 +118,9 @@ func (s *Server) routes() http.Handler {
 	// QUERY (RFC 10008) is the safe method with a body
 	mux.Handle("QUERY /api/tokens", s.sessions.RequireSession(http.HandlerFunc(s.translate.ReadTokens)))
 	mux.Handle("GET /api/suggestions", s.sessions.RequireSession(http.HandlerFunc(s.translate.Suggest)))
+
+	mux.Handle("GET /api/words/{id}/translation-proposals", s.sessions.RequireGM(http.HandlerFunc(s.proposals.List)))
+	mux.Handle("POST /api/words/{id}/translation-proposals/apply", s.sessions.RequireGM(http.HandlerFunc(s.proposals.Apply)))
 
 	mux.Handle("POST /api/import", s.sessions.RequireSession(http.HandlerFunc(s.dictimport.Import)))
 

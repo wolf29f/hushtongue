@@ -1,6 +1,7 @@
 package composer_test
 
 import (
+	"errors"
 	"os"
 	"slices"
 	"testing"
@@ -106,7 +107,7 @@ func TestPropose(t *testing.T) {
 		}
 	})
 
-	t.Run("generates the same word for a section, distinct words otherwise", func(t *testing.T) {
+	t.Run("generates the same word for a part, distinct words otherwise", func(t *testing.T) {
 		f := newFixture(t)
 		word := addWord(t, f, "source", "remer", "root")
 		addWord(t, f, "source", "re", "prefix")
@@ -148,6 +149,15 @@ func TestPropose(t *testing.T) {
 			t.Errorf("part = %+v, want the generated prefix", part)
 		}
 	})
+
+	t.Run("refuses a con word", func(t *testing.T) {
+		f := newFixture(t)
+		word := addWord(t, f, "con", "ailo", "root")
+
+		if _, err := composer.New(f.store).Propose(t.Context(), f.user, word); !errors.Is(err, composer.ErrNotSourceWord) {
+			t.Errorf("Propose() = %v, want ErrNotSourceWord", err)
+		}
+	})
 }
 
 func TestApply(t *testing.T) {
@@ -159,7 +169,7 @@ func TestApply(t *testing.T) {
 		service := composer.New(f.store)
 
 		proposal := propose(t, f, word)[0]
-		if err := service.Apply(t.Context(), f.user, word, proposal); err != nil {
+		if err := service.Apply(t.Context(), f.user, word, proposal.Parts); err != nil {
 			t.Fatalf("Apply() failed: %v", err)
 		}
 
@@ -169,6 +179,17 @@ func TestApply(t *testing.T) {
 		}
 		if want := "ki" + proposal.Parts[1].Con; len(translations) != 1 || translations[0].Word.Text != want {
 			t.Errorf("translations = %v, want %q", translations, want)
+		}
+	})
+
+	t.Run("refuses a proposal the dictionary no longer makes", func(t *testing.T) {
+		f := newFixture(t)
+		word := addWord(t, f, "source", "mer", "root")
+		proposal := propose(t, f, word)[0]
+		link(t, f, word, addWord(t, f, "con", "ailo", "root"))
+
+		if err := composer.New(f.store).Apply(t.Context(), f.user, word, proposal.Parts); !errors.Is(err, composer.ErrStaleProposal) {
+			t.Errorf("Apply() = %v, want ErrStaleProposal", err)
 		}
 	})
 }

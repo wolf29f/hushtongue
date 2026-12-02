@@ -351,6 +351,8 @@ func TestWordsRequireSession(t *testing.T) {
 		{http.MethodPost, path + "/translations"},
 		{http.MethodPut, "/api/translations/1/note"},
 		{http.MethodDelete, "/api/translations/1"},
+		{http.MethodGet, path + "/translation-proposals"},
+		{http.MethodPost, path + "/translation-proposals/apply"},
 		{"QUERY", "/api/tokens"},
 		{http.MethodGet, "/api/suggestions?lang=source"},
 		{http.MethodPost, "/api/import"},
@@ -361,9 +363,12 @@ func TestWordsRequireSession(t *testing.T) {
 		})
 	}
 
-	t.Run("the kind is the GM's", func(t *testing.T) {
+	t.Run("the kind and the generation are the GM's", func(t *testing.T) {
 		ailo := addWord(t, s, playerCookie, "con", "ailo")
 		assertError(t, serve(s, http.MethodPut, "/api/words/"+strconv.Itoa(ailo.ID)+"/kind", `{"kind": "prefix"}`, playerCookie), http.StatusForbidden, httpapi.CodeForbidden)
+		mer := addWord(t, s, playerCookie, "source", "mer")
+		assertError(t, serve(s, http.MethodGet, "/api/words/"+strconv.Itoa(mer.ID)+"/translation-proposals", "", playerCookie), http.StatusForbidden, httpapi.CodeForbidden)
+		assertError(t, serve(s, http.MethodPost, "/api/words/"+strconv.Itoa(mer.ID)+"/translation-proposals/apply", `{"parts": []}`, playerCookie), http.StatusForbidden, httpapi.CodeForbidden)
 	})
 }
 
