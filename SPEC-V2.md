@@ -1,93 +1,93 @@
 # hushtongue v2 — spec
 
-Application web auto-hébergée pour créer une conlang et s'en servir en partie de jeu de rôle : un serveur Go qui sert une API JSON et le front React, sur Postgres, en une seule image Docker.
+A self-hosted web app to build a conlang and use it in a tabletop RPG: a Go server serving a JSON API and the React front, on Postgres, in a single Docker image.
 
-## Périmètre
+## Scope
 
-- Traduction d'un texte saisi librement, dans les deux sens : coloration des mots selon ce que le dictionnaire en sait, suggestions pendant la frappe, choix d'une traduction par mot, ajout et suppression d'une traduction depuis la page, mémorisation des mots inconnus, copie du texte traduit, collage d'un texte.
-- Dictionnaire : liste par langue avec filtre et pagination, ajout d'un mot, fiche du mot (traductions, ajout par mot existant ou nouveau, note, suppression d'un lien, renommage avec proposition de fusion, suppression du mot).
-- MJ uniquement : type des mots (racine, préfixe, suffixe ; changer le type supprime les traductions du mot, après confirmation), génération de traductions avec décompositions, propositions classées et marquage des homonymes.
-- Textes mémorisés et notes privées.
-- Import du dictionnaire exporté par la v1 (`v1.1.0`).
-- Comptes : un MJ, des joueurs connectés par un lien de connexion. Chacun a son propre dictionnaire.
-- Utilisable sur ordinateur et sur téléphone, à la table de jeu.
+- Translation of freely typed text, in both directions: words colored by what the dictionary knows of them, suggestions while typing, one translation chosen per word, translations added and deleted from the page, unknown words saved, translated text copied, text pasted.
+- Dictionary: list per language with filter and pagination, word addition, word sheet (translations, addition by existing or new word, note, link deletion, renaming with a merge offer, word deletion).
+- GM only: word kinds (root, prefix, suffix; changing the kind deletes the word's translations, after confirmation), translation generation with decompositions, ranked proposals and homonyms flagged.
+- Saved texts and private notes.
+- Import of the dictionary exported by v1 (`v1.1.0`).
+- Accounts: one GM, players logged in with a login link. Each has their own dictionary.
+- Usable on a computer and on a phone, at the gaming table.
 
-## Utilisateurs et rôles
+## Users and roles
 
-- Deux rôles, `gm` et `player`. Le serveur contrôle les fonctions réservées au MJ selon le rôle de la session ; le front les masque.
-- Un seul MJ, identifié par son rôle : une seule ligne `gm` dans `users`, créée au démarrage, dont le nom suit `HUSHTONGUE_GM_USERNAME`. Changer ce nom garde le compte et son dictionnaire. Le mot de passe n'est pas stocké : il est comparé à `HUSHTONGUE_GM_PASSWORD` en temps constant. Un hash en base n'apporterait rien tant que la configuration contient le mot de passe en clair ; le `.env` est protégé par ses droits (`chmod 600`).
-- Les joueurs sont créés par le MJ (un nom affiché, unique), sans mot de passe.
-- Chaque utilisateur, MJ compris, a son dictionnaire, ses textes et ses notes ; personne ne voit les données d'un autre.
-- Direction par défaut : la langue que l'utilisateur connaît le moins, la langue source pour le MJ, la conlang pour un joueur. Elle vaut pour la traduction et pour le dictionnaire.
+- Two roles, `gm` and `player`. The server checks the GM's functions against the session's role; the front hides them.
+- A single GM, identified by its role: a single `gm` row in `users`, created at startup, whose name follows `HUSHTONGUE_GM_USERNAME`. Changing that name keeps the account and its dictionary. The password isn't stored: it is compared with `HUSHTONGUE_GM_PASSWORD` in constant time. A hash in the database would bring nothing while the configuration holds the password in clear; the `.env` is protected by its permissions (`chmod 600`).
+- Players are created by the GM (a displayed, unique name), without a password.
+- Each user, GM included, has their own dictionary, texts and notes; nobody sees another's data.
+- Default direction: the language the user knows the least, the source language for the GM, the conlang for a player. It applies to the translation and to the dictionary.
 
-## Authentification
+## Authentication
 
-- Session : cookie `HttpOnly`, `SameSite=Lax`, contenant un token aléatoire dont la base ne garde que le hash SHA-256. Expiration glissante de 30 jours pour le MJ, 1 an pour un joueur, repoussée au plus une fois par jour pour ne pas écrire en base à chaque requête. Chaque requête lit sa session en base, sans cache, pour que la déconnexion et la régénération d'un lien prennent effet tout de suite. Les sessions expirées sont purgées au démarrage, puis une fois par jour.
-- Le cookie est `Secure`, sauf quand `HUSHTONGUE_PUBLIC_URL` est en `http://` : Safari refuse un cookie `Secure` sur `http://localhost`.
-- Login MJ : nom et mot de passe, 5 tentatives par minute et par IP. Derrière le reverse proxy, l'IP du client est la dernière entrée de `X-Forwarded-For`, celle que le proxy ajoute et que le client ne peut pas falsifier : le serveur ne doit pas être joignable sans le proxy. Le compte des tentatives est en mémoire : le serveur tourne en une seule instance.
-- Lien de connexion : réutilisable jusqu'à sa régénération. Il ouvre la page du front `/login/{token}`, qui appelle `POST /api/login/link` ; le serveur crée la session et pose le cookie, puis le front retire le token de l'URL. Un `GET` qui créerait la session serait déclenché par les aperçus de liens des messageries.
-- Le token du lien est stocké haché : le lien n'est affiché qu'une fois, à sa création ou à sa régénération. Régénérer le lien d'un joueur invalide l'ancien et ferme ses sessions. Supprimer un joueur supprime son dictionnaire, ses textes et ses sessions.
-- Protection CSRF de toute requête qui modifie (méthode autre que `GET`, `HEAD` et `OPTIONS`) :
-  - `SameSite=Lax` : le navigateur ne joint pas le cookie à une requête d'un autre site ;
-  - `http.CrossOriginProtection` : refuse (`403`) une requête dont `Sec-Fetch-Site` n'est pas `same-origin`, ou, sans cet en-tête, dont l'`Origin` diffère du `Host` ;
-  - `Content-Type: application/json` exigé (`415`), même sans corps : un formulaire d'un autre site ne peut pas l'envoyer sans preflight CORS.
+- Session: an `HttpOnly`, `SameSite=Lax` cookie holding a random token, of which the database keeps only the SHA-256 hash. Sliding expiration of 30 days for the GM, 1 year for a player, pushed back at most once a day so as not to write to the database on each request. Each request reads its session from the database, without cache, so that logging out and regenerating a link take effect at once. Expired sessions are purged at startup, then once a day.
+- The cookie is `Secure`, unless `HUSHTONGUE_PUBLIC_URL` is `http://`: Safari refuses a `Secure` cookie on `http://localhost`.
+- GM login: name and password, 5 attempts per minute and per IP. Behind the reverse proxy, the client's IP is the last entry of `X-Forwarded-For`, the one the proxy adds and the client can't forge: the server must not be reachable without the proxy. The attempts are counted in memory: the server runs as a single instance.
+- Login link: reusable until regenerated. It opens the front's page `/login/{token}`, which calls `POST /api/login/link`; the server creates the session and sets the cookie, then the front drops the token from the URL. A `GET` creating the session would be triggered by the link previews of messaging apps.
+- The link's token is stored hashed: the link is shown only once, when created or regenerated. Regenerating a player's link invalidates the old one and ends their sessions. Deleting a player deletes their dictionary, texts and sessions.
+- CSRF protection of every modifying request (method other than `GET`, `HEAD` and `OPTIONS`):
+  - `SameSite=Lax`: the browser doesn't attach the cookie to a request from another site;
+  - `http.CrossOriginProtection`: refuses (`403`) a request whose `Sec-Fetch-Site` isn't `same-origin`, or, without that header, whose `Origin` differs from the `Host`;
+  - `Content-Type: application/json` required (`415`), even without a body: a form from another site can't send it without a CORS preflight.
 
-## Vocabulaire
+## Vocabulary
 
-Un terme par notion, dans la spec, l'interface et le code ; un même nom ne désigne jamais deux choses.
+One term per notion, in the spec, the interface and the code; a name never means two things.
 
-| Notion | Terme | Code |
+| Notion | Term | Code |
 | --- | --- | --- |
-| Entrée du dictionnaire, racine, préfixe ou suffixe | mot | `Word` |
-| Mot réduit à son id et son texte, quand il est cité | mot cité | `WordRef` |
-| Type d'un mot | type | `Kind` (`root`, `prefix`, `suffix`) |
-| Langue d'un mot ou d'un texte | langue | `Language`, `lang` (`source`, `con`) |
-| Forme d'un mot sans casse ni accents, sur laquelle se fait la recherche | forme normalisée | `normalized` |
-| Lien entre un mot source et un mot de la conlang | traduction | `Translation` |
-| Un mot et ses traductions | fiche | `WordSheet` |
-| Morceau du texte saisi, mot ou symbole | jeton | `Token` |
-| Racine dont la forme normalisée est celle d'un jeton | racine du jeton | `root_id` |
-| Ce que le dictionnaire sait d'un jeton | statut | `Status` (`unknown`, `untranslated`, `translated`) |
-| Racines proposées pour le mot en cours de frappe | suggestions | `Suggestions`, `suggest` |
-| Mots trouvés par une recherche | résultats | `results` |
-| Texte reconstruit avec les traductions choisies | texte traduit | `translatedText` |
-| Ajout d'un mot au dictionnaire | ajouter | `add` (`AddWord`, `addWord`) |
-| Lien magique qui connecte un joueur | lien de connexion | `LoginLink` |
-| Découpage d'un mot source en préfixes connus, une racine et suffixes connus | décomposition | `decompose`, `decomposition` |
-| Morceau d'une décomposition avec le mot de la conlang qui le traduit | partie | `TranslationPart`, `parts` |
-| Manière de traduire un mot source, faite de parties, proposée par la génération | proposition | `Proposal` |
-| Mot source déjà traduit par le mot de la conlang que formerait une proposition | homonyme | `Homonyms` |
-| Texte saisi gardé pour y revenir, relu avec le dictionnaire du moment | texte mémorisé | `SavedText` (`texts` dans l'API), son contenu `content` |
+| Dictionary entry, root, prefix or suffix | word | `Word` |
+| Word reduced to its id and text, when cited | word ref | `WordRef` |
+| Kind of a word | kind | `Kind` (`root`, `prefix`, `suffix`) |
+| Language of a word or a text | language | `Language`, `lang` (`source`, `con`) |
+| Form of a word without case or accents, searched on | normalized form | `normalized` |
+| Link between a source word and a conlang word | translation | `Translation` |
+| A word and its translations | sheet | `WordSheet` |
+| Piece of the typed text, word or symbol | token | `Token` |
+| Root whose normalized form is a token's | token's root | `root_id` |
+| What the dictionary knows of a token | status | `Status` (`unknown`, `untranslated`, `translated`) |
+| Roots proposed for the word being typed | suggestions | `Suggestions`, `suggest` |
+| Words found by a search | results | `results` |
+| Text rebuilt with the chosen translations | translated text | `translatedText` |
+| Addition of a word to the dictionary | add | `add` (`AddWord`, `addWord`) |
+| Magic link logging a player in | login link | `LoginLink` |
+| Split of a source word into known prefixes, a root and known suffixes | decomposition | `decompose`, `decomposition` |
+| Piece of a decomposition with the conlang word translating it | part | `TranslationPart`, `parts` |
+| Way to translate a source word, made of parts, proposed by the generation | proposal | `Proposal` |
+| Source word already translated by the conlang word a proposal would form | homonym | `Homonyms` |
+| Typed text kept to come back to it, read again with the dictionary of the moment | saved text | `SavedText` (`texts` in the API), its content `content` |
 
-« Traduction » ne désigne que le lien entre deux mots : l'action de traduire et son résultat ne prennent que le verbe (`translate`) ou l'adjectif (`translated`).
+"Translation" only means the link between two words: the act of translating and its result only take the verb (`translate`) or the adjective (`translated`).
 
-## Traduction
+## Translation
 
-- Le texte saisi est découpé côté serveur en jetons, mots et symboles. Chaque signe de ponctuation ou symbole (`?`, `!`, `,`, `«`, `…`…) est un jeton à part : `viens?` donne `viens` et `?`. L'apostrophe, le trait d'union et l'underscore restent dans le mot entre deux lettres ou chiffres : `aujourd'hui`, `peut-être`, `mot_composé` sont un seul jeton.
-- `Normalize` donne la forme normalisée : pliage de la casse (`cases.Fold`), retrait des accents et des formes de compatibilité (NFKD : `ﬁ` donne `fi`), variantes d'apostrophe et de trait d'union ramenées à `'` et `-`, que le découpage reconnaît aussi. Le découpage et `Normalize` n'existent que côté Go, pour ne pas diverger.
-- Statut d'un jeton : `unknown` (aucune racine), `untranslated` (une racine sans traduction), `translated`. Il est lisible sans les couleurs : un style s'ajoute à la couleur. Un symbole inconnu est recopié tel quel et affiché en neutre.
-- Un symbole s'ajoute au dictionnaire comme un mot (`?`, traduit par un mot de la conlang qui marque l'interrogation) et est cherché tel quel. « Mémoriser les nouveaux mots » ignore les symboles ; on en ajoute un depuis le dictionnaire ou avec le `+` de la page de traduction.
-- Texte traduit : les espaces saisis sont gardés entre les jetons. Un symbole traduit par un mot est espacé comme un mot (`tu viens?` donne `kaso na`) ; un mot traduit par un symbole est collé au jeton précédent (`kaso na` donne `viens?`). Un jeton sans traduction est recopié.
-- Suggestions : 5 racines, `…` quand il y en a d'autres, classées par similarité du début de mot (`pg_trgm`, `word_similarity`), puis la plus courte, puis l'ordre alphabétique.
-- Note d'une traduction : au survol de chaque traduction, et sous le jeton pour la traduction choisie, pour qu'elle se lise aussi au doigt.
-- Raccourcis clavier : navigation dans les suggestions, choix des traductions, `+` pour en ajouter une, Suppr pour la supprimer ; chaque action reste faisable à la souris et au doigt.
+- The typed text is split on the server into tokens, words and symbols. Each punctuation mark or symbol (`?`, `!`, `,`, `«`, `…`…) is a token of its own: `viens?` gives `viens` and `?`. The apostrophe, the hyphen and the underscore stay in the word between two letters or digits: `aujourd'hui`, `peut-être`, `mot_composé` are single tokens.
+- `Normalize` gives the normalized form: case folding (`cases.Fold`), accents and compatibility forms stripped (NFKD: `ﬁ` gives `fi`), apostrophe and hyphen variants brought back to `'` and `-`, which the split also recognizes. The split and `Normalize` exist only in Go, so as not to diverge.
+- A token's status: `unknown` (no root), `untranslated` (a root without translation), `translated`. It reads without the colors: a style is added to the color. An unknown symbol is copied as is and shown as neutral.
+- A symbol is added to the dictionary like a word (`?`, translated by a conlang word marking the question) and looked up as is. « Mémoriser les nouveaux mots » (save the new words) ignores the symbols; one is added from the dictionary or with the translation page's `+`.
+- Translated text: the typed spaces are kept between the tokens. A symbol translated by a word is spaced like a word (`tu viens?` gives `kaso na`); a word translated by a symbol is glued to the previous token (`kaso na` gives `viens?`). A token without translation is copied.
+- Suggestions: 5 roots, `…` when there are others, ranked by similarity with the start of the word (`pg_trgm`, `word_similarity`), then the shortest, then alphabetically.
+- A translation's note: on hover of each translation, and under the token for the chosen translation, so that it also reads on a touch screen.
+- Keyboard shortcuts: moving through the suggestions, choosing the translations, `+` to add one, Delete to delete it; every action stays doable with a mouse or a finger.
 
-## Génération (MJ)
+## Generation (GM)
 
-- Un mot source est décomposé en préfixes connus, une racine d'au moins 2 caractères et suffixes connus, le mot entier comme racine compris. Un préfixe ou un suffixe n'est pas décomposé.
-- Chaque décomposition est combinée avec les traductions de chaque partie, une proposition par combinaison : traductions complètes existantes d'abord, puis par nombre de parties traduites, génération pure en dernier.
-- Une partie sans traduction reçoit un mot généré, de façon déterministe depuis sa forme normalisée : syllabes ouvertes, consonnes douces, 2 ou 3 syllabes pour une racine, 1 (parfois 2) pour un affixe. Un mot déjà pris par un mot de la conlang du même type donne une variante.
-- Appliquer une proposition crée les mots et les liens manquants. Avec plusieurs parties, le mot source est aussi lié à la concaténation des parties en conlang, enregistrée comme racine ; si cette racine traduit déjà d'autres mots source, la proposition les signale comme homonymes.
+- A source word is decomposed into known prefixes, a root of at least 2 characters and known suffixes, the whole word as root included. A prefix or a suffix isn't decomposed.
+- Each decomposition is combined with the translations of each part, one proposal per combination: complete existing translations first, then by number of translated parts, pure generation last.
+- A part without translation gets a generated word, deterministically from its normalized form: open syllables, soft consonants, 2 or 3 syllables for a root, 1 (sometimes 2) for an affix. A word already taken by a conlang word of the same kind gives a variant.
+- Applying a proposal creates the missing words and links. With several parts, the source word is also linked to the concatenation of the conlang parts, stored as a root; when that root already translates other source words, the proposal flags them as homonyms.
 
-## Textes mémorisés et notes
+## Saved texts and notes
 
-- Depuis la page de traduction, « Mémoriser le texte » enregistre le texte saisi, sa langue et une note optionnelle, sans les traductions choisies. Rouvert, le texte est relu avec le dictionnaire du moment.
-- La page « Textes » liste les textes (début du texte, note, langue, date), du dernier enregistré au plus ancien. Ouvrir un texte le charge dans la page de traduction (`/?text=<id>&lang=<langue>`) ; « Enregistrer » met à jour le texte ouvert, « Mémoriser comme nouveau » en crée un autre, qui devient le texte ouvert. Inverser la direction garde le texte ouvert. Supprimer un texte demande confirmation.
-- Une traduction porte une note privée optionnelle, éditable depuis la fiche du mot.
+- From the translation page, « Mémoriser le texte » (save the text) stores the typed text, its language and an optional note, without the chosen translations. Reopened, the text is read again with the dictionary of the moment.
+- The « Textes » page lists the texts (start of the text, note, language, date), the last saved first. Opening a text loads it in the translation page (`/?text=<id>&lang=<language>`); « Enregistrer » (save) updates the opened text, « Mémoriser comme nouveau » (save as new) creates another one, which becomes the opened text. Inverting the direction keeps the opened text. Deleting a text asks for confirmation.
+- A translation carries an optional private note, edited from the word's sheet.
 
-## Import de la v1
+## v1 import
 
-Chaque utilisateur exporte son dictionnaire depuis la v1 (`v1.1.0`), puis l'importe une fois connecté depuis la page Dictionnaire. Le format est versionné, car c'est le contrat entre les deux versions :
+Each user exports their dictionary from v1 (`v1.1.0`), then imports it once logged in, from the Dictionary page. The format is versioned, being the contract between both versions:
 
 ```json
 {
@@ -98,117 +98,117 @@ Chaque utilisateur exporte son dictionnaire depuis la v1 (`v1.1.0`), puis l'impo
 }
 ```
 
-- Les `id` ne servent qu'à relier les traductions aux mots du fichier.
-- L'import ajoute ce qui manque au dictionnaire de l'utilisateur, en une transaction : un mot correspond à un mot de même langue, forme normalisée et type, une traduction au même couple de mots. Réimporter le même fichier ne change rien, importer dans un dictionnaire non vide fusionne.
+- The `id`s only link the translations to the words of the file.
+- The import adds what the user's dictionary misses, in a single transaction: a word matches a word of the same language, normalized form and kind, a translation the same pair of words. Importing the same file again changes nothing; importing into a non-empty dictionary merges.
 
-## Modèle de données (Postgres)
+## Data model (Postgres)
 
-- `users` : `id`, `name` (unique), `role` (`gm`/`player`, un seul `gm`), `login_token_hash` (null pour le MJ), `created_at`.
-- `sessions` : `token_hash` (clé), `user_id`, `expires_at`, `created_at`.
-- `words` : `id`, `user_id`, `lang`, `text`, `normalized`, `kind`, `created_at`. Unique sur `(user_id, lang, normalized, kind)`, et sur `(user_id, id)` pour les clés étrangères composites.
-- `translations` : `id`, `user_id`, `source_word_id`, `con_word_id` (couple unique), `origin` (`manual`/`generated`), `note` (nullable), `created_at`. Les clés étrangères composites `(user_id, source_word_id)` et `(user_id, con_word_id)` vers `words (user_id, id)` interdisent un lien entre les mots de deux utilisateurs.
-- `texts` : `id`, `user_id`, `lang`, `content`, `note` (nullable), `created_at`, `updated_at`.
-- Supprimer un utilisateur supprime ses données (`ON DELETE CASCADE`).
-- Index : chaque requête a le sien, y compris celles par `user_id` seul et celles des cascades.
-- `pg_trgm`, avec un index GIN trigramme sur `words.normalized`, pour le filtre du dictionnaire (`normalized LIKE '%…%'`) et les suggestions. L'extension est « trusted » : le propriétaire de la base la crée dans une migration, sans superutilisateur.
-- Migrations goose (`pressly/goose`, API `Provider`) : fichiers SQL embarqués dans le binaire, appliqués au démarrage sous un verrou consultatif Postgres, pour que des démarrages simultanés n'en rejouent pas une. Migrations « up » seulement : une erreur se corrige par une nouvelle migration.
+- `users`: `id`, `name` (unique), `role` (`gm`/`player`, a single `gm`), `login_token_hash` (null for the GM), `created_at`.
+- `sessions`: `token_hash` (key), `user_id`, `expires_at`, `created_at`.
+- `words`: `id`, `user_id`, `lang`, `text`, `normalized`, `kind`, `created_at`. Unique on `(user_id, lang, normalized, kind)`, and on `(user_id, id)` for the composite foreign keys.
+- `translations`: `id`, `user_id`, `source_word_id`, `con_word_id` (unique pair), `origin` (`manual`/`generated`), `note` (nullable), `created_at`. The composite foreign keys `(user_id, source_word_id)` and `(user_id, con_word_id)` to `words (user_id, id)` forbid a link between the words of two users.
+- `texts`: `id`, `user_id`, `lang`, `content`, `note` (nullable), `created_at`, `updated_at`.
+- Deleting a user deletes their data (`ON DELETE CASCADE`).
+- Indexes: each query has its own, including those by `user_id` alone and those of the cascades.
+- `pg_trgm`, with a trigram GIN index on `words.normalized`, for the dictionary filter (`normalized LIKE '%…%'`) and the suggestions. The extension is trusted: the database owner creates it in a migration, without superuser.
+- goose migrations (`pressly/goose`, `Provider` API): SQL files embedded in the binary, applied at startup under a Postgres advisory lock, so that simultaneous startups don't replay one. "Up" migrations only: a mistake is fixed by a new migration.
 
-## Isolation entre utilisateurs
+## Isolation between users
 
-- L'utilisateur est un paramètre explicite de chaque appel au store et aux services, après le `context.Context` (`Word(ctx, userID, id)`, `composer.Propose(ctx, userID, wordID)`…). Le serveur le prend dans la session.
-- Toute requête SQL filtre par `user_id`, y compris celles par id : un id d'un autre utilisateur est traité comme inexistant (`storage.ErrNotFound`, `404`).
-- Tests requis : pour chaque méthode prenant un id, un utilisateur ne peut ni lire ni modifier un mot, une traduction ou un texte d'un autre.
+- The user is an explicit parameter of each call to the store and the services, after the `context.Context` (`Word(ctx, userID, id)`, `composer.Propose(ctx, userID, wordID)`…). The server takes it from the session.
+- Every SQL query filters by `user_id`, those by id included: another user's id is treated as missing (`storage.ErrNotFound`, `404`).
+- Required tests: for each method taking an id, a user can neither read nor modify another user's word, translation or text.
 
 ## API
 
-JSON sous `/api`, authentifiée par le cookie de session : `401` sans session, `403` pour une fonction MJ appelée par un joueur, `404` pour un id d'un autre utilisateur. Pas de cache côté serveur : chaque requête lit la base.
+JSON under `/api`, authenticated by the session cookie: `401` without a session, `403` for a GM function called by a player, `404` for another user's id. No cache on the server: each request reads the database.
 
-- Erreurs : `{"error": "<code stable>", "message": "<texte en français>"}`. Le front affiche le message et réagit au code. Un code par réaction du front, pas par type de donnée : `already_exists` (409) pour un nom de joueur pris comme pour un mot déjà là, `invalid_request` (400) pour toute requête refusée que le front se contente d'afficher. `details`, absent par défaut, porte les données dont le front a besoin : un mot qui en percute un autre de même langue, forme normalisée et type (ajout, renommage, changement de type) donne `"details": {"existing_id": <id>}`, pour proposer la fusion au renommage et un lien vers le mot existant sinon.
-- Limites : timeouts de lecture, d'écriture et d'inactivité ; corps de requête limité à 10 Mo, la taille dont l'import a besoin.
-- Santé, sans session : `GET /api/health/live` répond dès que le serveur tourne, sans regarder la base, qu'un redémarrage ne réparerait pas ; `GET /api/health/ready` répond `200` si la base répond à un ping en moins de 2 s, `503` sinon.
-- Auth : `POST /api/login`, `POST /api/login/link` (`{"token"}`), `POST /api/logout`, `GET /api/me` (nom, rôle).
-- Réglages : `GET /api/settings`, sans session pour la page de connexion : les libellés des langues.
-- Joueurs (MJ) : `GET/POST /api/players`, `POST /api/players/{id}/login-link` (régénère le lien et le renvoie, une fois), `DELETE /api/players/{id}`.
-- Mots : `GET /api/words?lang=&search=&page=` (ordre alphabétique de la forme normalisée, `search` optionnel sans casse ni accents, pages de 50 ; `{"words", "total", "pages"}`, le compte et la page envoyés ensemble avec `pgx.Batch`), `POST /api/words` (une racine), `GET /api/words/{id}` (la fiche, avec l'origine et la note des traductions), `DELETE /api/words/{id}`, `PUT /api/words/{id}/text` (renomme), `PUT /api/words/{id}/kind` (MJ), `POST /api/words/{id}/merge` (`{"into"}`). Chaque champ modifiable d'un mot a sa route `PUT`, car leurs règles diffèrent : le changement de type garde ainsi son contrôle de rôle sur la route. Une action qui fait plus que changer un champ, comme la fusion, est un `POST`.
-- Traductions : `POST /api/words/{id}/translations`, avec `{"word_id"}` pour un mot existant ou `{"text"}` pour la racine de l'autre langue écrite ainsi, créée si elle manque ; `PUT /api/translations/{id}/note` (`{"note"}`, une note vide la retire) ; `DELETE /api/translations/{id}`. Chaque traduction dit si son mot est un symbole, à coller au jeton précédent.
-- Génération (MJ) : `GET /api/words/{id}/translation-proposals` renvoie `{"proposals": [{"parts": [{"kind", "source": {"id", "text"}, "con": {"id", "text"}}], "homonyms": [...]}]}`, la meilleure d'abord, sans `id` pour un mot pas encore enregistré ; un mot de la conlang donne une `invalid_request`. `POST /api/words/{id}/translation-proposals/apply` reçoit `{"parts"}` tels que listés : la génération étant déterministe, le serveur recalcule les propositions et refuse des parties qui n'en sont plus une.
-- Traduction : `QUERY /api/tokens` (`{"lang", "text"}`) renvoie les jetons, chacun avec l'espace qui le précède, son statut, sa racine (`root_id`) et ses traductions, lus en une requête (`normalized = ANY($1)`). `QUERY` (RFC 10008) est la méthode sûre avec un corps : le reverse proxy doit la laisser passer (Traefik 3.8 et plus). `GET /api/suggestions?lang=&search=` abaisse le seuil de `pg_trgm` à 0,3 : à 0,6, une seule lettre ne trouve rien.
-- Textes : `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`. `POST` et `PUT` reçoivent `{"lang", "content", "note"}` ; `PUT` remplace le texte en entier, ses champs n'ayant pas de règles propres. Une langue inconnue ou un contenu vide donnent une `invalid_request`. Un texte est renvoyé comme `{"id", "lang", "content", "note", "created_at", "updated_at"}` ; `GET /api/texts` renvoie `{"texts"}`, du dernier enregistré au plus ancien.
-- Import : `POST /api/import`, `{"file": "<fichier d'export en base64>"}`, en JSON comme toute requête qui modifie. Le fichier reste un document opaque, lu avec sa propre validation (`format`, `version`, mots et traductions), et l'enveloppe peut recevoir des options plus tard. La réponse compte ce que l'import a ajouté : `{"words_added", "translations_added"}`.
+- Errors: `{"error": "<stable code>", "message": "<French text>"}`. The front shows the message and reacts to the code. One code per reaction of the front, not per kind of data: `already_exists` (409) for a taken player name as for a word already there, `invalid_request` (400) for any refused request the front only shows. `details`, absent by default, holds the data the front needs: a word colliding with another of the same language, normalized form and kind (addition, renaming, kind change) gives `"details": {"existing_id": <id>}`, to offer a merge on renaming and a link to the existing word otherwise.
+- Limits: read, write and idle timeouts; request body limited to 10 MB, the size the import needs.
+- Health, without session: `GET /api/health/live` answers as soon as the server runs, without looking at the database, which a restart wouldn't fix; `GET /api/health/ready` answers `200` when the database answers a ping within 2 s, `503` otherwise.
+- Auth: `POST /api/login`, `POST /api/login/link` (`{"token"}`), `POST /api/logout`, `GET /api/me` (name, role).
+- Settings: `GET /api/settings`, without session for the login page: the labels of the languages.
+- Players (GM): `GET/POST /api/players`, `POST /api/players/{id}/login-link` (regenerates the link and returns it, once), `DELETE /api/players/{id}`.
+- Words: `GET /api/words?lang=&search=&page=` (alphabetical order of the normalized form, optional `search` ignoring case and accents, pages of 50; `{"words", "total", "pages"}`, the count and the page sent together with `pgx.Batch`), `POST /api/words` (a root), `GET /api/words/{id}` (the sheet, with the translations' origin and note), `DELETE /api/words/{id}`, `PUT /api/words/{id}/text` (renames), `PUT /api/words/{id}/kind` (GM), `POST /api/words/{id}/merge` (`{"into"}`). Each modifiable field of a word has its own `PUT` route, as their rules differ: the kind change thus keeps its role check on the route. An action doing more than changing a field, like the merge, is a `POST`.
+- Translations: `POST /api/words/{id}/translations`, with `{"word_id"}` for an existing word or `{"text"}` for the root of the other language spelled so, created when missing; `PUT /api/translations/{id}/note` (`{"note"}`, an empty note removes it); `DELETE /api/translations/{id}`. Each translation tells whether its word is a symbol, to glue to the previous token.
+- Generation (GM): `GET /api/words/{id}/translation-proposals` returns `{"proposals": [{"parts": [{"kind", "source": {"id", "text"}, "con": {"id", "text"}}], "homonyms": [...]}]}`, the best first, without `id` for a word not stored yet; a conlang word gives an `invalid_request`. `POST /api/words/{id}/translation-proposals/apply` receives `{"parts"}` as listed: generation being deterministic, the server computes the proposals again and refuses parts that no longer make one.
+- Translation: `QUERY /api/tokens` (`{"lang", "text"}`) returns the tokens, each with the whitespace before it, its status, its root (`root_id`) and its translations, read in one query (`normalized = ANY($1)`). `QUERY` (RFC 10008) is the safe method with a body: the reverse proxy must let it through (Traefik 3.8 and later). `GET /api/suggestions?lang=&search=` lowers the `pg_trgm` threshold to 0.3: at 0.6, a single letter finds nothing.
+- Texts: `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`. `POST` and `PUT` receive `{"lang", "content", "note"}`; `PUT` replaces the whole text, its fields having no rules of their own. An unknown language or an empty content give an `invalid_request`. A text is returned as `{"id", "lang", "content", "note", "created_at", "updated_at"}`; `GET /api/texts` returns `{"texts"}`, the last saved first.
+- Import: `POST /api/import`, `{"file": "<export file in base64>"}`, in JSON like every modifying request. The file stays an opaque document, read with its own validation (`format`, `version`, words and translations), and the envelope can take options later. The response counts what the import added: `{"words_added", "translations_added"}`.
 
-## Back
+## Back end
 
-- Bibliothèque standard pour le HTTP (`net/http`, routage par motifs, `encoding/json/v2`), `pgx/v5` pour Postgres.
-- `internal/config` lit les variables d'environnement et refuse de démarrer en listant chaque variable manquante ou invalide. Logs JSON sur la sortie standard ; arrêt propre sur SIGINT et SIGTERM.
-- `internal/server` : une table des routes (`server.go`) avec le middleware de chaque route ; un sous-paquet par fonctionnalité (`auth`, `players`, `health`, `settings`, `words`, `translations`, `proposals`, `translate`, `texts`, `dictimport`, `import` étant réservé en Go) ; `httpapi` pour ce qu'ils partagent (JSON, format d'erreur, `PathID`, utilisateur de la requête) ; `middleware` pour les middlewares (404/405 en JSON et contrôle du `Content-Type`, protection cross-origin, `RequireSession`, `RequireGM`) ; `frontend` pour servir le front.
-  - Les middlewares ont la forme `func(http.Handler) http.Handler`. `RequireSession` met l'utilisateur dans le contexte ; `httpapi.User` le lit et panique sans lui, une route sans `RequireSession` étant une erreur de câblage.
-  - Chaque fonctionnalité a une struct `Handlers` créée par `New`, dont les méthodes sont les handlers. Ses dépendances sont des interfaces du paquet, réduites aux méthodes qu'il appelle (`players.Store`…) ; `server.New` leur passe le `*postgres.Store`, ce qui vérifie à la compilation qu'il les satisfait.
-  - Handlers fins : lire la requête, appeler le store ou le service, écrire la réponse.
-  - Les services renvoient des erreurs sentinelles. Un handler traite d'abord les erreurs propres à sa fonctionnalité, puis passe les autres à `httpapi.WriteServiceError` : `404` pour `storage.ErrNotFound`, `409 already_exists` pour une erreur qui enveloppe `storage.ErrConflict`, `500` sinon.
-- `internal/services` : la logique métier (`composer` pour la génération, `generator`, `tokens` pour le découpage) et `storage`, le modèle et son implémentation Postgres.
-- Tests en deux couches : chaque fonctionnalité sur de petits faux écrits à la main ; `internal/server` sur Postgres à travers la table des routes, pour le câblage (sessions, routes du MJ, CSRF, 404/405) et les parcours complets. Les tests Postgres lancent un conteneur jetable par paquet (testcontainers), chaque test dans son propre schéma ; `go test -short` les ignore, et sans `-short`, Docker absent les fait échouer plutôt que de les ignorer.
+- Standard library for HTTP (`net/http`, pattern routing, `encoding/json/v2`), `pgx/v5` for Postgres.
+- `internal/config` reads the environment variables and refuses to start, listing every missing or invalid variable. JSON logs on the standard output; graceful shutdown on SIGINT and SIGTERM.
+- `internal/server`: one route table (`server.go`) with each route's middleware; one subpackage per feature (`auth`, `players`, `health`, `settings`, `words`, `translations`, `proposals`, `translate`, `texts`, `dictimport`, `import` being reserved in Go); `httpapi` for what they share (JSON, error format, `PathID`, the request's user); `middleware` for the middlewares (404/405 in JSON and `Content-Type` check, cross-origin protection, `RequireSession`, `RequireGM`); `frontend` to serve the front.
+  - Middlewares have the `func(http.Handler) http.Handler` shape. `RequireSession` puts the user in the context; `httpapi.User` reads it and panics without one, a route without `RequireSession` being a wiring bug.
+  - Each feature has a `Handlers` struct created by `New`, whose methods are the handlers. Its dependencies are interfaces of the package, reduced to the methods it calls (`players.Store`…); `server.New` passes them the `*postgres.Store`, which checks at compile time that it satisfies them.
+  - Thin handlers: read the request, call the store or the service, write the response.
+  - The services return sentinel errors. A handler first handles the errors of its own feature, then passes the others to `httpapi.WriteServiceError`: `404` for `storage.ErrNotFound`, `409 already_exists` for an error wrapping `storage.ErrConflict`, `500` otherwise.
+- `internal/services`: the business logic (`composer` for the generation, `generator`, `tokens` for the split) and `storage`, the model and its Postgres implementation.
+- Tests in two layers: each feature on small handwritten fakes; `internal/server` on Postgres through the route table, for the wiring (sessions, GM routes, CSRF, 404/405) and the complete flows. The Postgres tests start a throwaway container per package (testcontainers), each test in its own schema; `go test -short` skips them, and without `-short`, a missing Docker makes them fail rather than skip.
 
-## Front
+## Front end
 
-- React, TypeScript 7, Vite, Tailwind CSS 4, sans bibliothèque de composants. Interface en français.
-- React Router en mode déclaratif, qui ne sert qu'à la navigation ; la table des routes est dans `src/routes.tsx`. Chaque page lit et écrit ses données avec deux hooks écrits à la main, dans `src/lib/` :
-  - `useResource(load, key)` lit une donnée : `data` (absente jusqu'à la première lecture), `error`, `reload()`. La lecture est relancée quand `key` change, la précédente annulée, et l'ancienne donnée gardée pendant la relecture, pour qu'un filtre ne fasse pas clignoter la page.
-  - `useAction(send)` envoie une écriture : `run(...)` dit si elle a réussi ; `pending`, `error` (l'erreur de l'API, avec ses `details`), `result`, `reset()`.
-  - Après une écriture, la page appelle le `reload()` des données qu'elle a changées ; une écriture qui change de page navigue elle-même. Un `401` vide la session.
-- Pas de bibliothèque de données ni de cache : un petit helper écrit à la main est préféré à une bibliothèque au comportement caché. Seul le debounce des recherches est confié à `use-debounce`.
-- `SettingsProvider` et `SessionProvider` lisent une fois, à l'ouverture, les réglages et l'utilisateur connecté (`useSettings`, `useSession`). `RequireSession` et `RequireGM`, composants de route, renvoient à la connexion ou à l'accueil ; le serveur reste seul juge des droits.
-- Ce qui dépend de l'URL (langue, recherche, page, texte ouvert) est lu avec `useParams` et `useSearchParams` ; le texte saisi reste dans la page. Les formulaires sont des `<form onSubmit>` natifs, pour qu'Entrée envoie. Une nouvelle page s'ouvre en haut ; une URL remplacée, comme un filtre, garde le défilement.
-- Organisation de `web/src` :
-  - `api/` : les appels à l'API et leurs types, un appel par fonction, avec `fetch` ;
-  - `services/` : la logique métier partagée entre pages (`addOrFindWord`, qui ajoute une racine ou retrouve celle qui existe) ;
-  - `pages/` : un dossier par page, avec la page, un fichier `.ts` pour sa logique testable et ses composants dans `components/`, un par fichier ;
-  - `components/` : mise en page, providers, gardes de route, composants partagés.
-- `undefined` pour un champ optionnel ou une donnée pas encore arrivée ; `null` pour un « rien » posé exprès (aucun jeton en cours d'ajout, pas de session).
-- Outils : pnpm (version épinglée, dépendances exactes, `--frozen-lockfile` en CI), `tsc`, oxlint et oxfmt (version épinglée, encore en bêta ; ESLint et Prettier sont écartés, typescript-eslint ne prenant pas en charge TypeScript 7). Vitest pour la logique pure, et pour les hooks de données et les gardes de route avec `@testing-library/react` sur `happy-dom` ; pas de tests des pages entières ni de bout en bout.
+- React, TypeScript 7, Vite, Tailwind CSS 4, without component library. Interface in French.
+- React Router in declarative mode, used only for navigation; the route table is in `src/routes.tsx`. Each page reads and writes its data with two handwritten hooks, in `src/lib/`:
+  - `useResource(load, key)` reads a datum: `data` (absent until the first read), `error`, `reload()`. The read starts again when `key` changes, the previous one cancelled, and the old data kept during the new read, so that a filter doesn't make the page flicker.
+  - `useAction(send)` sends a write: `run(...)` tells whether it succeeded; `pending`, `error` (the API's error, with its `details`), `result`, `reset()`.
+  - After a write, the page calls the `reload()` of the data it changed; a write that changes page navigates by itself. A `401` clears the session.
+- No data library or cache: a small handwritten helper is preferred to a library with hidden behavior. Only the debounce of the searches is left to `use-debounce`.
+- `SettingsProvider` and `SessionProvider` read once, when the app opens, the settings and the logged in user (`useSettings`, `useSession`). `RequireSession` and `RequireGM`, route components, send to the login page or home; the server stays the only judge of the rights.
+- What depends on the URL (language, search, page, opened text) is read with `useParams` and `useSearchParams`; the typed text stays in the page. Forms are native `<form onSubmit>`, so that Enter submits. A new page opens at the top; a replaced URL, like a filter, keeps the scroll.
+- Layout of `web/src`:
+  - `api/`: the API calls and their types, one call per function, with `fetch`;
+  - `services/`: the business logic shared between pages (`addOrFindWord`, which adds a root or finds the existing one);
+  - `pages/`: one folder per page, with the page, a `.ts` file for its testable logic and its components in `components/`, one per file;
+  - `components/`: layout, providers, route guards, shared components.
+- `undefined` for an optional field or data not arrived yet; `null` for a deliberate "nothing" (no token being added, no session).
+- Tools: pnpm (pinned version, exact dependencies, `--frozen-lockfile` in CI), `tsc`, oxlint and oxfmt (pinned version, still in beta; ESLint and Prettier are set aside, typescript-eslint not supporting TypeScript 7). Vitest for the pure logic, and for the data hooks and the route guards with `@testing-library/react` on `happy-dom`; no tests of whole pages nor end-to-end tests.
 
-## Dépôt, build et déploiement
+## Repository, build and deployment
 
 ```
 hushtongue/
-├── go.mod              # module Go unique, avec `ignore ./web/node_modules`
+├── go.mod              # single Go module, with `ignore ./web/node_modules`
 ├── Dockerfile
-├── compose.yaml        # service complet : Postgres et l'image buildée
-├── compose.dev.yaml    # dev : Postgres seul
-├── Makefile            # raccourcis de dev, de contrôle et de build
-├── cmd/server/         # lit la config, ouvre Postgres, lance le serveur
+├── compose.yaml        # whole service: Postgres and the built image
+├── compose.dev.yaml    # dev: Postgres alone
+├── Makefile            # dev, check and build shortcuts
+├── cmd/server/         # reads the config, opens Postgres, runs the server
 ├── internal/
 │   ├── config/
-│   ├── server/         # table des routes, un paquet par fonctionnalité
-│   └── services/       # métier, storage et son implémentation Postgres
-└── web/                # app React, et le paquet Go qui l'embarque
+│   ├── server/         # route table, one package per feature
+│   └── services/       # business logic, storage and its Postgres implementation
+└── web/                # React app, and the Go package embedding it
 ```
 
-- Le paquet Go `web` expose le front buildé comme `fs.FS`. Seuls le Dockerfile et `make build` buildent avec `-tags embed` ; sans le tag, le binaire sert une page « front non buildé », et `go build`, `go test` et golangci-lint marchent sans Node.
-- `ignore ./web/node_modules` dans `go.mod` : des paquets npm contiennent des fichiers `.go`, qui casseraient `go build ./...`.
-- Le serveur sert les fichiers du front et `index.html` pour toute route hors `/api`. Les fichiers de `assets/`, nommés d'après le hash de leur contenu, sont mis en cache définitivement.
-- En dev : `make db` lance Postgres seul, `make run` le serveur Go, `make web-dev` le serveur de dev de Vite, qui transmet `/api` au serveur Go. Les identifiants de dev viennent d'un `.env` ignoré par git, que `make` copie depuis `.env.example`. Les deux fichiers Compose ont des noms de projet distincts, pour ne pas partager la base.
-- Un Makefile plutôt qu'un Taskfile : `make` est déjà installé partout. Il reste une couche fine sur les commandes du README et de la CI, compatible avec le GNU Make 3.81 de macOS.
-- Dockerfile en trois étapes : build du front, build Go, image distroless avec le seul binaire. Le HTTPS est assuré par le reverse proxy. L'image n'ayant ni `curl` ni `wget`, la sous-commande `hushtongue healthcheck` appelle `/api/health/ready` pour son `HEALTHCHECK`.
-- CI à chaque push : tests Go (Postgres compris) et golangci-lint ; typecheck, lint, format, tests et build du front.
-- Release : à chaque tag `v2.*`, le workflow relance la CI, publie l'image sur `ghcr.io/wolf29f/hushtongue` (linux/amd64, étiquetée `2.0.0`, `2.0`, `2` et `latest` ; une préversion seulement par sa version) et crée la release GitHub. La v1 garde son workflow sur la branche `v1`.
-- Variables d'environnement :
+- The Go package `web` exposes the built front as an `fs.FS`. Only the Dockerfile and `make build` build with `-tags embed`; without the tag, the binary serves a "front not built" page, and `go build`, `go test` and golangci-lint work without Node.
+- `ignore ./web/node_modules` in `go.mod`: some npm packages hold `.go` files, which would break `go build ./...`.
+- The server serves the front's files, and `index.html` for any path outside `/api`. The files of `assets/`, named after the hash of their content, are cached for good.
+- In dev: `make db` runs Postgres alone, `make run` the Go server, `make web-dev` Vite's dev server, which forwards `/api` to the Go server. The dev credentials come from a `.env` ignored by git, which `make` copies from `.env.example`. Both Compose files have distinct project names, so as not to share the database.
+- A Makefile rather than a Taskfile: `make` is already installed everywhere. It stays a thin layer over the commands of the README and the CI, compatible with macOS's GNU Make 3.81.
+- Three-stage Dockerfile: front build, Go build, distroless image with the binary alone. HTTPS is the reverse proxy's job. The image having neither `curl` nor `wget`, the `hushtongue healthcheck` subcommand calls `/api/health/ready` for its `HEALTHCHECK`.
+- CI on each push: Go tests (Postgres included) and golangci-lint; the front's typecheck, lint, format, tests and build.
+- Release: on each `v2.*` tag, the workflow runs the CI again, publishes the image to `ghcr.io/wolf29f/hushtongue` (linux/amd64, tagged `2.0.0`, `2.0`, `2` and `latest`; a prerelease only by its version) and creates the GitHub release. v1 keeps its workflow on the `v1` branch.
+- Environment variables:
 
-| Variable | Requise | Défaut |
+| Variable | Required | Default |
 | --- | --- | --- |
-| `DATABASE_URL` | oui | |
-| `HUSHTONGUE_GM_PASSWORD` | oui | |
-| `HUSHTONGUE_GM_USERNAME` | non | `mj` |
-| `HUSHTONGUE_PUBLIC_URL` | non | déduite de la requête (`Host`, `X-Forwarded-Proto`) |
-| `HUSHTONGUE_ADDR` | non | `:8080` |
-| `HUSHTONGUE_SOURCE_LANG_LABEL` | non | `Français` |
-| `HUSHTONGUE_CON_LANG_LABEL` | non | `conLang` |
+| `DATABASE_URL` | yes | |
+| `HUSHTONGUE_GM_PASSWORD` | yes | |
+| `HUSHTONGUE_GM_USERNAME` | no | `mj` |
+| `HUSHTONGUE_PUBLIC_URL` | no | deduced from the request (`Host`, `X-Forwarded-Proto`) |
+| `HUSHTONGUE_ADDR` | no | `:8080` |
+| `HUSHTONGUE_SOURCE_LANG_LABEL` | no | `Français` |
+| `HUSHTONGUE_CON_LANG_LABEL` | no | `conLang` |
 
-## Pistes pour plus tard
+## Future ideas
 
-- Suggestions qui connaissent les préfixes et les suffixes, pour écrire plus simplement un texte avec des mots composés.
-- Le MJ voit le dictionnaire d'un joueur, en lecture ou en se faisant passer pour lui.
-- Interface en anglais, en plus du français.
-- Amélioration de l'UX et de l'UI.
-- Recherche dans les textes mémorisés, et titre optionnel d'un texte.
-- Espace française avant `?`, `!`, `:` et `;` dans le texte traduit.
-- Plusieurs instances du serveur : déplacer la limite de tentatives du login dans Postgres.
+- Suggestions aware of prefixes and suffixes, to write a text with compound words more easily.
+- The GM sees a player's dictionary, read-only or by impersonating them.
+- English interface, besides French.
+- Better UX and UI.
+- Search in the saved texts, and an optional title for a text.
+- French space before `?`, `!`, `:` and `;` in the translated text.
+- Several server instances: move the login's attempt limit to Postgres.
