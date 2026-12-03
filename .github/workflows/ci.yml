@@ -3,6 +3,8 @@ name: CI
 on:
   push:
   pull_request:
+  # Run by the release before publishing
+  workflow_call:
 
 permissions:
   contents: read

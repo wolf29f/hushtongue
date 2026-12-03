@@ -6,7 +6,7 @@ Built for an isolated, ancient, peaceful island people whose language players le
 
 ## Status
 
-hushtongue v2, a self-hosted web app (Go server, React front, Postgres), is in development on `main`. Its design is in [`SPEC-V2.md`](SPEC-V2.md).
+hushtongue v2 is a self-hosted web app (Go server, React front, Postgres), published as a Docker image from `v2.0.0`. Its design is in [`SPEC-V2.md`](SPEC-V2.md).
 
 The v1 terminal apps, `hushtongue-gm` and `hushtongue-player`, live on the [`v1` branch](https://github.com/wolf29f/hushtongue/tree/v1) and in the [v1 releases](https://github.com/wolf29f/hushtongue/releases). Their « Exporter le dictionnaire » menu entry, from `v1.1.0`, writes the file v2 imports.
 
@@ -25,6 +25,9 @@ Each player's notebook evolves independently and is never synced with the GM's d
 | Browse and edit the dictionary        | ✅   | ✅      |
 | Add and delete translations by hand   | ✅   | ✅      |
 | Copy the translation to the clipboard | ✅   | ✅      |
+| Save texts, with a note, to reopen    | ✅   | ✅      |
+| Private notes on translations         | ✅   | ✅      |
+| Import a v1 dictionary                | ✅   | ✅      |
 | Word kinds (root/prefix/suffix)       | ✅   | ❌      |
 | Translation generation                | ✅   | ❌      |
 
@@ -41,7 +44,12 @@ Both roles default to the language the user knows the least: the source language
 
 - Words are deduplicated on their normalized form (lowercased, accents stripped), per language and kind.
 - Several translations of a word are shown in insertion order, without ranking.
-- Autocomplete uses an in-memory trigram index built from the user's dictionary: at a TTRPG's scale (a few thousand words), it isn't worth a database-side index.
+- Autocomplete and the dictionary filter run in Postgres, on the normalized forms, with `pg_trgm`.
+- A saved text keeps only the typed text: reopened, it is read again with the dictionary of the moment.
+
+## Deploying
+
+Each `v2.*` tag publishes the image `ghcr.io/wolf29f/hushtongue` (linux/amd64), tagged with its version (`2.0.0`, `2.0`, `2`) and `latest`, and a GitHub release. The image holds the server with the front embedded and needs a Postgres database; it is configured by the variables below (see « Running from source »). It serves HTTP on port 8080: HTTPS is the reverse proxy's job, and its `HEALTHCHECK` runs `hushtongue healthcheck`.
 
 ## Running with Docker
 

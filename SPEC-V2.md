@@ -227,7 +227,7 @@ hushtongue/
   - `GET /api/health/live` : `200` dès que le serveur répond, sans regarder la base. Un redémarrage n'y changerait rien quand Postgres est indisponible.
   - `GET /api/health/ready` : `200` si la base répond à un ping en moins de 2 s, `503` sinon. Sert au `depends_on: condition: service_healthy` de Docker Compose et au health check de Traefik.
   - L'image minimale n'a ni `curl` ni `wget` : le binaire a une sous-commande `hushtongue healthcheck` qui appelle `/api/health/ready` en local et sort en `0` ou `1`, utilisée par le `HEALTHCHECK` du Dockerfile.
-- Release : le workflow GitHub publie l'image Docker à chaque tag `v2.*` au lieu des binaires.
+- Release : à chaque tag `v2.*`, le workflow GitHub relance la CI, puis publie l'image Docker sur `ghcr.io/wolf29f/hushtongue` (linux/amd64, étiquetée `2.0.0`, `2.0`, `2` et `latest` ; une préversion seulement par sa version) et crée la release GitHub avec ses notes générées, au lieu des binaires. Le workflow de la v1 reste sur la branche `v1`, pour ses tags `v1.*`.
 - CI sur chaque push : `go test` (testcontainers tourne sur les runners GitHub) et golangci-lint, puis build et lint du front à partir de l'étape 3.1.
 - Une seule instance du serveur : la limite de tentatives du login est en mémoire, non partagée entre instances. Le README le précise, avec la piste pour passer à plusieurs instances : déplacer cette limite dans Postgres. Le dictionnaire, lu en SQL sans cache, n'y fait pas obstacle.
 - Variables d'environnement :
