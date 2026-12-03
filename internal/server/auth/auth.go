@@ -28,8 +28,9 @@ const (
 	gmSessionLifetime     = 30 * 24 * time.Hour
 	playerSessionLifetime = 365 * 24 * time.Hour
 
-	loginAttempts = 5
-	loginPeriod   = time.Minute
+	loginAttempts       = 5
+	globalLoginAttempts = 20 // from every IP, as a forged one escapes the limit per IP
+	loginPeriod         = time.Minute
 
 	purgeInterval = 24 * time.Hour
 )
@@ -45,21 +46,23 @@ type Store interface {
 
 // Handlers serves the authentication routes.
 type Handlers struct {
-	gmName       string
-	gmPassword   string
-	secureCookie bool
-	store        Store
-	loginLimiter *limiter
+	gmName        string
+	gmPassword    string
+	secureCookie  bool
+	store         Store
+	ipLimiter     *limiter
+	globalLimiter *limiter
 }
 
 // New creates the handlers on top of store.
 func New(cfg config.Config, store Store) *Handlers {
 	return &Handlers{
-		gmName:       cfg.GMUsername,
-		gmPassword:   cfg.GMPassword,
-		secureCookie: cfg.SecureCookies(),
-		store:        store,
-		loginLimiter: newLimiter(loginAttempts, loginPeriod),
+		gmName:        cfg.GMUsername,
+		gmPassword:    cfg.GMPassword,
+		secureCookie:  cfg.SecureCookies(),
+		store:         store,
+		ipLimiter:     newLimiter(loginAttempts, loginPeriod),
+		globalLimiter: newLimiter(globalLoginAttempts, loginPeriod),
 	}
 }
 
@@ -109,9 +112,13 @@ type loginRequest struct {
 }
 
 // Login serves POST /api/login: it logs the GM in, with a limited number of
-// attempts per minute and per IP.
+// attempts per minute, per IP and in all.
 func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
-	if ok, wait := h.loginLimiter.allow(clientIP(r)); !ok {
+	ok, wait := h.ipLimiter.allow(clientIP(r))
+	if ok {
+		ok, wait = h.globalLimiter.allow("")
+	}
+	if !ok {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 		httpapi.WriteError(w, http.StatusTooManyRequests, httpapi.CodeTooManyAttempts, "Trop de tentatives, réessayez dans une minute.")
 		return

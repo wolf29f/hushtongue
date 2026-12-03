@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"encoding/json/v2"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -171,6 +172,26 @@ func TestLogin(t *testing.T) {
 			if w := attempt("203.0.113.2"); w.Code == http.StatusTooManyRequests {
 				t.Error("attempt from another IP refused")
 			}
+		})
+	})
+
+	t.Run("limits the attempts from every IP", func(t *testing.T) {
+		synctest.Test(t, func(t *testing.T) {
+			h := New(testConfig, newFakeStore())
+			attempt := func(forwardedFor string) *httptest.ResponseRecorder {
+				r := httptest.NewRequest(http.MethodPost, "/", strings.NewReader("{}"))
+				r.Header.Set("X-Forwarded-For", forwardedFor)
+				w := httptest.NewRecorder()
+				h.Login(w, r)
+				return w
+			}
+
+			for i := range globalLoginAttempts {
+				if w := attempt(fmt.Sprintf("203.0.113.%d", i)); w.Code == http.StatusTooManyRequests {
+					t.Fatalf("attempt %d refused", i+1)
+				}
+			}
+			assertError(t, attempt("198.51.100.1"), http.StatusTooManyRequests, httpapi.CodeTooManyAttempts)
 		})
 	})
 }

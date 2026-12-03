@@ -11,7 +11,7 @@ func TestLoad(t *testing.T) {
 	t.Run("applies the defaults", func(t *testing.T) {
 		cfg, err := config.Load(map[string]string{
 			"DATABASE_URL":           "postgres://localhost/hushtongue",
-			"HUSHTONGUE_GM_PASSWORD": "secret",
+			"HUSHTONGUE_GM_PASSWORD": "correct-horse-battery",
 		})
 		if err != nil {
 			t.Fatalf("Load() failed: %v", err)
@@ -26,7 +26,7 @@ func TestLoad(t *testing.T) {
 	t.Run("reads every variable", func(t *testing.T) {
 		cfg, err := config.Load(map[string]string{
 			"DATABASE_URL":                 "postgres://localhost/hushtongue",
-			"HUSHTONGUE_GM_PASSWORD":       "secret",
+			"HUSHTONGUE_GM_PASSWORD":       "correct-horse-battery",
 			"HUSHTONGUE_GM_USERNAME":       "wolf",
 			"HUSHTONGUE_PUBLIC_URL":        "https://hushtongue.example.com",
 			"HUSHTONGUE_ADDR":              "127.0.0.1:9000",
@@ -37,7 +37,7 @@ func TestLoad(t *testing.T) {
 			t.Fatalf("Load() failed: %v", err)
 		}
 
-		if cfg.DatabaseURL != "postgres://localhost/hushtongue" || cfg.GMPassword != "secret" ||
+		if cfg.DatabaseURL != "postgres://localhost/hushtongue" || cfg.GMPassword != "correct-horse-battery" ||
 			cfg.GMUsername != "wolf" || cfg.PublicURL.String() != "https://hushtongue.example.com" ||
 			cfg.Addr != "127.0.0.1:9000" || cfg.SourceLangLabel != "English" || cfg.ConLangLabel != "Islander" {
 			t.Errorf("Load() = %+v, want every variable", cfg)
@@ -58,6 +58,16 @@ func TestLoad(t *testing.T) {
 			}
 		}
 	})
+
+	t.Run("refuses a short GM password", func(t *testing.T) {
+		_, err := config.Load(map[string]string{
+			"DATABASE_URL":           "postgres://localhost/hushtongue",
+			"HUSHTONGUE_GM_PASSWORD": "éééééééééé1",
+		})
+		if err == nil || !strings.Contains(err.Error(), "HUSHTONGUE_GM_PASSWORD") {
+			t.Errorf("Load() error = %v, want HUSHTONGUE_GM_PASSWORD refused", err)
+		}
+	})
 }
 
 func TestLoadListen(t *testing.T) {
@@ -76,7 +86,7 @@ func TestSecureCookies(t *testing.T) {
 	for publicURL, want := range tests {
 		environment := map[string]string{
 			"DATABASE_URL":           "postgres://localhost/hushtongue",
-			"HUSHTONGUE_GM_PASSWORD": "secret",
+			"HUSHTONGUE_GM_PASSWORD": "correct-horse-battery",
 		}
 		if publicURL != "" {
 			environment["HUSHTONGUE_PUBLIC_URL"] = publicURL

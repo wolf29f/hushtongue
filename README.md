@@ -56,7 +56,7 @@ services:
     image: ghcr.io/wolf29f/hushtongue:2
     environment:
       DATABASE_URL: postgres://hushtongue:change-me@db:5432/hushtongue
-      HUSHTONGUE_GM_PASSWORD: change-me-too
+      HUSHTONGUE_GM_PASSWORD: change-me-at-least-12-chars
       HUSHTONGUE_PUBLIC_URL: https://hushtongue.example
     depends_on:
       - db
@@ -77,7 +77,7 @@ volumes:
 | `HUSHTONGUE_SOURCE_LANG_LABEL` | no       | `Français`                |
 | `HUSHTONGUE_CON_LANG_LABEL`    | no       | `conLang`                 |
 
-The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD`, then creates the players from the Joueurs page; each player logs in with the link the GM sends them. `HUSHTONGUE_PUBLIC_URL` is the address the login links point to.
+The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD` (12 characters or more), then creates the players from the Joueurs page; each player logs in with the link the GM sends them. `HUSHTONGUE_PUBLIC_URL` is the address the login links point to.
 
 The reverse proxy must:
 
@@ -92,7 +92,7 @@ Development needs Go, Node 26, [pnpm](https://pnpm.io) and Docker. `make help` l
 
 ```sh
 make db       # Postgres alone, on localhost:5432
-make run      # the Go server on :8080, the GM's password being "password"
+make run      # the Go server on :8080, the GM's password being "dev-password"
 make web-dev  # the front's dev server on http://localhost:5173, forwarding /api to the Go server
 ```
 

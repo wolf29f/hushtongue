@@ -5,9 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"unicode/utf8"
 
 	"github.com/caarlos0/env/v11"
 )
+
+// minGMPasswordLength makes the GM password out of reach of the login's
+// global rate limit.
+const minGMPasswordLength = 12
 
 // Version is the app version, set at build time with
 // -ldflags "-X github.com/wolf29f/hushtongue/internal/config.Version=…".
@@ -47,6 +52,9 @@ func Load(environment map[string]string) (Config, error) {
 		((cfg.PublicURL.Scheme != "http" && cfg.PublicURL.Scheme != "https") ||
 			cfg.PublicURL.Host == "") {
 		err = errors.Join(err, fmt.Errorf("HUSHTONGUE_PUBLIC_URL %q must be an http:// or https:// URL", cfg.PublicURL))
+	}
+	if cfg.GMPassword != "" && utf8.RuneCountInString(cfg.GMPassword) < minGMPasswordLength {
+		err = errors.Join(err, fmt.Errorf("HUSHTONGUE_GM_PASSWORD must be at least %d characters long", minGMPasswordLength))
 	}
 	if err != nil {
 		return Config{}, err
