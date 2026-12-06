@@ -24,12 +24,12 @@ export function TextInput({
   const [suggesting, setSuggesting] = useState(false);
   const [highlight, setHighlight] = useState({ search: "", index: 0 });
   const [pasteRefused, setPasteRefused] = useState(false);
-  const [suggested, setSuggested] = useState<{ search: string; suggestions: Suggestions }>();
+  const [suggested, setSuggested] = useState<{ search: string; found: Suggestions }>();
 
   const word = suggesting ? wordAt(tokens, text, caret) : undefined;
   const search = word ? text.slice(word.start, caret) : "";
-  const current = search && suggested?.search === search ? suggested.suggestions : undefined;
-  const suggestions = current?.words ?? [];
+  const current = search && suggested?.search === search ? suggested.found : undefined;
+  const suggestions = current?.suggestions ?? [];
   // The first suggestion is taken by default, like any completion
   const highlighted = highlight.search === search ? highlight.index : 0;
 
@@ -40,7 +40,7 @@ export function TextInput({
     }
     const controller = new AbortController();
     suggest(lang, search, controller.signal).then(
-      (suggestions) => setSuggested({ search, suggestions }),
+      (found) => setSuggested({ search, found }),
       () => {},
     );
     return () => controller.abort();
@@ -131,7 +131,7 @@ export function TextInput({
             <ul id="suggestions" role="listbox" aria-label="Suggestions">
               {suggestions.map((suggestion, index) => (
                 <li
-                  key={suggestion.id}
+                  key={suggestion.parts.join("·")}
                   id={`suggestion-${index}`}
                   role="option"
                   aria-selected={index === highlighted}
@@ -144,12 +144,12 @@ export function TextInput({
                     onClick={() => accept(suggestion.text)}
                     className={`w-full px-3 py-2 text-left ${index === highlighted ? "bg-blue-700 text-white" : "hover:bg-gray-100"}`}
                   >
-                    {suggestion.text}
+                    {suggestion.parts.join("·")}
                   </button>
                 </li>
               ))}
               {current?.more && (
-                <li aria-label="Autres mots" className="px-3 text-gray-500">
+                <li aria-label="Autres suggestions" className="px-3 text-gray-500">
                   …
                 </li>
               )}

@@ -55,6 +55,14 @@ test("wordAt finds the word under the caret, not a symbol", () => {
   expect(wordAt(tokens, text, 3)).toBeUndefined();
 });
 
+test("wordAt keeps the joiner typed right after the word", () => {
+  const text = "pas_ x";
+  const tokens = [token("", "pas"), token("", "_"), token(" ", "x")];
+
+  expect(wordAt(tokens, text, 4)).toEqual({ index: 0, start: 0, end: 4 });
+  expect(wordAt([token("", "mer"), token("", "?")], "mer?", 4)).toBeUndefined();
+});
+
 test("wordAt ignores tokens read for an older text", () => {
   expect(wordAt([token("", "la"), token(" ", "me")], "la mai", 6)).toBeUndefined();
 });

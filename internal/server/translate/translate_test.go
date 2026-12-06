@@ -9,22 +9,27 @@ import (
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
 	"github.com/wolf29f/hushtongue/internal/services/storage"
+	"github.com/wolf29f/hushtongue/internal/services/suggester"
 )
 
-// fakeStore answers with sheets and suggested, and records the last
-// suggestion it was asked for.
+// fakeStore answers with sheets.
 type fakeStore struct {
-	sheets    map[string]storage.WordSheet
-	suggested []storage.WordRef
-	search    string
-	limit     int
+	sheets map[string]storage.WordSheet
 }
 
 func (s *fakeStore) LookupRoots(_ context.Context, _ int, _ string, _ []string) (map[string]storage.WordSheet, error) {
 	return s.sheets, nil
 }
 
-func (s *fakeStore) SuggestRoots(_ context.Context, _ int, _, search string, limit int) ([]storage.WordRef, bool, error) {
+// fakeSuggester answers with suggested, and records the last search it was
+// asked for.
+type fakeSuggester struct {
+	suggested []suggester.Suggestion
+	search    string
+	limit     int
+}
+
+func (s *fakeSuggester) Suggest(_ context.Context, _ int, _, search string, limit int) ([]suggester.Suggestion, bool, error) {
 	s.search, s.limit = search, limit
 	return s.suggested, true, nil
 }
@@ -46,7 +51,7 @@ func TestReadTokens(t *testing.T) {
 			",":     {Word: storage.WordRef{ID: 4, Text: ","}, Translations: []storage.Translation{{ID: 8, Word: storage.WordRef{ID: 5, Text: "?"}}}},
 		}}
 
-		w := serve(New(store).ReadTokens, "QUERY", "/api/tokens", `{"lang": "source", "text": "Mer, terre ciel"}`)
+		w := serve(New(store, &fakeSuggester{}).ReadTokens, "QUERY", "/api/tokens", `{"lang": "source", "text": "Mer, terre ciel"}`)
 
 		want := `[{"space":"","text":"Mer","symbol":false,"status":"translated","root_id":1,"translations":[{"id":7,"word":{"id":2,"text":"ailo"},"symbol":false,"origin":"","note":"vague"}]},` +
 			`{"space":"","text":",","symbol":true,"status":"translated","root_id":4,"translations":[{"id":8,"word":{"id":5,"text":"?"},"symbol":true,"origin":"","note":""}]},` +
@@ -58,7 +63,7 @@ func TestReadTokens(t *testing.T) {
 	})
 
 	t.Run("refuses an unknown language", func(t *testing.T) {
-		w := serve(New(&fakeStore{}).ReadTokens, "QUERY", "/api/tokens", `{"lang": "en", "text": "sea"}`)
+		w := serve(New(&fakeStore{}, &fakeSuggester{}).ReadTokens, "QUERY", "/api/tokens", `{"lang": "en", "text": "sea"}`)
 
 		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), string(httpapi.CodeInvalidRequest)) {
 			t.Errorf("tokens = %d %s, want 400 %s", w.Code, w.Body, httpapi.CodeInvalidRequest)
@@ -67,14 +72,14 @@ func TestReadTokens(t *testing.T) {
 }
 
 func TestSuggest(t *testing.T) {
-	store := &fakeStore{suggested: []storage.WordRef{{ID: 1, Text: "mer"}}}
+	fake := &fakeSuggester{suggested: []suggester.Suggestion{{Text: "remer", Parts: []string{"re", "mer"}}}}
 
-	w := serve(New(store).Suggest, http.MethodGet, "/api/suggestions?lang=source&search=+me+", "")
+	w := serve(New(&fakeStore{}, fake).Suggest, http.MethodGet, "/api/suggestions?lang=source&search=+reme+", "")
 
-	if got, want := strings.TrimSpace(w.Body.String()), `{"words":[{"id":1,"text":"mer"}],"more":true}`; w.Code != http.StatusOK || got != want {
+	if got, want := strings.TrimSpace(w.Body.String()), `{"suggestions":[{"text":"remer","parts":["re","mer"]}],"more":true}`; w.Code != http.StatusOK || got != want {
 		t.Errorf("suggestions = %d %s, want 200 %s", w.Code, got, want)
 	}
-	if store.search != "me" || store.limit != maxSuggestions {
-		t.Errorf("suggested %q with limit %d, want me with %d", store.search, store.limit, maxSuggestions)
+	if fake.search != "reme" || fake.limit != maxSuggestions {
+		t.Errorf("suggested %q with limit %d, want reme with %d", fake.search, fake.limit, maxSuggestions)
 	}
 }

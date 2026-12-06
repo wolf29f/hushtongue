@@ -1,5 +1,5 @@
 // Package translate tells what the dictionary of the logged in user knows of
-// a typed text, and suggests roots for the word being typed.
+// a typed text, and suggests completions of the word being typed.
 package translate
 
 import (
@@ -9,23 +9,29 @@ import (
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
 	"github.com/wolf29f/hushtongue/internal/services/storage"
+	"github.com/wolf29f/hushtongue/internal/services/suggester"
 	"github.com/wolf29f/hushtongue/internal/services/tokens"
 )
 
 // Store is the storage of the dictionary the handlers need.
 type Store interface {
 	LookupRoots(ctx context.Context, userID int, language string, normalized []string) (map[string]storage.WordSheet, error)
-	SuggestRoots(ctx context.Context, userID int, language, search string, limit int) ([]storage.WordRef, bool, error)
+}
+
+// Suggester suggests completions of the word being typed.
+type Suggester interface {
+	Suggest(ctx context.Context, userID int, language, search string, limit int) ([]suggester.Suggestion, bool, error)
 }
 
 // Handlers serves the routes of the translation page.
 type Handlers struct {
-	store Store
+	store     Store
+	suggester Suggester
 }
 
-// New creates the handlers on top of store.
-func New(store Store) *Handlers {
-	return &Handlers{store: store}
+// New creates the handlers on top of store and suggester.
+func New(store Store, suggester Suggester) *Handlers {
+	return &Handlers{store: store, suggester: suggester}
 }
 
 // Statuses of a token.
@@ -113,30 +119,36 @@ func (h *Handlers) ReadTokens(w http.ResponseWriter, r *http.Request) {
 	httpapi.WriteJSON(w, http.StatusOK, response)
 }
 
-// maxSuggestions is the number of roots suggested.
+// maxSuggestions is the number of completions suggested.
 const maxSuggestions = 5
 
-type suggestionsResponse struct {
-	Words []wordRefResponse `json:"words"`
-	More  bool              `json:"more"` // whether roots were left out
+type suggestionResponse struct {
+	Text  string   `json:"text"`
+	Parts []string `json:"parts"`
 }
 
-// Suggest serves GET /api/suggestions?lang=&search=: the roots closest to search.
+type suggestionsResponse struct {
+	Suggestions []suggestionResponse `json:"suggestions"`
+	More        bool                 `json:"more"` // whether completions were left out
+}
+
+// Suggest serves GET /api/suggestions?lang=&search=: the completions of
+// search, best first.
 func (h *Handlers) Suggest(w http.ResponseWriter, r *http.Request) {
 	language := r.URL.Query().Get("lang")
 	if !validLanguage(w, language) {
 		return
 	}
 	search := strings.TrimSpace(r.URL.Query().Get("search"))
-	words, more, err := h.store.SuggestRoots(r.Context(), httpapi.User(r.Context()).ID, language, search, maxSuggestions)
+	suggestions, more, err := h.suggester.Suggest(r.Context(), httpapi.User(r.Context()).ID, language, search, maxSuggestions)
 	if err != nil {
 		httpapi.WriteServiceError(w, r, err)
 		return
 	}
 
-	response := suggestionsResponse{Words: make([]wordRefResponse, 0, len(words)), More: more}
-	for _, word := range words {
-		response.Words = append(response.Words, wordRefResponse{ID: word.ID, Text: word.Text})
+	response := suggestionsResponse{Suggestions: make([]suggestionResponse, 0, len(suggestions)), More: more}
+	for _, suggestion := range suggestions {
+		response.Suggestions = append(response.Suggestions, suggestionResponse{Text: suggestion.Text, Parts: suggestion.Parts})
 	}
 	httpapi.WriteJSON(w, http.StatusOK, response)
 }

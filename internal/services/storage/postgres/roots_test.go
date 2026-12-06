@@ -103,3 +103,45 @@ func TestSuggestRoots(t *testing.T) {
 		}
 	})
 }
+
+func TestLeadingWords(t *testing.T) {
+	f := newFixture(t)
+	f.word(t, "source", "re", "prefix")
+	f.word(t, "source", "r", "prefix")
+	f.word(t, "source", "rem", "prefix")
+	f.word(t, "source", "rema", "prefix")
+	f.word(t, "source", "re", "root")
+	f.word(t, "con", "re", "prefix")
+
+	words, err := f.store.LeadingWords(t.Context(), f.user, storage.LangSource, storage.KindPrefix, "rema")
+	if err != nil {
+		t.Fatalf("LeadingWords() failed: %v", err)
+	}
+	texts := make([]string, len(words))
+	for i, word := range words {
+		texts[i] = word.Text
+	}
+	if want := []string{"r", "re", "rem"}; !slices.Equal(texts, want) {
+		t.Errorf("LeadingWords(rema) = %v, want the shorter prefixes %v, the shortest first", texts, want)
+	}
+}
+
+func TestCompleteWords(t *testing.T) {
+	f := newFixture(t)
+	for _, word := range []string{"lira", "li", "lo", "lie"} {
+		f.word(t, "source", word, "suffix")
+	}
+	f.word(t, "source", "lin", "root")
+
+	words, more, err := f.store.CompleteWords(t.Context(), f.user, storage.LangSource, storage.KindSuffix, "li", 2)
+	if err != nil {
+		t.Fatalf("CompleteWords() failed: %v", err)
+	}
+	texts := make([]string, len(words))
+	for i, word := range words {
+		texts[i] = word.Text
+	}
+	if want := []string{"li", "lie"}; !slices.Equal(texts, want) || !more {
+		t.Errorf("CompleteWords(li, 2) = %v, %v, want %v and more", texts, more, want)
+	}
+}

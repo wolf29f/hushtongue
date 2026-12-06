@@ -123,5 +123,13 @@ func TestIsolation(t *testing.T) {
 		if err != nil || len(completed) != 0 {
 			t.Errorf("SuggestRoots(mer) = %v, %v, want nothing", completed, err)
 		}
+		leading, err := other.store.LeadingWords(t.Context(), other.user, storage.LangSource, storage.KindRoot, "merci")
+		if err != nil || len(leading) != 0 {
+			t.Errorf("LeadingWords(merci) = %v, %v, want nothing", leading, err)
+		}
+		matching, _, err := other.store.CompleteWords(t.Context(), other.user, storage.LangSource, storage.KindRoot, "me", 5)
+		if err != nil || len(matching) != 0 {
+			t.Errorf("CompleteWords(me) = %v, %v, want nothing", matching, err)
+		}
 	})
 }

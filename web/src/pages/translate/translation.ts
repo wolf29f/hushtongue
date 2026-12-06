@@ -37,8 +37,11 @@ export function buildTranslatedText(tokens: Token[], choices: Choices): string {
 /** TokenRange is the position of a token in the text, end excluded. */
 export type TokenRange = { index: number; start: number; end: number };
 
+// joiners are the apostrophes, hyphens and underscore a word keeps between two letters
+const joiners = ["'", "’", "‘", "-", "\u2010", "\u2011", "_"];
+
 /**
- * wordAt returns the word under the caret. It returns undefined when tokens, read for an older
+ * wordAt returns the word under the caret, with the joiner typed right after it. It returns undefined when tokens, read for an older
  * text, no longer match text before the caret.
  */
 export function wordAt(tokens: Token[], text: string, caret: number): TokenRange | undefined {
@@ -54,6 +57,17 @@ export function wordAt(tokens: Token[], text: string, caret: number): TokenRange
     }
     if (!token.symbol && caret <= end) {
       return { index, start, end };
+    }
+    // A joiner typed after the word, like "pas_", starts a longer word
+    const next = tokens[index + 1];
+    if (
+      !token.symbol &&
+      next?.space === "" &&
+      joiners.includes(next.text) &&
+      caret === end + next.text.length &&
+      text.slice(end, caret) === next.text
+    ) {
+      return { index, start, end: caret };
     }
     offset = end;
   }

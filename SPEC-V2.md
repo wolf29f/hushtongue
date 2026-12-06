@@ -48,7 +48,7 @@ One term per notion, in the spec, the interface and the code; a name never means
 | Piece of the typed text, word or symbol | token | `Token` |
 | Root whose normalized form is a token's | token's root | `root_id` |
 | What the dictionary knows of a token | status | `Status` (`unknown`, `untranslated`, `translated`) |
-| Roots proposed for the word being typed | suggestions | `Suggestions`, `suggest` |
+| Completions proposed for the word being typed, a root alone or with known affixes | suggestions | `Suggestions`, `suggest` |
 | Words found by a search | results | `results` |
 | Text rebuilt with the chosen translations | translated text | `translatedText` |
 | Addition of a word to the dictionary | add | `add` (`AddWord`, `addWord`) |
@@ -68,7 +68,13 @@ One term per notion, in the spec, the interface and the code; a name never means
 - A token's status: `unknown` (no root), `untranslated` (a root without translation), `translated`. It reads without the colors: a style is added to the color. An unknown symbol is copied as is and shown as neutral.
 - A symbol is added to the dictionary like a word (`?`, translated by a conlang word marking the question) and looked up as is. « Mémoriser les nouveaux mots » (save the new words) ignores the symbols; one is added from the dictionary or with the translation page's `+`.
 - Translated text: the typed spaces are kept between the tokens. A symbol translated by a word is spaced like a word (`tu viens?` gives `kaso na`); a word translated by a symbol is glued to the previous token (`kaso na` gives `viens?`). A token without translation is copied.
-- Suggestions: 5 roots, `…` when there are others, ranked by similarity with the start of the word (`pg_trgm`, `word_similarity`), then the shortest, then alphabetically.
+- Suggestions: 5, `…` when there are others, in both languages. The roots close to the start of the word are found with `pg_trgm` (`word_similarity`), ranked by similarity, then the shortest, then alphabetically. In this order:
+  - the close roots starting with the word;
+  - the word starting with known prefixes: the roots starting with the rest, after those prefixes, the fewer prefixes first, then the shortest, then alphabetically (`redéc` gives `re·découvrir`);
+  - the word made of known prefixes, a known root, known suffixes, then the start of a suffix: the known suffixes starting with it, the shortest first, then alphabetically (`kasol` gives `kaso·li`);
+  - the other close roots, after the compounds, which match exactly what's typed: `kasol` doesn't complete to `kaso` by default.
+- A completion is suggested once, from its first source: a root `remer` hides `re·mer`.
+- A suggestion lists its parts, separated by a middle dot (`·`) in the list; the word being typed keeps an apostrophe, a hyphen or an underscore typed right after it (`pas_`); choosing it replaces that word with the parts glued together, with the dictionary's spelling. A compound typed this way stays unknown until it's added to the dictionary: nothing is added on the user's behalf.
 - A translation's note: on hover of each translation, and under the token for the chosen translation, so that it also reads on a touch screen.
 - Keyboard shortcuts: moving through the suggestions, choosing the translations, `+` to add one, Delete to delete it; every action stays doable with a mouse or a finger.
 
@@ -132,7 +138,7 @@ JSON under `/api`, authenticated by the session cookie: `401` without a session,
 - Words: `GET /api/words?lang=&search=&page=` (alphabetical order of the normalized form, optional `search` ignoring case and accents, pages of 50; `{"words", "total", "pages"}`, the count and the page sent together with `pgx.Batch`), `POST /api/words` (a root), `GET /api/words/{id}` (the sheet, with the translations' origin and note), `DELETE /api/words/{id}`, `PUT /api/words/{id}/text` (renames), `PUT /api/words/{id}/kind` (GM), `POST /api/words/{id}/merge` (`{"into"}`). Each modifiable field of a word has its own `PUT` route, as their rules differ: the kind change thus keeps its role check on the route. An action doing more than changing a field, like the merge, is a `POST`.
 - Translations: `POST /api/words/{id}/translations`, with `{"word_id"}` for an existing word or `{"text"}` for the root of the other language spelled so, created when missing; `PUT /api/translations/{id}/note` (`{"note"}`, an empty note removes it); `DELETE /api/translations/{id}`. Each translation tells whether its word is a symbol, to glue to the previous token.
 - Generation (GM): `GET /api/words/{id}/translation-proposals` returns `{"proposals": [{"parts": [{"kind", "source": {"id", "text"}, "con": {"id", "text"}}], "homonyms": [...]}]}`, the best first, without `id` for a word not stored yet; a conlang word gives an `invalid_request`. `POST /api/words/{id}/translation-proposals/apply` receives `{"parts"}` as listed: generation being deterministic, the server computes the proposals again and refuses parts that no longer make one.
-- Translation: `QUERY /api/tokens` (`{"lang", "text"}`) returns the tokens, each with the whitespace before it, its status, its root (`root_id`) and its translations, read in one query (`normalized = ANY($1)`). `QUERY` (RFC 10008) is the safe method with a body: the reverse proxy must let it through (Traefik 3.8 and later). `GET /api/suggestions?lang=&search=` lowers the `pg_trgm` threshold to 0.3: at 0.6, a single letter finds nothing.
+- Translation: `QUERY /api/tokens` (`{"lang", "text"}`) returns the tokens, each with the whitespace before it, its status, its root (`root_id`) and its translations, read in one query (`normalized = ANY($1)`). `QUERY` (RFC 10008) is the safe method with a body: the reverse proxy must let it through (Traefik 3.8 and later). `GET /api/suggestions?lang=&search=` returns `{"suggestions": [{"text", "parts"}], "more"}`, `text` being the completion and `parts` the texts of its words, one for a root alone; it lowers the `pg_trgm` threshold to 0.3: at 0.6, a single letter finds nothing.
 - Texts: `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`. `POST` and `PUT` receive `{"lang", "content", "note"}`; `PUT` replaces the whole text, its fields having no rules of their own. An unknown language or an empty content give an `invalid_request`. A text is returned as `{"id", "lang", "content", "note", "created_at", "updated_at"}`; `GET /api/texts` returns `{"texts"}`, the last saved first.
 - Import: `POST /api/import`, `{"file": "<export file in base64>"}`, in JSON like every modifying request. The file stays an opaque document, read with its own validation (`format`, `version`, words and translations), and the envelope can take options later. The response counts what the import added: `{"words_added", "translations_added"}`.
 
@@ -145,7 +151,7 @@ JSON under `/api`, authenticated by the session cookie: `401` without a session,
   - Each feature has a `Handlers` struct created by `New`, whose methods are the handlers. Its dependencies are interfaces of the package, reduced to the methods it calls (`players.Store`…); `server.New` passes them the `*postgres.Store`, which checks at compile time that it satisfies them.
   - Thin handlers: read the request, call the store or the service, write the response.
   - The services return sentinel errors. A handler first handles the errors of its own feature, then passes the others to `httpapi.WriteServiceError`: `404` for `storage.ErrNotFound`, `409 already_exists` for an error wrapping `storage.ErrConflict`, `500` otherwise.
-- `internal/services`: the business logic (`composer` for the generation, `generator`, `tokens` for the split) and `storage`, the model and its Postgres implementation.
+- `internal/services`: the business logic (`composer` for the generation, `generator`, `suggester` for the suggestions, `tokens` for the split) and `storage`, the model and its Postgres implementation.
 - Tests in two layers: each feature on small handwritten fakes; `internal/server` on Postgres through the route table, for the wiring (sessions, GM routes, CSRF, 404/405) and the complete flows. The Postgres tests start a throwaway container per package (testcontainers), each test in its own schema; `go test -short` skips them, and without `-short`, a missing Docker makes them fail rather than skip.
 
 ## Front end
@@ -205,7 +211,6 @@ hushtongue/
 
 ## Future ideas
 
-- Suggestions aware of prefixes and suffixes, to write a text with compound words more easily.
 - The GM sees a player's dictionary, read-only or by impersonating them.
 - English interface, besides French.
 - Better UX and UI.

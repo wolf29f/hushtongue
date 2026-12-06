@@ -24,6 +24,7 @@ import (
 	"github.com/wolf29f/hushtongue/internal/server/words"
 	"github.com/wolf29f/hushtongue/internal/services/composer"
 	"github.com/wolf29f/hushtongue/internal/services/storage/postgres"
+	"github.com/wolf29f/hushtongue/internal/services/suggester"
 )
 
 const (
@@ -64,7 +65,7 @@ func New(cfg config.Config, store *postgres.Store, front fs.FS) *Server {
 		players:      players.New(cfg.PublicURL, store),
 		words:        words.New(store),
 		translations: translations.New(store),
-		translate:    translate.New(store),
+		translate:    translate.New(store, suggester.New(store)),
 		proposals:    proposals.New(composer.New(store)),
 		texts:        texts.New(store),
 		dictimport:   dictimport.New(store),

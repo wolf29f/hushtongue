@@ -49,7 +49,7 @@ func (s *Store) LookupRoots(ctx context.Context, userID int, language string, no
 // start of a word, best first, and whether more were left out. A root ranks
 // by the similarity of search with its closest part, then the shorter first,
 // then in alphabetical order.
-func (s *Store) SuggestRoots(ctx context.Context, userID int, language, search string, limit int) (words []storage.WordRef, more bool, err error) {
+func (s *Store) SuggestRoots(ctx context.Context, userID int, language, search string, limit int) (words []storage.Word, more bool, err error) {
 	normalized := storage.Normalize(search)
 	if normalized == "" {
 		return nil, false, nil
@@ -60,16 +60,65 @@ func (s *Store) SuggestRoots(ctx context.Context, userID int, language, search s
 			return err
 		}
 		rows, err := tx.Query(ctx,
-			"SELECT id, text FROM words WHERE user_id = $1 AND lang = $2 AND kind = 'root' AND $3 <% normalized "+
+			"SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 AND kind = 'root' AND $3 <% normalized "+
 				"ORDER BY word_similarity($3, normalized) DESC, length(normalized), normalized, id LIMIT $4",
 			userID, language, normalized, limit+1,
 		)
 		if err != nil {
 			return err
 		}
-		words, err = pgx.CollectRows(rows, pgx.RowToStructByPos[storage.WordRef])
+		words, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.Word, error) {
+			return scanWord(row)
+		})
 		return err
 	})
+	if err != nil {
+		return nil, false, err
+	}
+	if len(words) > limit {
+		words, more = words[:limit], true
+	}
+	return words, more, nil
+}
+
+// LeadingWords returns the words of language and kind the normalized text
+// starts with, shorter than it, the shortest first, then in alphabetical
+// order.
+func (s *Store) LeadingWords(ctx context.Context, userID int, language, kind, normalized string) ([]storage.Word, error) {
+	// Looking the starts up one by one uses the unique index, where
+	// starts_with would read every word of the kind
+	var starts []string
+	for index := range normalized {
+		if index > 0 {
+			starts = append(starts, normalized[:index])
+		}
+	}
+	rows, err := s.pool.Query(ctx,
+		"SELECT id, lang, text, normalized, kind FROM words WHERE user_id = $1 AND lang = $2 AND kind = $3 "+
+			"AND normalized = ANY($4) ORDER BY length(normalized), normalized, id",
+		userID, language, kind, starts,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (storage.Word, error) {
+		return scanWord(row)
+	})
+}
+
+// CompleteWords returns up to limit words of language and kind starting with
+// the normalized start, the shortest first, then in alphabetical order, and
+// whether more were left out.
+func (s *Store) CompleteWords(ctx context.Context, userID int, language, kind, start string, limit int) (words []storage.WordRef, more bool, err error) {
+	rows, err := s.pool.Query(ctx,
+		"SELECT id, text FROM words WHERE user_id = $1 AND lang = $2 AND kind = $3 AND starts_with(normalized, $4) "+
+			"ORDER BY length(normalized), normalized, id LIMIT $5",
+		userID, language, kind, start, limit+1,
+	)
+	if err != nil {
+		return nil, false, err
+	}
+	words, err = pgx.CollectRows(rows, pgx.RowToStructByPos[storage.WordRef])
 	if err != nil {
 		return nil, false, err
 	}

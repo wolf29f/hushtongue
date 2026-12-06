@@ -30,7 +30,7 @@ Translation generation decomposes a source word into known prefixes, a root and 
 
 ## Coming next
 
-- [ ] Suggestions aware of prefixes and suffixes, to write compound words more easily.
+- [x] Suggestions aware of prefixes and suffixes, to write compound words more easily.
 - [ ] The GM viewing a player's dictionary.
 - [ ] Search in the saved texts, in their notes and contents.
 - [ ] A better UX and UI.

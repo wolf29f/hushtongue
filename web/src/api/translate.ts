@@ -1,5 +1,5 @@
 import { request } from "./client.ts";
-import type { Language, Translation, WordRef } from "./words.ts";
+import type { Language, Translation } from "./words.ts";
 
 /** Status tells how well a token is known: no root, a root without translation, or translated. */
 export type Status = "unknown" | "untranslated" | "translated";
@@ -19,10 +19,18 @@ export type Token = {
   translations: Translation[];
 };
 
-/** Suggestions are the roots closest to the word being typed. */
+/** Suggestion completes the word being typed: a root, alone or with known affixes. */
+export type Suggestion = {
+  /** text is the completion, the parts glued together. */
+  text: string;
+  /** parts are the texts of the words of the completion. */
+  parts: string[];
+};
+
+/** Suggestions are the completions of the word being typed, best first. */
 export type Suggestions = {
-  words: WordRef[];
-  /** more tells whether roots were left out. */
+  suggestions: Suggestion[];
+  /** more tells whether completions were left out. */
   more: boolean;
 };
 
@@ -31,7 +39,7 @@ export function readTokens(lang: Language, text: string, signal?: AbortSignal): 
   return request("QUERY", "/tokens", { lang, text }, signal);
 }
 
-/** suggest returns the roots of lang closest to search. */
+/** suggest returns the completions of search, the start of a word of lang. */
 export function suggest(
   lang: Language,
   search: string,
