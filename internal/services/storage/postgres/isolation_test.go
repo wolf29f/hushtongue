@@ -115,9 +115,9 @@ func TestIsolation(t *testing.T) {
 		if err != nil || len(entries) != 1 || len(entries["ciel"].Translations) != 0 {
 			t.Errorf("LookupRoots() = %v, %v, want ciel only, untranslated", entries, err)
 		}
-		texts, err := other.store.ListSavedTexts(t.Context(), other.user)
+		texts, err := other.store.ListSavedTexts(t.Context(), other.user, "mer")
 		if err != nil || len(texts) != 0 {
-			t.Errorf("ListSavedTexts() = %v, %v, want none", texts, err)
+			t.Errorf("ListSavedTexts(mer) = %v, %v, want none", texts, err)
 		}
 		completed, _, err := other.store.SuggestRoots(t.Context(), other.user, storage.LangSource, "mer", 5)
 		if err != nil || len(completed) != 0 {

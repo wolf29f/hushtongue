@@ -55,12 +55,14 @@ export function DictionaryPage() {
   const navigationType = useNavigationType();
   const field = useRef<HTMLInputElement>(null);
 
-  // Empties the field when the search is reset, without losing the focus
+  // Empties the field when the search is reset, without losing the focus, a pending filter would
+  // undo it
   useEffect(() => {
     if (search === "" && field.current) {
+      filter.cancel();
       field.current.value = "";
     }
-  }, [search, words.data]);
+  }, [search, words.data, filter]);
 
   // Focus for the next word, but not on history navigation (phone keyboard)
   useEffect(() => {

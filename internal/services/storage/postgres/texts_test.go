@@ -17,12 +17,45 @@ func TestSavedTexts(t *testing.T) {
 			t.Fatalf("UpdateSavedText() failed: %v", err)
 		}
 
-		texts, err := f.store.ListSavedTexts(t.Context(), f.user)
+		texts, err := f.store.ListSavedTexts(t.Context(), f.user, "")
 		if err != nil {
 			t.Fatalf("ListSavedTexts() failed: %v", err)
 		}
 		if len(texts) != 2 || texts[0].ID != first.ID || texts[1].ID != second.ID {
 			t.Errorf("ListSavedTexts() = %+v, want the updated text first", texts)
+		}
+	})
+
+	t.Run("finds the texts whose content or note contains the search, ignoring case and diacritics", func(t *testing.T) {
+		f := newFixture(t)
+		inContent := f.saveText(t, "La Mer était calme", "")
+		inNote := f.saveText(t, "ailo", "scène de la mer")
+		f.saveText(t, "le ciel", "")
+		updated := f.saveText(t, "la terre", "")
+		if _, err := f.store.UpdateSavedText(t.Context(), f.user, storage.SavedText{ID: updated.ID, Language: "source", Content: "la mer"}); err != nil {
+			t.Fatalf("UpdateSavedText() failed: %v", err)
+		}
+
+		texts, err := f.store.ListSavedTexts(t.Context(), f.user, "MÉR")
+		if err != nil {
+			t.Fatalf("ListSavedTexts(MÉR) failed: %v", err)
+		}
+		if len(texts) != 3 || texts[0].ID != updated.ID || texts[1].ID != inNote.ID || texts[2].ID != inContent.ID {
+			t.Errorf("ListSavedTexts(MÉR) = %+v, want the texts with mer, most recent first", texts)
+		}
+	})
+
+	t.Run("searches the wildcards of LIKE as typed, or as folded", func(t *testing.T) {
+		f := newFixture(t)
+		joined := f.saveText(t, "pas_voler", "")
+		f.saveText(t, "pasavoler", "")
+
+		// The full-width ＿ folds to _
+		for _, search := range []string{"s_v", "s＿v"} {
+			texts, err := f.store.ListSavedTexts(t.Context(), f.user, search)
+			if err != nil || len(texts) != 1 || texts[0].ID != joined.ID {
+				t.Errorf("ListSavedTexts(%s) = %+v, %v, want pas_voler only", search, texts, err)
+			}
 		}
 	})
 

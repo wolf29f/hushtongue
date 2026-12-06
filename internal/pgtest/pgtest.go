@@ -51,8 +51,8 @@ func Run(m *testing.M) int {
 		fmt.Fprintf(os.Stderr, "pgtest: unable to read the Postgres address: %v\n", err)
 		return 1
 	}
-	// Once, in public: the schemas of the tests share it, as they couldn't
-	// each create it
+	// Once, in public: the schemas of the tests share them, as they couldn't
+	// each create them
 	if err := createExtensions(ctx); err != nil {
 		fmt.Fprintf(os.Stderr, "pgtest: unable to create the extensions: %v\n", err)
 		return 1
@@ -111,7 +111,7 @@ func createExtensions(ctx context.Context) error {
 		return err
 	}
 	defer func() { _ = conn.Close(ctx) }()
-	_, err = conn.Exec(ctx, "CREATE EXTENSION pg_trgm SCHEMA public")
+	_, err = conn.Exec(ctx, "CREATE EXTENSION pg_trgm SCHEMA public; CREATE EXTENSION unaccent SCHEMA public")
 	return err
 }
 

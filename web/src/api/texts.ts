@@ -15,9 +15,18 @@ export type SavedText = {
 /** SavedTextFields are the fields of a saved text its user writes, all at once. */
 export type SavedTextFields = Pick<SavedText, "lang" | "content" | "note">;
 
-/** listSavedTexts returns the saved texts, the most recently saved first. */
-export async function listSavedTexts(signal?: AbortSignal): Promise<SavedText[]> {
-  const { texts } = await request<{ texts: SavedText[] }>("GET", "/texts", undefined, signal);
+/**
+ * listSavedTexts returns the saved texts whose content or note contains search, ignoring case and
+ * accents, the most recently saved first.
+ */
+export async function listSavedTexts(search: string, signal?: AbortSignal): Promise<SavedText[]> {
+  const params = new URLSearchParams({ search });
+  const { texts } = await request<{ texts: SavedText[] }>(
+    "GET",
+    `/texts?${params}`,
+    undefined,
+    signal,
+  );
   return texts;
 }
 

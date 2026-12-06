@@ -88,7 +88,7 @@ One term per notion, in the spec, the interface and the code; a name never means
 ## Saved texts and notes
 
 - From the translation page, « Mémoriser le texte » (save the text) stores the typed text, its language and an optional note, without the chosen translations. Reopened, the text is read again with the dictionary of the moment.
-- The « Textes » page lists the texts (start of the text, note, language, date), the last saved first. Opening a text loads it in the translation page (`/?text=<id>&lang=<language>`); « Enregistrer » (save) updates the opened text, « Mémoriser comme nouveau » (save as new) creates another one, which becomes the opened text. Inverting the direction keeps the opened text. Deleting a text asks for confirmation.
+- The « Textes » page lists the texts (start of the text, note, language, date), the last saved first. Its field keeps the texts whose content or note contains what's typed, ignoring case and accents, as the dictionary's filter does; the start of the text is shown, even when the match is further. Opening a text loads it in the translation page (`/?text=<id>&lang=<language>`); « Enregistrer » (save) updates the opened text, « Mémoriser comme nouveau » (save as new) creates another one, which becomes the opened text. Inverting the direction keeps the opened text. Deleting a text asks for confirmation.
 - A translation carries an optional private note, edited from the word's sheet.
 
 ## v1 import
@@ -113,10 +113,11 @@ Each user exports their dictionary from v1 (`v1.1.0`), then imports it once logg
 - `sessions`: `token_hash` (key), `user_id`, `expires_at`, `created_at`.
 - `words`: `id`, `user_id`, `lang`, `text`, `normalized`, `kind`, `created_at`. Unique on `(user_id, lang, normalized, kind)`, and on `(user_id, id)` for the composite foreign keys.
 - `translations`: `id`, `user_id`, `source_word_id`, `con_word_id` (unique pair), `origin` (`manual`/`generated`), `note` (nullable), `created_at`. The composite foreign keys `(user_id, source_word_id)` and `(user_id, con_word_id)` to `words (user_id, id)` forbid a link between the words of two users.
-- `texts`: `id`, `user_id`, `lang`, `content`, `note` (nullable), `created_at`, `updated_at`.
+- `texts`: `id`, `user_id`, `lang`, `content`, `note` (nullable), `normalized` (generated: the content and the note on separate lines, through `fold_text`, for the search), `created_at`, `updated_at`.
 - Deleting a user deletes their data (`ON DELETE CASCADE`).
 - Indexes: each query has its own, including those by `user_id` alone and those of the cascades.
 - `pg_trgm`, with a trigram GIN index on `words.normalized`, for the dictionary filter (`normalized LIKE '%…%'`) and the suggestions. The extension is trusted: the database owner creates it in a migration, without superuser.
+- `unaccent`, trusted too, for `fold_text`: the SQL function folding the case, the accents, the apostrophes and the hyphens of the saved texts and of their search, immutable as a generated column requires. It is close to `Normalize` without being the same, so the search folds both sides with it. The texts' search is a `strpos`, without the wildcards of LIKE to escape, and has no trigram index: `texts_user_id` keeps it to the user's texts, and with 500 texts of 100 words it takes under 0.3 ms; the planner ignores a trigram index on them unless the search is rare.
 - goose migrations (`pressly/goose`, `Provider` API): SQL files embedded in the binary, applied at startup under a Postgres advisory lock, so that simultaneous startups don't replay one. "Up" migrations only: a mistake is fixed by a new migration.
 
 ## Isolation between users
@@ -139,7 +140,7 @@ JSON under `/api`, authenticated by the session cookie: `401` without a session,
 - Translations: `POST /api/words/{id}/translations`, with `{"word_id"}` for an existing word or `{"text"}` for the root of the other language spelled so, created when missing; `PUT /api/translations/{id}/note` (`{"note"}`, an empty note removes it); `DELETE /api/translations/{id}`. Each translation tells whether its word is a symbol, to glue to the previous token.
 - Generation (GM): `GET /api/words/{id}/translation-proposals` returns `{"proposals": [{"parts": [{"kind", "source": {"id", "text"}, "con": {"id", "text"}}], "homonyms": [...]}]}`, the best first, without `id` for a word not stored yet; a conlang word gives an `invalid_request`. `POST /api/words/{id}/translation-proposals/apply` receives `{"parts"}` as listed: generation being deterministic, the server computes the proposals again and refuses parts that no longer make one.
 - Translation: `QUERY /api/tokens` (`{"lang", "text"}`) returns the tokens, each with the whitespace before it, its status, its root (`root_id`) and its translations, read in one query (`normalized = ANY($1)`). `QUERY` (RFC 10008) is the safe method with a body: the reverse proxy must let it through (Traefik 3.8 and later). `GET /api/suggestions?lang=&search=` returns `{"suggestions": [{"text", "parts"}], "more"}`, `text` being the completion and `parts` the texts of its words, one for a root alone; it lowers the `pg_trgm` threshold to 0.3: at 0.6, a single letter finds nothing.
-- Texts: `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`. `POST` and `PUT` receive `{"lang", "content", "note"}`; `PUT` replaces the whole text, its fields having no rules of their own. An unknown language or an empty content give an `invalid_request`. A text is returned as `{"id", "lang", "content", "note", "created_at", "updated_at"}`; `GET /api/texts` returns `{"texts"}`, the last saved first.
+- Texts: `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`. `POST` and `PUT` receive `{"lang", "content", "note"}`; `PUT` replaces the whole text, its fields having no rules of their own. An unknown language or an empty content give an `invalid_request`. A text is returned as `{"id", "lang", "content", "note", "created_at", "updated_at"}`; `GET /api/texts?search=` returns `{"texts"}`, the last saved first, filtered by the optional `search`.
 - Import: `POST /api/import`, `{"file": "<export file in base64>"}`, in JSON like every modifying request. The file stays an opaque document, read with its own validation (`format`, `version`, words and translations), and the envelope can take options later. The response counts what the import added: `{"words_added", "translations_added"}`.
 
 ## Back end
@@ -214,6 +215,6 @@ hushtongue/
 - The GM sees a player's dictionary, read-only or by impersonating them.
 - English interface, besides French.
 - Better UX and UI.
-- Search in the saved texts, and an optional title for a text.
+- An optional title for a saved text.
 - French space before `?`, `!`, `:` and `;` in the translated text.
 - Several server instances: move the login's attempt limit to Postgres.

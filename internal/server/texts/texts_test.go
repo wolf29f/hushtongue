@@ -13,15 +13,17 @@ import (
 	"github.com/wolf29f/hushtongue/internal/services/storage"
 )
 
-// fakeStore holds a single text and records the last one written. When err
-// is set, every call fails with it.
+// fakeStore holds a single text and records the last one written and the
+// last search. When err is set, every call fails with it.
 type fakeStore struct {
 	text    storage.SavedText
 	written storage.SavedText
+	search  string
 	err     error
 }
 
-func (s *fakeStore) ListSavedTexts(context.Context, int) ([]storage.SavedText, error) {
+func (s *fakeStore) ListSavedTexts(_ context.Context, _ int, search string) ([]storage.SavedText, error) {
+	s.search = search
 	return []storage.SavedText{s.text}, s.err
 }
 
@@ -74,12 +76,15 @@ func TestList(t *testing.T) {
 	saved := time.Date(2026, 12, 2, 20, 30, 0, 0, time.UTC)
 	store := &fakeStore{text: storage.SavedText{ID: 3, Language: "source", Content: "la mer", Note: "scène 1", CreatedAt: saved, UpdatedAt: saved}}
 
-	w := serve(New(store), http.MethodGet, "/api/texts", "")
+	w := serve(New(store), http.MethodGet, "/api/texts?search=+mer+", "")
 
 	want := `{"texts":[{"id":3,"lang":"source","content":"la mer","note":"scène 1",` +
 		`"created_at":"2026-12-02T20:30:00Z","updated_at":"2026-12-02T20:30:00Z"}]}`
 	if w.Code != http.StatusOK || w.Body.String() != want {
 		t.Errorf("response = %d %s, want 200 %s", w.Code, w.Body, want)
+	}
+	if store.search != "mer" {
+		t.Errorf("searched %q, want mer", store.search)
 	}
 }
 

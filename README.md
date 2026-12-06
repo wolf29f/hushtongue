@@ -31,14 +31,14 @@ Translation generation decomposes a source word into known prefixes, a root and 
 ## Coming next
 
 - [x] Suggestions aware of prefixes and suffixes, to write compound words more easily.
+- [x] Search in the saved texts, in their notes and contents.
 - [ ] The GM viewing a player's dictionary.
-- [ ] Search in the saved texts, in their notes and contents.
 - [ ] A better UX and UI.
 - [ ] An English interface.
 
 ## Running
 
-The image `ghcr.io/wolf29f/hushtongue` holds the server with the front embedded. It needs a Postgres database (with the `pg_trgm` extension available, as in the official image), serves HTTP on port 8080 and is meant to run behind a reverse proxy handling HTTPS. It applies its database migrations at startup and creates the GM's account.
+The image `ghcr.io/wolf29f/hushtongue` holds the server with the front embedded. It needs a Postgres database (with the `pg_trgm` and `unaccent` extensions available, as in the official image), serves HTTP on port 8080 and is meant to run behind a reverse proxy handling HTTPS. It applies its database migrations at startup and creates the GM's account.
 
 ```yaml
 services:

@@ -13,13 +13,14 @@ func scanSavedText(row pgx.Row) (storage.SavedText, error) {
 	return text, err
 }
 
-// ListSavedTexts returns the user's saved texts, the most recently saved
+// ListSavedTexts returns the user's saved texts whose content or note
+// contains search, ignoring case and diacritics, the most recently saved
 // first.
-func (s *Store) ListSavedTexts(ctx context.Context, userID int) ([]storage.SavedText, error) {
+func (s *Store) ListSavedTexts(ctx context.Context, userID int, search string) ([]storage.SavedText, error) {
 	rows, err := s.pool.Query(ctx,
-		"SELECT id, lang, content, coalesce(note, ''), created_at, updated_at FROM texts WHERE user_id = $1 "+
-			"ORDER BY updated_at DESC, id DESC",
-		userID,
+		"SELECT id, lang, content, coalesce(note, ''), created_at, updated_at FROM texts "+
+			"WHERE user_id = $1 AND strpos(normalized, fold_text($2)) > 0 ORDER BY updated_at DESC, id DESC",
+		userID, search,
 	)
 	if err != nil {
 		return nil, err

@@ -13,7 +13,7 @@ import (
 
 // Store is the storage of the saved texts the handlers need.
 type Store interface {
-	ListSavedTexts(ctx context.Context, userID int) ([]storage.SavedText, error)
+	ListSavedTexts(ctx context.Context, userID int, search string) ([]storage.SavedText, error)
 	SavedText(ctx context.Context, userID, id int) (storage.SavedText, error)
 	AddSavedText(ctx context.Context, userID int, text storage.SavedText) (storage.SavedText, error)
 	UpdateSavedText(ctx context.Context, userID int, text storage.SavedText) (storage.SavedText, error)
@@ -61,9 +61,12 @@ type listResponse struct {
 	Texts []textResponse `json:"texts"`
 }
 
-// List serves GET /api/texts: the saved texts, the most recently saved first.
+// List serves GET /api/texts?search=: the saved texts whose content or note
+// contains search, ignoring case and diacritics, the most recently saved
+// first.
 func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
-	texts, err := h.store.ListSavedTexts(r.Context(), httpapi.User(r.Context()).ID)
+	search := strings.TrimSpace(r.URL.Query().Get("search"))
+	texts, err := h.store.ListSavedTexts(r.Context(), httpapi.User(r.Context()).ID, search)
 	if err != nil {
 		httpapi.WriteServiceError(w, r, err)
 		return
