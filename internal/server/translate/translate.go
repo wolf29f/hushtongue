@@ -6,7 +6,6 @@ package translate
 import (
 	"context"
 	"net/http"
-	"slices"
 	"strings"
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
@@ -149,12 +148,14 @@ func (h *Handlers) ReadPlayersVocabulary(w http.ResponseWriter, r *http.Request)
 	}
 
 	var words, normalized []string
+	seen := make(map[string]bool)
 	for _, word := range req.Words {
 		word = strings.TrimSpace(word)
 		form := storage.Normalize(word)
-		if form == "" || slices.Contains(normalized, form) {
+		if form == "" || seen[form] {
 			continue
 		}
+		seen[form] = true
 		words = append(words, word)
 		normalized = append(normalized, form)
 	}
