@@ -1,5 +1,5 @@
 import type { Token } from "../../api/translate.ts";
-import type { Translation } from "../../api/words.ts";
+import { langCon, type Language, type Translation } from "../../api/words.ts";
 
 /** Choices holds the translation id chosen for a token, by token position. */
 export type Choices = Record<number, number>;
@@ -32,6 +32,20 @@ export function buildTranslatedText(tokens: Token[], choices: Choices): string {
     previousSpaced = spaced;
   });
   return text;
+}
+
+/**
+ * conWords returns the con words the players would read: the typed words of a con text, else the
+ * chosen translations of the words of a source text, without the untranslated ones.
+ */
+export function conWords(lang: Language, tokens: Token[], choices: Choices): string[] {
+  if (lang === langCon) {
+    return tokens.filter((token) => !token.symbol).map((token) => token.text);
+  }
+  return tokens.flatMap((token, index) => {
+    const translation = chosenTranslation(token, choices[index]);
+    return translation === undefined || translation.symbol ? [] : [translation.word.text];
+  });
 }
 
 /** TokenRange is the position of a token in the text, end excluded. */

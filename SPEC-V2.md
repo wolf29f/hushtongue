@@ -76,6 +76,7 @@ One term per notion, in the spec, the interface and the code; a name never means
 - A completion is suggested once, from its first source: a root `remer` hides `re·mer`.
 - A suggestion lists its parts, separated by a middle dot (`·`) in the list; the word being typed keeps an apostrophe, a hyphen or an underscore typed right after it (`pas_`); choosing it replaces that word with the parts glued together, with the dictionary's spelling. A compound typed this way stays unknown until it's added to the dictionary: nothing is added on the user's behalf.
 - A translation's note: on hover of each translation, and under the token for the chosen translation, so that it also reads on a touch screen.
+- Players' vocabulary (GM): under the translated text, one row per player with how many of the text's con words they know, a bar of the three statuses, and the words they noted without translation and those they don't know. The con words are the typed words of a conlang text, or the chosen translations of a source text, the untranslated words and the symbols left out. It reads only the players' roots: a compound or a word spelled otherwise counts as unknown.
 - Keyboard shortcuts: moving through the suggestions, choosing the translations, `+` to add one, Delete to delete it; every action stays doable with a mouse or a finger.
 
 ## Generation (GM)
@@ -213,7 +214,6 @@ hushtongue/
 
 ## Future ideas
 
-- The GM sees a player's dictionary, read-only or by impersonating them.
 - English interface, besides French.
 - Better UX and UI.
 - An optional title for a saved text.

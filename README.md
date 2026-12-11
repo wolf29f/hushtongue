@@ -23,6 +23,7 @@ The v1 terminal apps live on the [`v1` branch](https://github.com/wolf29f/hushto
 | Word kinds (root, prefix, suffix)                        | ✅   | ❌      |
 | Translation generation from known affixes and roots      | ✅   | ❌      |
 | Player accounts, logged in with a link sent by the GM    | ✅   | ❌      |
+| What each player knows of the words of a text            | ✅   | ❌      |
 
 Each user, GM included, has their own dictionary, texts and notes. Both roles default to the language they know the least: the source language for the GM, the conlang for players.
 
@@ -36,7 +37,7 @@ Besides the plain white look, the menu offers three themes: Grimoire, Druidique 
 
 - [x] Suggestions aware of prefixes and suffixes, to write compound words more easily.
 - [x] Search in the saved texts, in their notes and contents.
-- [ ] The GM viewing a player's dictionary.
+- [x] The GM seeing what each player knows of the words of a text.
 - [ ] A better UX and UI.
 - [ ] An English interface.
 

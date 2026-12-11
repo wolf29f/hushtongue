@@ -16,7 +16,8 @@ import { addOrFindWord, otherLanguage } from "../../../services/words.ts";
 import { useSession } from "../../../session.ts";
 import { useSettings } from "../../../settings.ts";
 import { statusStyles } from "../status.ts";
-import { type Choices, buildTranslatedText } from "../translation.ts";
+import { type Choices, buildTranslatedText, conWords } from "../translation.ts";
+import { PlayersVocabulary } from "./PlayersVocabulary.tsx";
 import { SavedTextForm } from "./SavedTextForm.tsx";
 import { TextInput } from "./TextInput.tsx";
 import { TokenChoice } from "./TokenChoice.tsx";
@@ -54,6 +55,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
   const empty = text.trim() === "";
   const tokens = empty ? [] : (reading.data ?? []);
   const translatedText = buildTranslatedText(tokens, choices);
+  const playersWords = gm ? conWords(lang, tokens, choices) : [];
   const addingToken = adding === null ? undefined : tokens[adding];
   const unknownWords = [
     ...new Set(
@@ -183,6 +185,8 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
           )}
         </section>
       )}
+
+      {playersWords.length > 0 && <PlayersVocabulary words={playersWords} />}
 
       {!empty && (
         <SavedTextForm lang={lang} content={text} savedText={opened} onSaved={setOpened} />
