@@ -1,50 +1,56 @@
 import type { PlayerVocabulary } from "../../../api/players.ts";
-import { statusUnknown, statusUntranslated } from "../../../api/translate.ts";
-import { statusStyles } from "../status.ts";
 
-/** PlayerVocabularyRow shows how many words of the text a player knows, and those to teach. */
+// The gauge tells the statuses apart by their fill, whatever the theme's colors: full when
+// translated, hatched without translation, empty when unknown
+const translatedFill = "bg-success";
+const untranslatedFill =
+  "bg-[repeating-linear-gradient(135deg,var(--color-notice)_0_2px,transparent_2px_5px)]";
+
+/** PlayerVocabularyRow shows how many words of the text a player has translated, and those to teach. */
 export function PlayerVocabularyRow({ player }: { player: PlayerVocabulary }) {
-  const known = player.translated.length;
-  const total = known + player.untranslated.length + player.unknown.length;
-  const segments = [
-    { count: known, color: "bg-success" },
-    { count: player.untranslated.length, color: "bg-notice" },
-    { count: player.unknown.length, color: "bg-danger" },
-  ];
+  const translated = player.translated.length;
+  const untranslated = player.untranslated.length;
+  const total = translated + untranslated + player.unknown.length;
 
   return (
     <li className="flex flex-col gap-2 rounded border border-line bg-surface-muted px-3 py-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-medium">{player.name}</span>
         <span className="text-sm text-muted">
-          {known} {known > 1 ? "mots connus" : "mot connu"} sur {total}
+          {translated} {translated > 1 ? "mots traduits" : "mot traduit"} sur {total}
         </span>
       </div>
       <div
         role="img"
-        aria-label={`${known} sur ${total} connus, ${player.untranslated.length} sans traduction, ${player.unknown.length} inconnus`}
-        className="flex h-2 gap-px overflow-hidden rounded-full bg-line"
+        aria-label={`${translated} traduits, ${untranslated} sans traduction, ${player.unknown.length} inconnus, sur ${total}`}
+        className="flex h-2.5 overflow-hidden rounded-full border border-faint bg-surface"
       >
-        {segments
-          .filter((segment) => segment.count > 0)
-          .map((segment) => (
-            <span
-              key={segment.color}
-              className={segment.color}
-              style={{ width: `${(100 * segment.count) / total}%` }}
-            />
-          ))}
+        {translated > 0 && (
+          <span className={translatedFill} style={{ width: `${(100 * translated) / total}%` }} />
+        )}
+        {untranslated > 0 && (
+          <span
+            className={untranslatedFill}
+            style={{ width: `${(100 * untranslated) / total}%` }}
+          />
+        )}
       </div>
-      {total > 0 && known === total ? (
-        <p className="text-sm text-success">Tous les mots du texte sont connus.</p>
+      {total > 0 && translated === total ? (
+        <p className="text-sm text-success">Tous les mots du texte sont traduits.</p>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-          {player.untranslated.length > 0 && (
+          {untranslated > 0 && (
             <>
-              <dt className="text-muted">Sans traduction</dt>
+              <dt className="flex items-center gap-1.5 text-muted">
+                <span className={`size-2.5 rounded-full border border-faint ${untranslatedFill}`} />
+                Sans traduction
+              </dt>
               <dd className="flex flex-wrap gap-x-3">
                 {player.untranslated.map((word) => (
-                  <span key={word} className={statusStyles[statusUntranslated]}>
+                  <span
+                    key={word}
+                    className="underline decoration-notice decoration-dotted decoration-2 underline-offset-4"
+                  >
                     {word}
                   </span>
                 ))}
@@ -53,10 +59,16 @@ export function PlayerVocabularyRow({ player }: { player: PlayerVocabulary }) {
           )}
           {player.unknown.length > 0 && (
             <>
-              <dt className="text-muted">Inconnus</dt>
+              <dt className="flex items-center gap-1.5 text-muted">
+                <span className="size-2.5 rounded-full border border-faint bg-surface" />
+                Inconnus
+              </dt>
               <dd className="flex flex-wrap gap-x-3">
                 {player.unknown.map((word) => (
-                  <span key={word} className={statusStyles[statusUnknown]}>
+                  <span
+                    key={word}
+                    className="underline decoration-danger decoration-wavy underline-offset-4"
+                  >
                     {word}
                   </span>
                 ))}
