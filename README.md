@@ -38,7 +38,7 @@ Besides the plain white look, the menu offers three themes: Grimoire, Druidique 
 - [x] Suggestions aware of prefixes and suffixes, to write compound words more easily.
 - [x] Search in the saved texts, in their notes and contents.
 - [x] The GM seeing what each player knows of the words of a text.
-- [ ] A better UX and UI.
+- [x] A better UX and UI.
 - [ ] An English interface.
 
 ## Running
