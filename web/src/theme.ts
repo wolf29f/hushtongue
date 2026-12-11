@@ -15,17 +15,27 @@ function isTheme(value: string | null): value is Theme {
   return themes.some((theme) => theme.id === value);
 }
 
+/** pickedTheme returns the theme the user picked on this browser, if any. */
+export function pickedTheme(): Theme | null {
+  const picked = localStorage.getItem(storageKey);
+  return isTheme(picked) ? picked : null;
+}
+
 /**
  * themeToShow returns the theme the user picked on this browser, else
  * defaultTheme, the instance's. Only a pick is stored, so that a change of the
  * instance's default reaches whoever hasn't picked.
  */
 export function themeToShow(defaultTheme: Theme): Theme {
-  const picked = localStorage.getItem(storageKey);
-  return isTheme(picked) ? picked : defaultTheme;
+  return pickedTheme() ?? defaultTheme;
 }
 
 /** saveTheme remembers the theme the user picked, on this browser. */
 export function saveTheme(theme: Theme) {
   localStorage.setItem(storageKey, theme);
+}
+
+/** applyTheme shows the page in theme, through the data-theme attribute of <html>. */
+export function applyTheme(theme: Theme) {
+  document.documentElement.dataset.theme = theme;
 }

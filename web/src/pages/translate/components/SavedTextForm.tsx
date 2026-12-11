@@ -44,9 +44,7 @@ export function SavedTextForm({
     <section className="flex flex-col gap-2">
       <h2 className="font-medium">Texte mémorisé</h2>
       {savedText && (
-        <p className="text-sm text-gray-600">
-          Enregistré le {formatDateTime(savedText.updated_at)}.
-        </p>
+        <p className="text-sm text-muted">Enregistré le {formatDateTime(savedText.updated_at)}.</p>
       )}
       <form onSubmit={save} className="flex flex-wrap gap-2">
         <input
@@ -54,12 +52,12 @@ export function SavedTextForm({
           defaultValue={savedText?.note}
           aria-label="Note sur le texte"
           placeholder="Note sur le texte (facultative)"
-          className="min-w-0 flex-1 rounded border border-gray-300 px-3 py-2"
+          className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
         />
         <button
           type="submit"
           disabled={saving.pending}
-          className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-100 disabled:opacity-50"
+          className="rounded border border-edge px-3 py-2 hover:bg-surface-hover disabled:opacity-50"
         >
           {savedText ? "Enregistrer" : "Mémoriser le texte"}
         </button>
@@ -68,13 +66,13 @@ export function SavedTextForm({
             type="submit"
             value="new"
             disabled={saving.pending}
-            className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-100 disabled:opacity-50"
+            className="rounded border border-edge px-3 py-2 hover:bg-surface-hover disabled:opacity-50"
           >
             Mémoriser comme nouveau
           </button>
         )}
       </form>
-      {saving.error && <p className="text-red-700">{saving.error.message}</p>}
+      {saving.error && <p className="text-danger">{saving.error.message}</p>}
     </section>
   );
 }

@@ -36,7 +36,7 @@ export function PlayerRow({ player, onDeleted }: { player: Player; onDeleted: ()
           type="button"
           onClick={regenerate}
           disabled={regeneration.pending}
-          className="rounded border border-gray-300 px-2 py-2 text-sm hover:bg-gray-100 disabled:opacity-50"
+          className="rounded border border-edge px-2 py-2 text-sm hover:bg-surface-hover disabled:opacity-50"
         >
           Régénérer le lien de connexion
         </button>
@@ -44,7 +44,7 @@ export function PlayerRow({ player, onDeleted }: { player: Player; onDeleted: ()
           type="button"
           onClick={() => void remove()}
           disabled={deletion.pending}
-          className="rounded border border-red-300 px-2 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+          className="rounded border border-danger-edge px-2 py-2 text-sm text-danger hover:bg-danger-soft disabled:opacity-50"
         >
           Supprimer
         </button>
@@ -52,8 +52,8 @@ export function PlayerRow({ player, onDeleted }: { player: Player; onDeleted: ()
       {regeneration.result && (
         <LoginLinkBox name={player.name} loginLink={regeneration.result.login_link} />
       )}
-      {regeneration.error && <p className="text-red-700">{regeneration.error.message}</p>}
-      {deletion.error && <p className="text-red-700">{deletion.error.message}</p>}
+      {regeneration.error && <p className="text-danger">{regeneration.error.message}</p>}
+      {deletion.error && <p className="text-danger">{deletion.error.message}</p>}
     </li>
   );
 }

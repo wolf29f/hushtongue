@@ -120,13 +120,13 @@ export function TextInput({
           aria-activedescendant={suggestions.length > 0 ? `suggestion-${highlighted}` : undefined}
           placeholder={label}
           rows={4}
-          className="w-full rounded border border-gray-300 px-3 py-2"
+          className="w-full rounded border border-edge px-3 py-2"
         />
         {suggestions.length > 0 && (
           <div
             style={{ top: anchor.top + anchor.height, left: anchor.left }}
             // min-w-40 is the 160 px kept inside the field
-            className="absolute z-10 flex max-w-64 min-w-40 flex-col rounded border border-gray-300 bg-white py-1 shadow-lg"
+            className="absolute z-10 flex max-w-64 min-w-40 flex-col rounded border border-edge bg-surface py-1 shadow-lg"
           >
             <ul id="suggestions" role="listbox" aria-label="Suggestions">
               {suggestions.map((suggestion, index) => (
@@ -142,19 +142,19 @@ export function TextInput({
                     // Keeps the focus in the text
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => accept(suggestion.text)}
-                    className={`w-full px-3 py-2 text-left ${index === highlighted ? "bg-blue-700 text-white" : "hover:bg-gray-100"}`}
+                    className={`w-full px-3 py-2 text-left ${index === highlighted ? "bg-primary text-on-primary" : "hover:bg-surface-hover"}`}
                   >
                     {suggestion.parts.join("·")}
                   </button>
                 </li>
               ))}
               {current?.more && (
-                <li aria-label="Autres suggestions" className="px-3 text-gray-500">
+                <li aria-label="Autres suggestions" className="px-3 text-faint">
                   …
                 </li>
               )}
             </ul>
-            <p className="border-t border-gray-200 px-3 pt-1 text-xs text-gray-500">
+            <p className="border-t border-line px-3 pt-1 text-xs text-faint">
               Entrée ou Tab pour compléter, ↑ ↓ pour choisir, Échap pour fermer
             </p>
           </div>
@@ -165,13 +165,13 @@ export function TextInput({
         <button
           type="button"
           onClick={paste}
-          className="self-start rounded border border-gray-300 px-3 py-2 hover:bg-gray-100"
+          className="self-start rounded border border-edge px-3 py-2 hover:bg-surface-hover"
         >
           Coller
         </button>
       )}
       {pasteRefused && (
-        <p className="text-sm text-red-700">
+        <p className="text-sm text-danger">
           Le presse-papiers n'est pas accessible : collez avec le clavier ou un appui long.
         </p>
       )}

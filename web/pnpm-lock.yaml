@@ -175,6 +175,24 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/alegreya-sans':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/cormorant-garamond':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/lora':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/manrope':
+        specifier: 5.3.2
+        version: 5.3.2
+      '@fontsource/nunito':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/pt-serif':
+        specifier: 5.3.1
+        version: 5.3.1
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -250,6 +268,24 @@ packages:
 
   '@emnapi/wasi-threads@2.2.0':
     resolution: {integrity: sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw==}
+
+  '@fontsource/alegreya-sans@5.3.1':
+    resolution: {integrity: sha512-EH/iPckWBdlqaMAmm3nnr8JSa/7uFQ+3SzEpSM9ATPz7tHI06Ik4NPkYS/U3c7SpS3GAU3LBR6i4qADLPnChKg==}
+
+  '@fontsource/cormorant-garamond@5.3.1':
+    resolution: {integrity: sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==}
+
+  '@fontsource/lora@5.3.1':
+    resolution: {integrity: sha512-0hXt42iaD/kCVHxBi5Txxc09vHsaAvOAaaFkVNmEYRcrccfdbYyJjBts2A6HjTuD+2MkThQM3O7UVAoIBR3nXg==}
+
+  '@fontsource/manrope@5.3.2':
+    resolution: {integrity: sha512-XoKwTV3pk08nYlKOwqAIbKeqVUvAy5pmnZU2QzV4L7Jg1V9oyhGeXK23/+OeW80BEdmssChwp+uw1Tl2FGtJDQ==}
+
+  '@fontsource/nunito@5.3.1':
+    resolution: {integrity: sha512-3/rJbalkzyF1Hj6lXnS15AJc+B8fLWLmSGtseDLYFKaNyamJXz6fMNUMbvpnkAQShRaLiS+su5t7oap4UpvlIA==}
+
+  '@fontsource/pt-serif@5.3.1':
+    resolution: {integrity: sha512-WHWFBg0mjGgXO/bhlkWl00CEhB+fCnbp7Jf9mWNiOW82uywFhhTtAkUH7S3lIyMPW+SUdvSp1BtFP3gsrZevpQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1357,6 +1393,18 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
+
+  '@fontsource/alegreya-sans@5.3.1': {}
+
+  '@fontsource/cormorant-garamond@5.3.1': {}
+
+  '@fontsource/lora@5.3.1': {}
+
+  '@fontsource/manrope@5.3.2': {}
+
+  '@fontsource/nunito@5.3.1': {}
+
+  '@fontsource/pt-serif@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

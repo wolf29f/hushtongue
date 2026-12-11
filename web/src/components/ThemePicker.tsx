@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useSettings } from "../settings.ts";
-import { saveTheme, type Theme, themes, themeToShow } from "../theme.ts";
+import { applyTheme, saveTheme, type Theme, themes, themeToShow } from "../theme.ts";
 
 /** ThemePicker lets the user pick the theme, remembered on this browser. */
 export function ThemePicker() {
@@ -9,6 +9,7 @@ export function ThemePicker() {
 
   function pick(picked: Theme) {
     saveTheme(picked);
+    applyTheme(picked);
     setTheme(picked);
   }
 
@@ -18,7 +19,7 @@ export function ThemePicker() {
       <select
         value={theme}
         onChange={(e) => pick(e.target.value as Theme)}
-        className="rounded border border-gray-300 px-1 py-2"
+        className="rounded border border-edge px-1 py-2"
       >
         {themes.map((option) => (
           <option key={option.id} value={option.id}>

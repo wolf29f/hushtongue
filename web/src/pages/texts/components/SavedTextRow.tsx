@@ -29,7 +29,7 @@ export function SavedTextRow({
       <div className="flex items-baseline gap-2">
         <Link
           to={`/?${new URLSearchParams({ text: String(savedText.id), lang: savedText.lang })}`}
-          className="min-w-0 flex-1 truncate font-medium text-blue-700 hover:underline"
+          className="min-w-0 flex-1 truncate font-medium text-link hover:underline"
         >
           {savedText.content}
         </Link>
@@ -38,16 +38,16 @@ export function SavedTextRow({
           onClick={() => void remove()}
           disabled={deletion.pending}
           aria-label="Supprimer le texte"
-          className="rounded px-2 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+          className="rounded px-2 py-2 text-sm text-danger hover:bg-danger-soft disabled:opacity-50"
         >
           Supprimer
         </button>
       </div>
-      {savedText.note && <p className="text-sm text-gray-600 italic">{savedText.note}</p>}
-      <p className="text-sm text-gray-500">
+      {savedText.note && <p className="text-sm text-muted italic">{savedText.note}</p>}
+      <p className="text-sm text-faint">
         {languages[savedText.lang]} · {formatDateTime(savedText.updated_at)}
       </p>
-      {deletion.error && <p className="text-sm text-red-700">{deletion.error.message}</p>}
+      {deletion.error && <p className="text-sm text-danger">{deletion.error.message}</p>}
     </li>
   );
 }

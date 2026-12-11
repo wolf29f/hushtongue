@@ -27,11 +27,11 @@ export function LoginLinkPage() {
       <h1 className="text-3xl font-semibold">hushtongue</h1>
       {error ? (
         <>
-          <p className="text-red-700">{error}</p>
-          <p className="text-gray-600">Demandez un nouveau lien au MJ.</p>
+          <p className="text-danger">{error}</p>
+          <p className="text-muted">Demandez un nouveau lien au MJ.</p>
         </>
       ) : (
-        <p className="text-gray-500">Connexion…</p>
+        <p className="text-faint">Connexion…</p>
       )}
     </main>
   );

@@ -34,7 +34,9 @@ export function TextsPage() {
   return (
     <div className="flex flex-col gap-4">
       <title>Textes · hushtongue</title>
-      <h1 className="text-2xl font-semibold">Textes</h1>
+      <header className="page-header" data-page="texts">
+        <h1 className="text-2xl font-semibold">Textes</h1>
+      </header>
       <input
         type="search"
         ref={field}
@@ -42,23 +44,25 @@ export function TextsPage() {
         onChange={(e) => filter(e.target.value)}
         aria-label="Chercher dans les textes et leurs notes"
         placeholder="Chercher dans les textes et leurs notes"
-        className="rounded border border-gray-300 px-3 py-2"
+        className="rounded border border-edge px-3 py-2"
       />
-      {texts.error && <p className="text-red-700">{texts.error}</p>}
+      {texts.error && <p className="text-danger">{texts.error}</p>}
       {texts.data.length === 0 && search && (
-        <p className="text-gray-600">Aucun texte ni note ne contient « {search} ».</p>
+        <p className="empty-state text-muted" data-empty="search">
+          Aucun texte ni note ne contient « {search} ».
+        </p>
       )}
       {texts.data.length === 0 && !search && (
-        <p className="text-gray-600">
+        <p className="empty-state text-muted" data-empty="texts">
           Aucun texte mémorisé. Mémorisez-en un depuis la page{" "}
-          <Link to="/" className="text-blue-700 underline">
+          <Link to="/" className="text-link underline">
             Traduction
           </Link>
           .
         </p>
       )}
       {texts.data.length > 0 && (
-        <ul className="divide-y divide-gray-200 border-y border-gray-200">
+        <ul className="divide-y divide-line border-y border-line">
           {texts.data.map((text) => (
             <SavedTextRow key={text.id} savedText={text} onDeleted={texts.reload} />
           ))}

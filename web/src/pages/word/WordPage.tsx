@@ -90,7 +90,7 @@ function WordSheet({ id }: { id: number }) {
       <div className="flex flex-col gap-1">
         <Link
           to={`/dictionary?lang=${word.lang}`}
-          className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
+          className="rounded px-2 py-2 text-sm text-link hover:bg-surface-hover"
         >
           ← Dictionnaire
         </Link>
@@ -103,18 +103,18 @@ function WordSheet({ id }: { id: number }) {
               aria-label="Texte du mot"
               required
               autoFocus
-              className="min-w-0 flex-1 rounded border border-gray-300 px-3 py-1 text-xl"
+              className="min-w-0 flex-1 rounded border border-edge px-3 py-1 text-xl"
             />
             <button
               type="submit"
-              className="rounded bg-blue-700 px-3 py-1 font-medium text-white hover:bg-blue-800"
+              className="rounded bg-primary px-3 py-1 font-medium text-on-primary hover:bg-primary-hover"
             >
               Renommer
             </button>
             <button
               type="button"
               onClick={() => setEditingText(false)}
-              className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-100"
+              className="rounded border border-edge px-3 py-1 hover:bg-surface-hover"
             >
               Annuler
             </button>
@@ -126,14 +126,14 @@ function WordSheet({ id }: { id: number }) {
               type="button"
               onClick={() => setEditingText(true)}
               disabled={renaming.pending}
-              className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100 disabled:opacity-50"
+              className="rounded px-2 py-2 text-sm text-link hover:bg-surface-hover disabled:opacity-50"
             >
               Renommer
             </button>
           </div>
         )}
         {mergeID ? (
-          <div className="flex flex-wrap items-center gap-2 rounded border border-amber-300 bg-amber-50 p-3">
+          <div className="flex flex-wrap items-center gap-2 rounded border border-warning-edge bg-warning-soft p-3">
             <span className="flex-1">
               {renaming.error?.message} Fusionner les deux mots ? Leurs traductions seront
               regroupées.
@@ -142,24 +142,24 @@ function WordSheet({ id }: { id: number }) {
               type="button"
               onClick={() => void merging.run(mergeID)}
               disabled={merging.pending}
-              className="rounded bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+              className="rounded bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
             >
               Fusionner
             </button>
             <button
               type="button"
               onClick={() => renaming.reset()}
-              className="rounded border border-gray-300 px-3 py-2 text-sm hover:bg-white"
+              className="rounded border border-edge px-3 py-2 text-sm hover:bg-surface"
             >
               Annuler
             </button>
-            {merging.error && <p className="w-full text-red-700">{merging.error.message}</p>}
+            {merging.error && <p className="w-full text-danger">{merging.error.message}</p>}
           </div>
         ) : (
-          renaming.error && <p className="text-red-700">{renaming.error.message}</p>
+          renaming.error && <p className="text-danger">{renaming.error.message}</p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 text-gray-600">
+        <div className="flex flex-wrap items-center gap-2 text-muted">
           <span>{settings.languages[word.lang]},</span>
           {gm ? (
             <div role="group" aria-label="Type du mot" className="flex">
@@ -170,7 +170,7 @@ function WordSheet({ id }: { id: number }) {
                   onClick={() => void changeKind(kind)}
                   disabled={kindChange.pending || kind === word.kind}
                   aria-pressed={kind === word.kind}
-                  className="border border-gray-300 px-3 py-2 text-sm not-first:-ml-px first:rounded-l last:rounded-r hover:bg-gray-100 disabled:hover:bg-transparent aria-pressed:border-blue-700 aria-pressed:bg-blue-700 aria-pressed:text-white"
+                  className="border border-edge px-3 py-2 text-sm not-first:-ml-px first:rounded-l last:rounded-r hover:bg-surface-hover disabled:hover:bg-transparent aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-on-primary"
                 >
                   {kindLabels[kind]}
                 </button>
@@ -181,7 +181,7 @@ function WordSheet({ id }: { id: number }) {
           )}
         </div>
         {kindChange.error && (
-          <p className="text-red-700">
+          <p className="text-danger">
             {kindChange.error.message}{" "}
             {kindCollisionID && (
               <Link to={`/dictionary/${kindCollisionID}`} className="underline">
@@ -190,7 +190,7 @@ function WordSheet({ id }: { id: number }) {
             )}
           </p>
         )}
-        {sheet.error && <p className="text-red-700">{sheet.error}</p>}
+        {sheet.error && <p className="text-danger">{sheet.error}</p>}
       </div>
 
       <section className="flex flex-col gap-3">
@@ -199,7 +199,7 @@ function WordSheet({ id }: { id: number }) {
           {search === null && (
             <Link
               to="?search="
-              className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
+              className="rounded px-2 py-2 text-sm text-link hover:bg-surface-hover"
             >
               Ajouter une traduction
             </Link>
@@ -207,7 +207,7 @@ function WordSheet({ id }: { id: number }) {
           {gm && word.lang === langSource && (
             <Link
               to={`/dictionary/${word.id}/translation-proposals`}
-              className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
+              className="rounded px-2 py-2 text-sm text-link hover:bg-surface-hover"
             >
               Générer une traduction
             </Link>
@@ -224,9 +224,9 @@ function WordSheet({ id }: { id: number }) {
         )}
 
         {word.translations.length === 0 ? (
-          <p className="text-gray-600">Aucune traduction.</p>
+          <p className="text-muted">Aucune traduction.</p>
         ) : (
-          <ul className="divide-y divide-gray-200 border-y border-gray-200">
+          <ul className="divide-y divide-line border-y border-line">
             {word.translations.map((translation) => (
               <TranslationRow
                 key={translation.id}
@@ -243,11 +243,11 @@ function WordSheet({ id }: { id: number }) {
           type="button"
           onClick={remove}
           disabled={deletion.pending}
-          className="rounded border border-red-300 px-3 py-2 text-red-700 hover:bg-red-50 disabled:opacity-50"
+          className="rounded border border-danger-edge px-3 py-2 text-danger hover:bg-danger-soft disabled:opacity-50"
         >
           Supprimer le mot
         </button>
-        {deletion.error && <p className="text-red-700">{deletion.error.message}</p>}
+        {deletion.error && <p className="text-danger">{deletion.error.message}</p>}
       </div>
     </div>
   );

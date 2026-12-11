@@ -83,7 +83,9 @@ export function DictionaryPage() {
   return (
     <div className="flex flex-col gap-4">
       <title>Dictionnaire · hushtongue</title>
-      <h1 className="text-2xl font-semibold">Dictionnaire</h1>
+      <header className="page-header" data-page="dictionary">
+        <h1 className="text-2xl font-semibold">Dictionnaire</h1>
+      </header>
       <ImportForm onImported={words.reload} />
 
       <nav className="flex gap-2">
@@ -93,8 +95,8 @@ export function DictionaryPage() {
             to={`?${new URLSearchParams({ lang: language, search })}`}
             className={
               language === lang
-                ? "rounded bg-blue-700 px-3 py-1 font-medium text-white"
-                : "rounded border border-gray-300 px-3 py-1 hover:bg-gray-100"
+                ? "rounded bg-primary px-3 py-1 font-medium text-on-primary"
+                : "rounded border border-edge px-3 py-1 hover:bg-surface-hover"
             }
           >
             {settings.languages[language]}
@@ -113,45 +115,45 @@ export function DictionaryPage() {
           aria-label="Chercher ou ajouter un mot"
           placeholder="Chercher ou ajouter un mot"
           required
-          className="min-w-0 flex-1 rounded border border-gray-300 px-3 py-2"
+          className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
         />
         <button
           type="submit"
           disabled={addition.pending}
-          className="rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+          className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           Ajouter
         </button>
       </form>
-      {addition.error && <p className="text-red-700">{addition.error.message}</p>}
+      {addition.error && <p className="text-danger">{addition.error.message}</p>}
       {shown.data && (
-        <p className="rounded border border-green-300 bg-green-50 px-3 py-2">
+        <p className="rounded border border-success-edge bg-success-soft px-3 py-2">
           « {shown.data.text} » {added ? "ajouté" : "existe déjà"}.{" "}
-          <Link to={`/dictionary/${shown.data.id}`} className="font-medium text-blue-700 underline">
+          <Link to={`/dictionary/${shown.data.id}`} className="font-medium text-link underline">
             Ouvrir la fiche
           </Link>
         </p>
       )}
 
       {/* The field stays while the list is read, to keep the focus */}
-      {words.error && <p className="text-red-700">{words.error}</p>}
+      {words.error && <p className="text-danger">{words.error}</p>}
       {!words.data ? (
-        !words.error && <p className="text-gray-500">Chargement…</p>
+        !words.error && <p className="text-faint">Chargement…</p>
       ) : words.data.words.length === 0 ? (
-        <p className="text-gray-600">
+        <p className="empty-state text-muted" data-empty={search ? "search" : "dictionary"}>
           {search ? `Aucun mot ne contient « ${search} ». Entrée l'ajoute.` : "Aucun mot."}
         </p>
       ) : (
-        <ul className="divide-y divide-gray-200 border-y border-gray-200">
+        <ul className="divide-y divide-line border-y border-line">
           {words.data.words.map((word) => (
             <li key={word.id}>
               <Link
                 to={`/dictionary/${word.id}`}
-                className={`flex items-baseline gap-2 px-1 py-2 hover:bg-gray-50 ${word.id === shown.data?.id ? "bg-green-50" : ""}`}
+                className={`flex items-baseline gap-2 px-1 py-2 hover:bg-surface-muted ${word.id === shown.data?.id ? "bg-success-soft" : ""}`}
               >
                 {word.text}
                 {word.kind !== kindRoot && (
-                  <span className="text-sm text-gray-500">{kindLabels[word.kind]}</span>
+                  <span className="text-sm text-faint">{kindLabels[word.kind]}</span>
                 )}
               </Link>
             </li>

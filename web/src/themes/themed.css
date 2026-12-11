@@ -1,0 +1,224 @@
+/*
+ * What the grimoire, druidic and arcane themes share. Each theme's theme.css
+ * gives the fonts, colors and pictures these rules use. The white look has
+ * none of it.
+ */
+
+.theme-icon {
+  display: none;
+}
+
+/* :where keeps the specificity low, for a theme's own rules to win */
+:root:where([data-theme]:not([data-theme="white"])) {
+  --color-ink-soft: var(--color-ink);
+  --color-surface-muted: var(--color-field);
+  --color-faint: color-mix(in srgb, var(--color-muted) 85%, var(--color-page));
+  --color-fainter: color-mix(in srgb, var(--color-muted) 65%, var(--color-page));
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 12%, transparent);
+  --color-danger-edge: color-mix(in srgb, var(--color-danger) 55%, transparent);
+  --color-success-soft: color-mix(in srgb, var(--color-success) 12%, transparent);
+  --color-success-edge: color-mix(in srgb, var(--color-success) 55%, transparent);
+  --color-selected: color-mix(in srgb, var(--color-success) 22%, transparent);
+  --color-on-selected: var(--color-heading);
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 12%, transparent);
+  --color-warning-edge: color-mix(in srgb, var(--color-warning) 55%, transparent);
+
+  /* In the base layer, so that the components' utilities win */
+  @layer base {
+    & body {
+      font-family: var(--font-body);
+      color: var(--color-ink);
+      background: var(--color-page) var(--texture-background) repeat;
+    }
+    & :is(h1, h2) {
+      font-family: var(--font-heading);
+      color: var(--color-heading);
+    }
+    & :is(input, textarea, select) {
+      background-color: var(--color-field);
+    }
+  }
+
+  & .theme-icon {
+    display: inline-block;
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    background: var(--icon-image, none) center / contain no-repeat;
+  }
+  & [data-icon="translation"] {
+    --icon-image: var(--icon-translation);
+  }
+  & [data-icon="dictionary"] {
+    --icon-image: var(--icon-dictionary);
+  }
+  & [data-icon="texts"] {
+    --icon-image: var(--icon-texts);
+  }
+  & [data-icon="players"] {
+    --icon-image: var(--icon-players);
+  }
+
+  /* The menu: a bar on top, unless the theme moves it */
+  & .app-header {
+    color: var(--color-on-nav);
+    background: var(--color-nav) var(--texture-navigation) repeat;
+    border-bottom: 1px solid var(--color-ornament);
+  }
+  & .app-bar {
+    max-width: 72rem;
+  }
+  & .app-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-heading);
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+  & .app-brand::before {
+    content: "";
+    width: 2.5rem;
+    height: 2.5rem;
+    background: var(--brand-emblem) center / contain no-repeat;
+  }
+  & .app-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.7rem;
+    color: inherit;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+  }
+  & .app-nav a:hover {
+    background: #ffffff15;
+  }
+  & .app-nav a[aria-current="page"] {
+    color: var(--color-on-nav-active);
+    background: var(--gradient-nav-active);
+    border-color: var(--color-ornament);
+  }
+  & .app-nav .theme-icon {
+    filter: var(--nav-icon-filter, none);
+  }
+  & .app-account {
+    color: inherit;
+  }
+  & .app-account :is(span, button, select) {
+    color: inherit;
+  }
+  & .app-account :is(button, select) {
+    background: transparent;
+    border-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+  & .app-account button:hover {
+    background: #ffffff15;
+  }
+  & .app-account option {
+    color: var(--color-ink);
+    background: var(--color-surface);
+  }
+
+  /* The page: a textured panel with ornate corners */
+  & .app-main {
+    position: relative;
+    isolation: isolate;
+    width: min(48rem, 100% - 1rem);
+    margin: 1.5rem auto 2rem;
+    padding: clamp(1rem, 3vw, 1.75rem);
+    background: var(--color-surface) var(--texture-surface) repeat;
+    border: 1px solid var(--color-panel-edge);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-surface);
+  }
+  & .app-main::before,
+  & .app-main::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 3.5rem;
+    height: 3.5rem;
+    background: var(--ornament-corner) center / contain no-repeat;
+    opacity: 0.6;
+    pointer-events: none;
+  }
+  & .app-main::before {
+    left: 0.2rem;
+    bottom: 0.2rem;
+  }
+  & .app-main::after {
+    right: 0.2rem;
+    top: 0.2rem;
+    transform: rotate(180deg);
+  }
+  @media (max-width: 40rem) {
+    & .app-main::before,
+    & .app-main::after {
+      display: none;
+    }
+  }
+
+  /* The title of a page, beside its illustration */
+  & .page-header {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    min-height: 7.5rem;
+  }
+  & .page-header h1 {
+    max-width: 65%;
+    font-size: 2rem;
+  }
+  & .page-header::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -0.5rem;
+    right: 0;
+    bottom: -0.5rem;
+    width: min(35%, 10rem);
+    background: var(--page-art) right center / contain no-repeat;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+  & [data-page="translation"] {
+    --page-art: var(--illustration-translation);
+  }
+  & [data-page="dictionary"] {
+    --page-art: var(--illustration-dictionary);
+  }
+  & [data-page="texts"] {
+    --page-art: var(--illustration-texts);
+  }
+  & [data-page="players"] {
+    --page-art: var(--illustration-players);
+  }
+
+  /* An empty list, under an illustration */
+  & .empty-state {
+    padding: 0.5rem 1rem 1rem;
+    text-align: center;
+  }
+  & .empty-state::before {
+    content: "";
+    display: block;
+    width: min(15rem, 85%);
+    height: 9rem;
+    margin: 0 auto 0.75rem;
+    background: var(--empty-art) center / contain no-repeat;
+  }
+  & [data-empty="dictionary"] {
+    --empty-art: var(--illustration-empty-dictionary);
+  }
+  & [data-empty="search"] {
+    --empty-art: var(--illustration-empty-search);
+  }
+  & [data-empty="texts"] {
+    --empty-art: var(--illustration-empty-texts);
+  }
+  & [data-empty="players"] {
+    --empty-art: var(--illustration-empty-players);
+  }
+}

@@ -1,8 +1,8 @@
 import type { Proposal, TranslationPart } from "../api/proposals.ts";
 
 // A con part already in the dictionary, or generated, marked besides its color
-const knownStyle = "text-green-700";
-const generatedStyle = "text-red-700 italic";
+const knownStyle = "text-success";
+const generatedStyle = "text-danger italic";
 
 /** ProposalList lists the ways to translate the source word wordID, best first, to apply one. */
 export function ProposalList({
@@ -18,12 +18,12 @@ export function ProposalList({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <p className="flex flex-wrap gap-x-4 text-sm text-gray-600">
+      <p className="flex flex-wrap gap-x-4 text-sm text-muted">
         <span>Décomposition → traduction, la meilleure d'abord :</span>
         <span className={knownStyle}>déjà au dictionnaire</span>
         <span className={generatedStyle}>générée</span>
       </p>
-      <ul className="divide-y divide-gray-200 border-y border-gray-200">
+      <ul className="divide-y divide-line border-y border-line">
         {proposals.map((proposal, index) => {
           const [first] = proposal.parts;
           // The word's current translation, proposed first
@@ -37,7 +37,7 @@ export function ProposalList({
               <span className="min-w-32">
                 {proposal.parts.map((part) => part.source.text).join(" + ")}
               </span>
-              <span aria-hidden="true" className="text-gray-400">
+              <span aria-hidden="true" className="text-fainter">
                 →
               </span>
               <span className="flex-1">
@@ -50,19 +50,19 @@ export function ProposalList({
                   </span>
                 ))}
                 {proposal.homonyms.length > 0 && (
-                  <span className="ml-3 text-sm text-amber-800">
+                  <span className="ml-3 text-sm text-warning">
                     ⚠ homonyme de {proposal.homonyms.map((homonym) => `« ${homonym} »`).join(", ")}
                   </span>
                 )}
               </span>
               {current ? (
-                <span className="text-sm text-gray-500">traduction actuelle</span>
+                <span className="text-sm text-faint">traduction actuelle</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => onApply(proposal.parts)}
                   disabled={busy}
-                  className="rounded border border-gray-300 px-3 py-2 text-sm hover:bg-gray-100 disabled:opacity-50"
+                  className="rounded border border-edge px-3 py-2 text-sm hover:bg-surface-hover disabled:opacity-50"
                 >
                   Appliquer
                 </button>
