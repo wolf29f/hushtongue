@@ -24,3 +24,18 @@ export function regenerateLoginLink(id: number): Promise<{ login_link: string }>
 export function deletePlayer(id: number): Promise<void> {
   return request("DELETE", `/players/${id}`);
 }
+
+/** PlayerVocabulary sorts con words by what a player noted of them. */
+export type PlayerVocabulary = Player & {
+  translated: string[];
+  untranslated: string[];
+  unknown: string[];
+};
+
+/** readPlayersVocabulary tells, for each player, which of the con words they know. */
+export function readPlayersVocabulary(
+  words: string[],
+  signal?: AbortSignal,
+): Promise<{ players: PlayerVocabulary[] }> {
+  return request("QUERY", "/players/vocabulary", { words }, signal);
+}

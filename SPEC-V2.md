@@ -76,6 +76,7 @@ One term per notion, in the spec, the interface and the code; a name never means
 - A completion is suggested once, from its first source: a root `remer` hides `re·mer`.
 - A suggestion lists its parts, separated by a middle dot (`·`) in the list; the word being typed keeps an apostrophe, a hyphen or an underscore typed right after it (`pas_`); choosing it replaces that word with the parts glued together, with the dictionary's spelling. A compound typed this way stays unknown until it's added to the dictionary: nothing is added on the user's behalf.
 - A translation's note: on hover of each translation, and under the token for the chosen translation, so that it also reads on a touch screen.
+- Players' vocabulary (GM): under the translated text, one row per player with how many of the text's con words they noted with a translation, a gauge of the three statuses told apart by their fill (full, hatched, empty) rather than by color alone, and the words they noted without translation and those they don't know. The con words are the typed words of a conlang text, or the chosen translations of a source text, the untranslated words and the symbols left out. It reads only the players' roots: a compound or a word spelled otherwise counts as unknown.
 - Keyboard shortcuts: moving through the suggestions, choosing the translations, `+` to add one, Delete to delete it; every action stays doable with a mouse or a finger.
 
 ## Generation (GM)
@@ -123,7 +124,7 @@ Each user exports their dictionary from v1 (`v1.1.0`), then imports it once logg
 ## Isolation between users
 
 - The user is an explicit parameter of each call to the store and the services, after the `context.Context` (`Word(ctx, userID, id)`, `composer.Propose(ctx, userID, wordID)`…). The server takes it from the session.
-- Every SQL query filters by `user_id`, those by id included: another user's id is treated as missing (`storage.ErrNotFound`, `404`).
+- Every SQL query filters by `user_id`, those by id included: another user's id is treated as missing (`storage.ErrNotFound`, `404`) The one exception reads every player's dictionary for the GM: `LookupPlayersRoots`, behind a GM route.
 - Required tests: for each method taking an id, a user can neither read nor modify another user's word, translation or text.
 
 ## API
@@ -139,6 +140,7 @@ JSON under `/api`, authenticated by the session cookie: `401` without a session,
 - Words: `GET /api/words?lang=&search=&page=` (alphabetical order of the normalized form, optional `search` ignoring case and accents, pages of 50; `{"words", "total", "pages"}`, the count and the page sent together with `pgx.Batch`), `POST /api/words` (a root), `GET /api/words/{id}` (the sheet, with the translations' origin and note), `DELETE /api/words/{id}`, `PUT /api/words/{id}/text` (renames), `PUT /api/words/{id}/kind` (GM), `POST /api/words/{id}/merge` (`{"into"}`). Each modifiable field of a word has its own `PUT` route, as their rules differ: the kind change thus keeps its role check on the route. An action doing more than changing a field, like the merge, is a `POST`.
 - Translations: `POST /api/words/{id}/translations`, with `{"word_id"}` for an existing word or `{"text"}` for the root of the other language spelled so, created when missing; `PUT /api/translations/{id}/note` (`{"note"}`, an empty note removes it); `DELETE /api/translations/{id}`. Each translation tells whether its word is a symbol, to glue to the previous token.
 - Generation (GM): `GET /api/words/{id}/translation-proposals` returns `{"proposals": [{"parts": [{"kind", "source": {"id", "text"}, "con": {"id", "text"}}], "homonyms": [...]}]}`, the best first, without `id` for a word not stored yet; a conlang word gives an `invalid_request`. `POST /api/words/{id}/translation-proposals/apply` receives `{"parts"}` as listed: generation being deterministic, the server computes the proposals again and refuses parts that no longer make one.
+- Players' vocabulary (GM): `QUERY /api/players/vocabulary` receives `{"words"}`, con words, and returns `{"players": [{"id", "name", "translated", "untranslated", "unknown"}]}`: for each player, in creation order, the words they noted with a translation, without one, and those missing from their dictionary, as con roots. A word is listed once per normalized form, spelled as first sent, in the order sent.
 - Translation: `QUERY /api/tokens` (`{"lang", "text"}`) returns the tokens, each with the whitespace before it, its status, its root (`root_id`) and its translations, read in one query (`normalized = ANY($1)`). `QUERY` (RFC 10008) is the safe method with a body: the reverse proxy must let it through (Traefik 3.8 and later). `GET /api/suggestions?lang=&search=` returns `{"suggestions": [{"text", "parts"}], "more"}`, `text` being the completion and `parts` the texts of its words, one for a root alone; it lowers the `pg_trgm` threshold to 0.3: at 0.6, a single letter finds nothing.
 - Texts: `GET/POST /api/texts`, `GET/PUT/DELETE /api/texts/{id}`. `POST` and `PUT` receive `{"lang", "content", "note"}`; `PUT` replaces the whole text, its fields having no rules of their own. An unknown language or an empty content give an `invalid_request`. A text is returned as `{"id", "lang", "content", "note", "created_at", "updated_at"}`; `GET /api/texts?search=` returns `{"texts"}`, the last saved first, filtered by the optional `search`.
 - Import: `POST /api/import`, `{"file": "<export file in base64>"}`, in JSON like every modifying request. The file stays an opaque document, read with its own validation (`format`, `version`, words and translations), and the envelope can take options later. The response counts what the import added: `{"words_added", "translations_added"}`.
@@ -212,7 +214,6 @@ hushtongue/
 
 ## Future ideas
 
-- The GM sees a player's dictionary, read-only or by impersonating them.
 - English interface, besides French.
 - Better UX and UI.
 - An optional title for a saved text.

@@ -242,6 +242,7 @@ func TestPlayersRequireGM(t *testing.T) {
 		{http.MethodPost, "/api/players"},
 		{http.MethodPost, path + "/login-link"},
 		{http.MethodDelete, path},
+		{"QUERY", "/api/players/vocabulary"},
 	}
 	for _, route := range routes {
 		t.Run(route.method+" "+route.path, func(t *testing.T) {
@@ -506,5 +507,10 @@ func TestTokens(t *testing.T) {
 	}
 	if w := serve(s, http.MethodGet, "/api/suggestions?lang=source&search=me", "", gm); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"text":"mer"`) {
 		t.Errorf("suggestions = %d %s, want 200 with mer", w.Code, w.Body)
+	}
+	playerCookie := sessionCookieOf(loginWithLink(s, createPlayer(t, s, gm, "Ana").LoginLink))
+	addWord(t, s, playerCookie, "con", "ailo")
+	if w := serve(s, "QUERY", "/api/players/vocabulary", `{"words": ["ailo", "vora"]}`, gm); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"name":"Ana","translated":[],"untranslated":["ailo"],"unknown":["vora"]`) {
+		t.Errorf("players vocabulary = %d %s, want 200 with Ana's ailo untranslated", w.Code, w.Body)
 	}
 }

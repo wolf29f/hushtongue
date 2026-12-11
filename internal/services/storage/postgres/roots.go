@@ -45,6 +45,38 @@ func (s *Store) LookupRoots(ctx context.Context, userID int, language string, no
 	return sheets, nil
 }
 
+// LookupPlayersRoots returns, for each player in creation order, their con
+// roots among the normalized forms. It reads every player's dictionary: it
+// serves the GM only.
+func (s *Store) LookupPlayersRoots(ctx context.Context, normalized []string) ([]storage.PlayerRoots, error) {
+	rows, err := s.pool.Query(ctx,
+		"SELECT u.id, u.name, u.role, w.normalized, EXISTS (SELECT FROM translations t WHERE t.con_word_id = w.id) FROM users u "+
+			"LEFT JOIN words w ON w.user_id = u.id AND w.lang = 'con' AND w.kind = 'root' AND w.normalized = ANY($1) "+
+			"WHERE u.role = 'player' ORDER BY u.id",
+		normalized,
+	)
+	if err != nil {
+		return nil, err
+	}
+	var players []storage.PlayerRoots
+	var player storage.User
+	var form *string // null for a player without any of the roots
+	var translated bool
+	_, err = pgx.ForEachRow(rows, []any{&player.ID, &player.Name, &player.Role, &form, &translated}, func() error {
+		if len(players) == 0 || players[len(players)-1].Player.ID != player.ID {
+			players = append(players, storage.PlayerRoots{Player: player, Translated: make(map[string]bool)})
+		}
+		if form != nil {
+			players[len(players)-1].Translated[*form] = translated
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return players, nil
+}
+
 // SuggestRoots returns up to limit roots of language close to search, the
 // start of a word, best first, and whether more were left out. A root ranks
 // by the similarity of search with its closest part, then the shorter first,
