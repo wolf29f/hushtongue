@@ -15,3 +15,7 @@ test("an unknown stored theme falls back to the instance's default", () => {
   localStorage.setItem("hushtongue.theme", "pink");
   expect(themeToShow("arcane")).toBe("arcane");
 });
+
+test("an unknown default shows white", () => {
+  expect(themeToShow("pink")).toBe("white");
+});

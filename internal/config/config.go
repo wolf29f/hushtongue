@@ -16,8 +16,8 @@ import (
 // global rate limit.
 const minGMPasswordLength = 12
 
-// Themes are the ids of the themes the front offers; white is the plain
-// look, without a theme.
+// Themes are the ids of the themes the front offers, as listed in
+// web/src/theme.ts; white is the plain look, without a theme.
 var Themes = []string{"white", "grimoire", "druidic", "arcane"}
 
 // Version is the app version, set at build time with
