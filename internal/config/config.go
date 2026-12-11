@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/caarlos0/env/v11"
@@ -13,6 +15,10 @@ import (
 // minGMPasswordLength makes the GM password out of reach of the login's
 // global rate limit.
 const minGMPasswordLength = 12
+
+// Themes are the ids of the themes the front offers; white is the plain
+// look, without a theme.
+var Themes = []string{"white", "grimoire", "druidic", "arcane"}
 
 // Version is the app version, set at build time with
 // -ldflags "-X github.com/wolf29f/hushtongue/internal/config.Version=…".
@@ -34,6 +40,7 @@ type Config struct {
 	PublicURL       *url.URL `env:"HUSHTONGUE_PUBLIC_URL"` // nil when deduced from each request
 	SourceLangLabel string   `env:"HUSHTONGUE_SOURCE_LANG_LABEL" envDefault:"Français"`
 	ConLangLabel    string   `env:"HUSHTONGUE_CON_LANG_LABEL" envDefault:"conLang"`
+	DefaultTheme    string   `env:"HUSHTONGUE_DEFAULT_THEME" envDefault:"white"`
 }
 
 // SecureCookies tells whether the cookies are Secure: always, unless the
@@ -55,6 +62,9 @@ func Load(environment map[string]string) (Config, error) {
 	}
 	if cfg.GMPassword != "" && utf8.RuneCountInString(cfg.GMPassword) < minGMPasswordLength {
 		err = errors.Join(err, fmt.Errorf("HUSHTONGUE_GM_PASSWORD must be at least %d characters long", minGMPasswordLength))
+	}
+	if !slices.Contains(Themes, cfg.DefaultTheme) {
+		err = errors.Join(err, fmt.Errorf("HUSHTONGUE_DEFAULT_THEME %q must be one of %s", cfg.DefaultTheme, strings.Join(Themes, ", ")))
 	}
 	if err != nil {
 		return Config{}, err

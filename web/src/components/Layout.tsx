@@ -4,6 +4,7 @@ import { logout } from "../api/auth.ts";
 import { useAction } from "../lib/useAction.ts";
 import { menuFor } from "../menu.ts";
 import { useSession } from "../session.ts";
+import { ThemePicker } from "./ThemePicker.tsx";
 
 /** Layout shows the menu above the page. */
 export function Layout() {
@@ -46,6 +47,7 @@ export function Layout() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
+            <ThemePicker />
             <span className="text-gray-600">{me!.name}</span>
             <button
               type="button"

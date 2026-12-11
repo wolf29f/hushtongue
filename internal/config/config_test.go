@@ -18,7 +18,7 @@ func TestLoad(t *testing.T) {
 		}
 
 		if cfg.GMUsername != "mj" || cfg.Addr != ":8080" || cfg.PublicURL != nil ||
-			cfg.SourceLangLabel != "Français" || cfg.ConLangLabel != "conLang" {
+			cfg.SourceLangLabel != "Français" || cfg.ConLangLabel != "conLang" || cfg.DefaultTheme != "white" {
 			t.Errorf("Load() = %+v, want the defaults", cfg)
 		}
 	})
@@ -32,6 +32,7 @@ func TestLoad(t *testing.T) {
 			"HUSHTONGUE_ADDR":              "127.0.0.1:9000",
 			"HUSHTONGUE_SOURCE_LANG_LABEL": "English",
 			"HUSHTONGUE_CON_LANG_LABEL":    "Islander",
+			"HUSHTONGUE_DEFAULT_THEME":     "arcane",
 		})
 		if err != nil {
 			t.Fatalf("Load() failed: %v", err)
@@ -39,20 +40,22 @@ func TestLoad(t *testing.T) {
 
 		if cfg.DatabaseURL != "postgres://localhost/hushtongue" || cfg.GMPassword != "correct-horse-battery" ||
 			cfg.GMUsername != "wolf" || cfg.PublicURL.String() != "https://hushtongue.example.com" ||
-			cfg.Addr != "127.0.0.1:9000" || cfg.SourceLangLabel != "English" || cfg.ConLangLabel != "Islander" {
+			cfg.Addr != "127.0.0.1:9000" || cfg.SourceLangLabel != "English" || cfg.ConLangLabel != "Islander" ||
+			cfg.DefaultTheme != "arcane" {
 			t.Errorf("Load() = %+v, want every variable", cfg)
 		}
 	})
 
 	t.Run("lists every missing or invalid variable", func(t *testing.T) {
 		_, err := config.Load(map[string]string{
-			"HUSHTONGUE_PUBLIC_URL": "hushtongue.example.com",
+			"HUSHTONGUE_PUBLIC_URL":    "hushtongue.example.com",
+			"HUSHTONGUE_DEFAULT_THEME": "pink",
 		})
 		if err == nil {
 			t.Fatal("Load() succeeded, want an error")
 		}
 
-		for _, variable := range []string{"DATABASE_URL", "HUSHTONGUE_GM_PASSWORD", "HUSHTONGUE_PUBLIC_URL"} {
+		for _, variable := range []string{"DATABASE_URL", "HUSHTONGUE_GM_PASSWORD", "HUSHTONGUE_PUBLIC_URL", "HUSHTONGUE_DEFAULT_THEME"} {
 			if !strings.Contains(err.Error(), variable) {
 				t.Errorf("Load() error = %q, want it to name %s", err, variable)
 			}
