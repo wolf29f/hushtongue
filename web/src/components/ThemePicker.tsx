@@ -13,19 +13,17 @@ export function ThemePicker() {
   }
 
   return (
-    <label className="flex items-center gap-1">
-      Thème
-      <select
-        value={theme}
-        onChange={(e) => pick(e.target.value as Theme)}
-        className="rounded border border-gray-300 px-1 py-2"
-      >
-        {themes.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+    <select
+      aria-label="Thème"
+      value={theme}
+      onChange={(e) => pick(e.target.value as Theme)}
+      className="rounded border border-gray-300 px-1 py-2"
+    >
+      {themes.map((option) => (
+        <option key={option.id} value={option.id}>
+          {option.label}
+        </option>
+      ))}
+    </select>
   );
 }
