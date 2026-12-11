@@ -35,7 +35,7 @@ export function PlayerVocabularyRow({ player }: { player: PlayerVocabulary }) {
             />
           ))}
       </div>
-      {known === total ? (
+      {total > 0 && known === total ? (
         <p className="text-sm text-success">Tous les mots du texte sont connus.</p>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
