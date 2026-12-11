@@ -1,10 +1,12 @@
 // Package translate tells what the dictionary of the logged in user knows of
-// a typed text, and suggests completions of the word being typed.
+// a typed text, and the players' dictionaries for the GM, and suggests
+// completions of the word being typed.
 package translate
 
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
@@ -16,6 +18,7 @@ import (
 // Store is the storage of the dictionary the handlers need.
 type Store interface {
 	LookupRoots(ctx context.Context, userID int, language string, normalized []string) (map[string]storage.WordSheet, error)
+	LookupPlayersRoots(ctx context.Context, normalized []string) ([]storage.PlayerRoots, error)
 }
 
 // Suggester suggests completions of the word being typed.
@@ -115,6 +118,67 @@ func (h *Handlers) ReadTokens(w http.ResponseWriter, r *http.Request) {
 				Note:   translation.Note,
 			})
 		}
+	}
+	httpapi.WriteJSON(w, http.StatusOK, response)
+}
+
+type playersVocabularyRequest struct {
+	Words []string `json:"words"` // con words
+}
+
+type playerVocabularyResponse struct {
+	ID           int      `json:"id"`
+	Name         string   `json:"name"`
+	Translated   []string `json:"translated"`
+	Untranslated []string `json:"untranslated"`
+	Unknown      []string `json:"unknown"`
+}
+
+type playersVocabularyResponse struct {
+	Players []playerVocabularyResponse `json:"players"`
+}
+
+// ReadPlayersVocabulary serves QUERY /api/players/vocabulary: for each
+// player, the con words they have noted with a translation, without one, and
+// those they don't know. A word is listed once per normalized form, spelled as
+// first sent.
+func (h *Handlers) ReadPlayersVocabulary(w http.ResponseWriter, r *http.Request) {
+	var req playersVocabularyRequest
+	if !httpapi.ReadJSON(w, r, &req) {
+		return
+	}
+
+	var words, normalized []string
+	for _, word := range req.Words {
+		word = strings.TrimSpace(word)
+		form := storage.Normalize(word)
+		if form == "" || slices.Contains(normalized, form) {
+			continue
+		}
+		words = append(words, word)
+		normalized = append(normalized, form)
+	}
+	players, err := h.store.LookupPlayersRoots(r.Context(), normalized)
+	if err != nil {
+		httpapi.WriteServiceError(w, r, err)
+		return
+	}
+
+	response := playersVocabularyResponse{Players: make([]playerVocabularyResponse, 0, len(players))}
+	for _, player := range players {
+		vocabulary := playerVocabularyResponse{ID: player.Player.ID, Name: player.Player.Name, Translated: []string{}, Untranslated: []string{}, Unknown: []string{}}
+		for i, form := range normalized {
+			translated, known := player.Translated[form]
+			switch {
+			case translated:
+				vocabulary.Translated = append(vocabulary.Translated, words[i])
+			case known:
+				vocabulary.Untranslated = append(vocabulary.Untranslated, words[i])
+			default:
+				vocabulary.Unknown = append(vocabulary.Unknown, words[i])
+			}
+		}
+		response.Players = append(response.Players, vocabulary)
 	}
 	httpapi.WriteJSON(w, http.StatusOK, response)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -12,13 +13,21 @@ import (
 	"github.com/wolf29f/hushtongue/internal/services/suggester"
 )
 
-// fakeStore answers with sheets.
+// fakeStore answers with sheets and players, and records the forms it was
+// asked for the players.
 type fakeStore struct {
-	sheets map[string]storage.WordSheet
+	sheets  map[string]storage.WordSheet
+	players []storage.PlayerRoots
+	forms   []string
 }
 
 func (s *fakeStore) LookupRoots(_ context.Context, _ int, _ string, _ []string) (map[string]storage.WordSheet, error) {
 	return s.sheets, nil
+}
+
+func (s *fakeStore) LookupPlayersRoots(_ context.Context, normalized []string) ([]storage.PlayerRoots, error) {
+	s.forms = normalized
+	return s.players, nil
 }
 
 // fakeSuggester answers with suggested, and records the last search it was
@@ -69,6 +78,24 @@ func TestReadTokens(t *testing.T) {
 			t.Errorf("tokens = %d %s, want 400 %s", w.Code, w.Body, httpapi.CodeInvalidRequest)
 		}
 	})
+}
+
+func TestReadPlayersVocabulary(t *testing.T) {
+	store := &fakeStore{players: []storage.PlayerRoots{
+		{Player: storage.User{ID: 2, Name: "Ana"}, Translated: map[string]bool{"ailo": true, "vora": false}},
+		{Player: storage.User{ID: 3, Name: "Bob"}, Translated: map[string]bool{}},
+	}}
+
+	w := serve(New(store, &fakeSuggester{}).ReadPlayersVocabulary, "QUERY", "/api/players/vocabulary", `{"words": ["Ailo", "vora", " ", "ÁILO", "kesh"]}`)
+
+	want := `{"players":[{"id":2,"name":"Ana","translated":["Ailo"],"untranslated":["vora"],"unknown":["kesh"]},` +
+		`{"id":3,"name":"Bob","translated":[],"untranslated":[],"unknown":["Ailo","vora","kesh"]}]}`
+	if got := strings.TrimSpace(w.Body.String()); w.Code != http.StatusOK || got != want {
+		t.Errorf("vocabulary = %d %s, want 200 %s", w.Code, got, want)
+	}
+	if want := []string{"ailo", "vora", "kesh"}; !slices.Equal(store.forms, want) {
+		t.Errorf("looked up forms %v, want %v", store.forms, want)
+	}
 }
 
 func TestSuggest(t *testing.T) {

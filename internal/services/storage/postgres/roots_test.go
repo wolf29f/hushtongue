@@ -1,6 +1,7 @@
 package postgres_test
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -50,6 +51,35 @@ func TestLookupRoots(t *testing.T) {
 			t.Errorf("ailo translations = %+v, want mer", translations)
 		}
 	})
+}
+
+func TestLookupPlayersRoots(t *testing.T) {
+	ana := newFixture(t)
+	exec(t, ana.pool, `INSERT INTO users (name, role) VALUES ('mj', 'gm')`)
+	gm := ana
+	if err := gm.pool.QueryRow(t.Context(), `SELECT id FROM users WHERE role = 'gm'`).Scan(&gm.user); err != nil {
+		t.Fatalf("reading the GM: %v", err)
+	}
+	gm.word(t, "con", "kesh", "root")
+	ana.translation(t, ana.word(t, "source", "mer", "root"), ana.word(t, "con", "ailo", "root"), "manual")
+	ana.word(t, "con", "vora", "root")
+	ana.word(t, "con", "kesh", "suffix")
+	ana.word(t, "source", "kesh", "root")
+	bob := ana.otherUser(t)
+
+	got, err := ana.store.LookupPlayersRoots(t.Context(), []string{"ailo", "vora", "kesh"})
+	if err != nil {
+		t.Fatalf("LookupPlayersRoots() failed: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("LookupPlayersRoots() = %+v, want ana and bob only", got)
+	}
+	if want := map[string]bool{"ailo": true, "vora": false}; got[0].Player.ID != ana.user || !maps.Equal(got[0].Translated, want) {
+		t.Errorf("first player = %+v, want %d with %v", got[0], ana.user, want)
+	}
+	if got[1].Player.ID != bob.user || len(got[1].Translated) != 0 {
+		t.Errorf("second player = %+v, want %d without roots", got[1], bob.user)
+	}
 }
 
 func TestSuggestRoots(t *testing.T) {

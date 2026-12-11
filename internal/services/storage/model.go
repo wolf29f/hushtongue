@@ -108,6 +108,13 @@ type User struct {
 	Role string // gm or player
 }
 
+// PlayerRoots tells which con roots a player has noted among looked up
+// normalized forms.
+type PlayerRoots struct {
+	Player     User
+	Translated map[string]bool // whether the root has a translation, keyed by normalized form; a form without a root is missing
+}
+
 // Session is a logged in session of User, expiring in ExpiresIn.
 type Session struct {
 	User      User
