@@ -26,7 +26,9 @@ export function PlayersPage() {
   return (
     <div className="flex flex-col gap-6">
       <title>Joueurs · hushtongue</title>
-      <h1 className="text-2xl font-semibold">Joueurs</h1>
+      <header className="page-header" data-page="players">
+        <h1 className="text-2xl font-semibold">Joueurs</h1>
+      </header>
 
       <form onSubmit={create} className="flex flex-wrap gap-2">
         <input
@@ -34,27 +36,29 @@ export function PlayersPage() {
           aria-label="Nom du joueur"
           placeholder="Nom du joueur"
           required
-          className="min-w-0 flex-1 rounded border border-gray-300 px-3 py-2"
+          className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
         />
         <button
           type="submit"
           disabled={creation.pending}
-          className="rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+          className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           Créer
         </button>
       </form>
 
-      {creation.error && <p className="text-red-700">{creation.error.message}</p>}
+      {creation.error && <p className="text-danger">{creation.error.message}</p>}
       {creation.result && (
         <LoginLinkBox name={creation.result.name} loginLink={creation.result.login_link} />
       )}
-      {players.error && <p className="text-red-700">{players.error}</p>}
+      {players.error && <p className="text-danger">{players.error}</p>}
 
       {players.data.length === 0 ? (
-        <p className="text-gray-600">Aucun joueur pour l'instant.</p>
+        <p className="empty-state text-muted" data-empty="players">
+          Aucun joueur pour l'instant.
+        </p>
       ) : (
-        <ul className="divide-y divide-gray-200 border-y border-gray-200">
+        <ul className="divide-y divide-line border-y border-line">
           {players.data.map((player) => (
             <PlayerRow key={player.id} player={player} onDeleted={players.reload} />
           ))}

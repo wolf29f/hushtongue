@@ -44,18 +44,16 @@ export function TranslationRow({
       <div className="flex flex-wrap items-baseline gap-2">
         <Link
           to={`/dictionary/${translation.word.id}`}
-          className="font-medium text-blue-700 hover:underline"
+          className="font-medium text-link hover:underline"
         >
           {translation.word.text}
         </Link>
-        {translation.origin === "generated" && (
-          <span className="text-sm text-gray-500">générée</span>
-        )}
+        {translation.origin === "generated" && <span className="text-sm text-faint">générée</span>}
         <span className="flex-1" />
         <button
           type="button"
           onClick={() => setEditingNote(true)}
-          className="rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
+          className="rounded px-2 py-2 text-sm text-link hover:bg-surface-hover"
         >
           {shownNote ? "Modifier la note" : "Ajouter une note"}
         </button>
@@ -63,7 +61,7 @@ export function TranslationRow({
           type="button"
           onClick={() => void remove()}
           disabled={deletion.pending}
-          className="rounded px-2 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+          className="rounded px-2 py-2 text-sm text-danger hover:bg-danger-soft disabled:opacity-50"
         >
           Supprimer
         </button>
@@ -77,20 +75,20 @@ export function TranslationRow({
             aria-label={`Note sur « ${translation.word.text} »`}
             placeholder="Note (vide pour la retirer)"
             autoFocus
-            className="min-w-0 flex-1 rounded border border-gray-300 px-3 py-2"
+            className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
           />
           <button
             type="submit"
-            className="rounded bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800"
+            className="rounded bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
           >
             Enregistrer
           </button>
         </form>
       ) : (
-        shownNote && <p className="text-sm text-gray-600 italic">{shownNote}</p>
+        shownNote && <p className="text-sm text-muted italic">{shownNote}</p>
       )}
-      {noting.error && <p className="text-sm text-red-700">{noting.error.message}</p>}
-      {deletion.error && <p className="text-sm text-red-700">{deletion.error.message}</p>}
+      {noting.error && <p className="text-sm text-danger">{noting.error.message}</p>}
+      {deletion.error && <p className="text-sm text-danger">{deletion.error.message}</p>}
     </li>
   );
 }

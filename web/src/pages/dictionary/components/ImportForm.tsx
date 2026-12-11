@@ -18,7 +18,7 @@ export function ImportForm({ onImported }: { onImported: () => void }) {
   }
 
   return (
-    <details className="rounded border border-gray-200 px-3 py-2">
+    <details className="rounded border border-line px-3 py-2">
       <summary className="cursor-pointer py-1">Importer un dictionnaire de la v1</summary>
       <form onSubmit={submit} className="mt-2 flex flex-wrap items-center gap-2">
         <input
@@ -27,27 +27,27 @@ export function ImportForm({ onImported }: { onImported: () => void }) {
           accept=".json,application/json"
           required
           aria-label="Fichier d'export"
-          className="min-w-0 flex-1 file:mr-3 file:rounded file:border file:border-gray-300 file:bg-white file:px-3 file:py-2 hover:file:bg-gray-100"
+          className="min-w-0 flex-1 file:mr-3 file:rounded file:border file:border-edge file:bg-surface file:px-3 file:py-2 hover:file:bg-surface-hover"
         />
         <button
           type="submit"
           disabled={importing.pending}
-          className="rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+          className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           {importing.pending ? "Import…" : "Importer"}
         </button>
       </form>
-      <p className="mt-2 text-sm text-gray-600">
+      <p className="mt-2 text-sm text-muted">
         Le fichier exporté depuis la v1. Les mots et traductions déjà présents sont gardés.
       </p>
       {result && (
-        <p className="mt-2 text-green-700">
+        <p className="mt-2 text-success">
           {result.words_added} {result.words_added > 1 ? "mots" : "mot"} et{" "}
           {result.translations_added} {result.translations_added > 1 ? "traductions" : "traduction"}{" "}
           ajoutés.
         </p>
       )}
-      {importing.error && <p className="mt-2 text-red-700">{importing.error.message}</p>}
+      {importing.error && <p className="mt-2 text-danger">{importing.error.message}</p>}
     </details>
   );
 }

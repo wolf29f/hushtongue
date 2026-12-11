@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { getSettings, type Settings } from "../api/settings.ts";
 import { LoadingPage, PageError } from "../pages/error/ErrorPage.tsx";
 import { SettingsContext } from "../settings.ts";
+import { applyTheme, themeToShow } from "../theme.ts";
 
 /** SettingsProvider loads the instance settings once, for useSettings. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
@@ -9,7 +10,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string>();
 
   useEffect(() => {
-    getSettings().then(setSettings, (err: Error) => setError(err.message));
+    getSettings().then(
+      (loaded) => {
+        applyTheme(themeToShow(loaded.default_theme));
+        setSettings(loaded);
+      },
+      (err: Error) => setError(err.message),
+    );
   }, []);
 
   if (error) {

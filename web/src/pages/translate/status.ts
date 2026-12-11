@@ -2,7 +2,7 @@ import { statusTranslated, statusUnknown, statusUntranslated } from "../../api/t
 
 /** statusStyles gives each status a style besides its color. */
 export const statusStyles = {
-  [statusTranslated]: "text-green-700",
-  [statusUntranslated]: "text-orange-600 underline decoration-dotted underline-offset-4",
-  [statusUnknown]: "text-red-700 underline decoration-wavy underline-offset-4",
+  [statusTranslated]: "text-success",
+  [statusUntranslated]: "text-notice underline decoration-dotted underline-offset-4",
+  [statusUnknown]: "text-danger underline decoration-wavy underline-offset-4",
 };

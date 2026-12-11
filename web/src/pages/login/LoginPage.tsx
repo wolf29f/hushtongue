@@ -28,7 +28,7 @@ export function LoginPage() {
       <title>Connexion · hushtongue</title>
       <div>
         <h1 className="text-3xl font-semibold">hushtongue</h1>
-        <p className="text-gray-600">
+        <p className="text-muted">
           {settings.languages.source} ↔ {settings.languages.con}
         </p>
       </div>
@@ -39,7 +39,7 @@ export function LoginPage() {
             name="name"
             autoComplete="username"
             required
-            className="rounded border border-gray-300 px-3 py-2"
+            className="rounded border border-edge px-3 py-2"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -49,21 +49,19 @@ export function LoginPage() {
             type="password"
             autoComplete="current-password"
             required
-            className="rounded border border-gray-300 px-3 py-2"
+            className="rounded border border-edge px-3 py-2"
           />
         </label>
-        {loggingIn.error && <p className="text-red-700">{loggingIn.error.message}</p>}
+        {loggingIn.error && <p className="text-danger">{loggingIn.error.message}</p>}
         <button
           type="submit"
           disabled={loggingIn.pending}
-          className="rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+          className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           Se connecter
         </button>
       </form>
-      <p className="text-sm text-gray-600">
-        Joueurs : connectez-vous avec le lien envoyé par le MJ.
-      </p>
+      <p className="text-sm text-muted">Joueurs : connectez-vous avec le lien envoyé par le MJ.</p>
     </main>
   );
 }

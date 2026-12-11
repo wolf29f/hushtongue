@@ -48,13 +48,13 @@ function TranslationProposals({ id }: { id: number }) {
       <div className="flex flex-col gap-1">
         <Link
           to={`/dictionary/${word.id}`}
-          className="self-start rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100"
+          className="self-start rounded px-2 py-2 text-sm text-link hover:bg-surface-hover"
         >
           ← {word.text}
         </Link>
         <h1 className="text-2xl font-semibold">Générer une traduction de « {word.text} »</h1>
       </div>
-      {application.error && <p className="text-red-700">{application.error.message}</p>}
+      {application.error && <p className="text-danger">{application.error.message}</p>}
       <ProposalList
         wordID={word.id}
         proposals={proposals}

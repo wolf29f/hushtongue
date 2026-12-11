@@ -28,6 +28,10 @@ Each user, GM included, has their own dictionary, texts and notes. Both roles de
 
 Translation generation decomposes a source word into known prefixes, a root and known suffixes, and proposes a translation for each combination of the parts' existing translations. A part without translation gets a generated word, soft and open-syllabled, always the same for a given source word.
 
+## Themes
+
+Besides the plain white look, the menu offers three themes: Grimoire, Druidique and Arcane. Their illustrations, icons, textures, palettes and mockups were made with ChatGPT, and Claude Code integrated them into the app. Their fonts come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
+
 ## Coming next
 
 - [x] Suggestions aware of prefixes and suffixes, to write compound words more easily.
@@ -76,8 +80,9 @@ volumes:
 | `HUSHTONGUE_ADDR`              | no       | `:8080`                   |
 | `HUSHTONGUE_SOURCE_LANG_LABEL` | no       | `Français`                |
 | `HUSHTONGUE_CON_LANG_LABEL`    | no       | `conLang`                 |
+| `HUSHTONGUE_DEFAULT_THEME`     | no       | `white`                   |
 
-The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD` (12 characters or more), then creates the players from the Joueurs page; each player logs in with the link the GM sends them. `HUSHTONGUE_PUBLIC_URL` is the address the login links point to.
+The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD` (12 characters or more), then creates the players from the Joueurs page; each player logs in with the link the GM sends them. `HUSHTONGUE_PUBLIC_URL` is the address the login links point to. `HUSHTONGUE_DEFAULT_THEME` is the theme shown to whoever hasn't picked one in the menu: `white`, `grimoire`, `druidic` or `arcane`.
 
 The reverse proxy must:
 

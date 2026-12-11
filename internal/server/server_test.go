@@ -29,7 +29,7 @@ func TestRoutes(t *testing.T) {
 		wantBody   string
 	}{
 		{"live", http.MethodGet, "/api/health/live", http.StatusOK, `{"status":"ok"}`},
-		{"settings", http.MethodGet, "/api/settings", http.StatusOK, `{"languages":{"source":"Français","con":"Ailo"}}`},
+		{"settings", http.MethodGet, "/api/settings", http.StatusOK, `{"languages":{"source":"Français","con":"Ailo"},"default_theme":"white"}`},
 		{"unknown route", http.MethodGet, "/api/nope", http.StatusNotFound,
 			`{"error":"not_found","message":"Ressource introuvable."}`},
 		{"wrong method", http.MethodPost, "/api/health/live", http.StatusMethodNotAllowed,
@@ -129,6 +129,7 @@ var testConfig = config.Config{
 	GMPassword:      "secret",
 	SourceLangLabel: "Français",
 	ConLangLabel:    "Ailo",
+	DefaultTheme:    "white",
 }
 
 // newTestServer returns a server on a fresh database holding the GM.

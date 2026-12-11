@@ -12,8 +12,8 @@ export function Pagination({
   total: number;
   href: (page: number) => string;
 }) {
-  const link = "rounded border border-gray-300 px-3 py-2 hover:bg-gray-100";
-  const disabled = "rounded border border-gray-200 px-3 py-2 text-gray-400";
+  const link = "rounded border border-edge px-3 py-2 hover:bg-surface-hover";
+  const disabled = "rounded border border-line px-3 py-2 text-fainter";
 
   return (
     <nav aria-label="Pages" className="flex items-center justify-between gap-2">
@@ -24,7 +24,7 @@ export function Pagination({
       ) : (
         <span className={disabled}>← Précédente</span>
       )}
-      <span className="text-sm text-gray-600">
+      <span className="text-sm text-muted">
         Page {page} sur {pages} · {total} {total > 1 ? "mots" : "mot"}
       </span>
       {page < pages ? (

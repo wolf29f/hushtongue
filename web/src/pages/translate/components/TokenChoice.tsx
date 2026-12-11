@@ -36,7 +36,7 @@ export function TokenChoice({
   const chosen = chosenTranslation(token, chosenID);
   // An unknown symbol is copied as is: neutral, not an error
   const style =
-    token.symbol && token.status === statusUnknown ? "text-gray-500" : statusStyles[token.status];
+    token.symbol && token.status === statusUnknown ? "text-faint" : statusStyles[token.status];
 
   async function confirmDeletion(translation: Translation) {
     if (
@@ -68,7 +68,7 @@ export function TokenChoice({
           <label
             // The note on hover; the chosen one's also shows under the token
             title={translation.note || undefined}
-            className="cursor-pointer rounded px-2 py-2 text-gray-600 hover:bg-gray-100 has-checked:bg-green-100 has-checked:font-medium has-checked:text-green-900 has-focus-visible:ring-2 has-focus-visible:ring-blue-600"
+            className="cursor-pointer rounded px-2 py-2 text-muted hover:bg-surface-hover has-checked:bg-selected has-checked:font-medium has-checked:text-on-selected has-focus-visible:ring-2 has-focus-visible:ring-focus"
           >
             <input
               type="radio"
@@ -87,22 +87,22 @@ export function TokenChoice({
             // Suppr on the translation does it from the keyboard
             tabIndex={-1}
             aria-label={`Supprimer la traduction « ${translation.word.text} »`}
-            className="rounded px-3 py-2 text-gray-400 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+            className="rounded px-3 py-2 text-fainter hover:bg-danger-soft hover:text-danger disabled:opacity-50"
           >
             ×
           </button>
         </div>
       ))}
-      {chosen?.note && <p className="max-w-48 px-2 text-sm text-gray-500 italic">{chosen.note}</p>}
+      {chosen?.note && <p className="max-w-48 px-2 text-sm text-faint italic">{chosen.note}</p>}
       <button
         type="button"
         onClick={onAdd}
         aria-label={`Ajouter une traduction à « ${token.text} »`}
-        className="rounded border border-dashed border-gray-300 px-3 py-1 text-gray-600 hover:bg-gray-100"
+        className="rounded border border-dashed border-edge px-3 py-1 text-muted hover:bg-surface-hover"
       >
         +
       </button>
-      {deletion.error && <p className="text-sm text-red-700">{deletion.error.message}</p>}
+      {deletion.error && <p className="text-sm text-danger">{deletion.error.message}</p>}
     </fieldset>
   );
 }

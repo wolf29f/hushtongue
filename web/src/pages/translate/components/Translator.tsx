@@ -80,7 +80,9 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
   return (
     <div className="flex flex-col gap-4">
       <title>Traduction · hushtongue</title>
-      <h1 className="text-2xl font-semibold">Traduction</h1>
+      <header className="page-header" data-page="translation">
+        <h1 className="text-2xl font-semibold">Traduction</h1>
+      </header>
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">
@@ -88,7 +90,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
         </span>
         <Link
           to={`?${inverted}`}
-          className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-100"
+          className="rounded border border-edge px-3 py-1 hover:bg-surface-hover"
         >
           Inverser
         </Link>
@@ -105,7 +107,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
           setAdding(null);
         }}
       />
-      {!empty && reading.error && <p className="text-red-700">{reading.error}</p>}
+      {!empty && reading.error && <p className="text-danger">{reading.error}</p>}
 
       {tokens.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -124,7 +126,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
               />
             ))}
           </div>
-          <p className="flex flex-wrap gap-x-4 text-sm text-gray-600">
+          <p className="flex flex-wrap gap-x-4 text-sm text-muted">
             <span className={statusStyles[statusTranslated]}>traduit</span>
             <span className={statusStyles[statusUntranslated]}>sans traduction</span>
             <span className={statusStyles[statusUnknown]}>inconnu</span>
@@ -148,12 +150,12 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
               type="button"
               onClick={() => void addWords()}
               disabled={wordsAddition.pending}
-              className="self-start rounded border border-gray-300 px-3 py-2 hover:bg-gray-100 disabled:opacity-50"
+              className="self-start rounded border border-edge px-3 py-2 hover:bg-surface-hover disabled:opacity-50"
             >
               Mémoriser les nouveaux mots ({unknownWords.length})
             </button>
           )}
-          {wordsAddition.error && <p className="text-red-700">{wordsAddition.error.message}</p>}
+          {wordsAddition.error && <p className="text-danger">{wordsAddition.error.message}</p>}
         </section>
       )}
 
@@ -167,14 +169,14 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
             rows={4}
             aria-label={`Texte en ${languages[other]}`}
             onFocus={(e) => e.target.select()}
-            className="rounded border border-gray-300 bg-gray-50 px-3 py-2"
+            className="rounded border border-edge bg-surface-muted px-3 py-2"
           />
           {/* No clipboard outside HTTPS and localhost */}
           {navigator.clipboard && (
             <button
               type="button"
               onClick={copy}
-              className="self-start rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800"
+              className="self-start rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover"
             >
               {copiedText === translatedText ? "Copié" : "Copier"}
             </button>

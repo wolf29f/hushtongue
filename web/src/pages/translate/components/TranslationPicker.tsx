@@ -51,7 +51,7 @@ export function TranslationPicker({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded border border-gray-300 p-3">
+    <div className="flex flex-col gap-2 rounded border border-edge p-3">
       <h2 className="font-medium">Traduction de « {token.text} »</h2>
       <form onSubmit={submit} className="flex gap-2">
         <input
@@ -64,19 +64,19 @@ export function TranslationPicker({
           placeholder={`Chercher ou ajouter un mot en ${language}`}
           required
           autoFocus
-          className="min-w-0 flex-1 rounded border border-gray-300 px-3 py-2"
+          className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
         />
         <button
           type="submit"
           disabled={addition.pending}
-          className="rounded bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+          className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
           Ajouter
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="rounded border border-gray-300 px-3 py-2 hover:bg-gray-100"
+          className="rounded border border-edge px-3 py-2 hover:bg-surface-hover"
         >
           Annuler
         </button>
@@ -84,10 +84,10 @@ export function TranslationPicker({
       {gm && lang === langSource && (
         <TranslationGenerator lang={lang} token={token} onChanged={onChanged} onClose={onClose} />
       )}
-      {addition.error && <p className="text-red-700">{addition.error.message}</p>}
-      {results.error && <p className="text-red-700">{results.error}</p>}
+      {addition.error && <p className="text-danger">{addition.error.message}</p>}
+      {results.error && <p className="text-danger">{results.error}</p>}
       {results.data && words.length === 0 ? (
-        <p className="text-sm text-gray-600">Aucun mot existant : Ajouter le crée.</p>
+        <p className="text-sm text-muted">Aucun mot existant : Ajouter le crée.</p>
       ) : (
         <ul className="max-h-64 overflow-y-auto">
           {words.map((word) => (
@@ -96,11 +96,11 @@ export function TranslationPicker({
                 type="button"
                 onClick={() => void add({ wordID: word.id })}
                 disabled={addition.pending}
-                className="flex w-full items-baseline gap-2 rounded px-2 py-1 text-left hover:bg-gray-100 disabled:opacity-50"
+                className="flex w-full items-baseline gap-2 rounded px-2 py-1 text-left hover:bg-surface-hover disabled:opacity-50"
               >
                 {word.text}
                 {word.kind !== kindRoot && (
-                  <span className="text-sm text-gray-500">{kindLabels[word.kind]}</span>
+                  <span className="text-sm text-faint">{kindLabels[word.kind]}</span>
                 )}
               </button>
             </li>

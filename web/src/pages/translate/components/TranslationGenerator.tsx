@@ -57,19 +57,19 @@ export function TranslationGenerator({
           type="button"
           onClick={() => void generate()}
           disabled={rootAddition.pending}
-          className="self-start rounded px-2 py-2 text-sm text-blue-700 hover:bg-gray-100 disabled:opacity-50"
+          className="self-start rounded px-2 py-2 text-sm text-link hover:bg-surface-hover disabled:opacity-50"
         >
           Générer une traduction
         </button>
-        {rootAddition.error && <p className="text-red-700">{rootAddition.error.message}</p>}
+        {rootAddition.error && <p className="text-danger">{rootAddition.error.message}</p>}
       </div>
     );
   }
   return (
     <section className="flex flex-col gap-2">
       <h3 className="font-medium">Générer une traduction</h3>
-      {proposals.error && <p className="text-red-700">{proposals.error}</p>}
-      {application.error && <p className="text-red-700">{application.error.message}</p>}
+      {proposals.error && <p className="text-danger">{proposals.error}</p>}
+      {application.error && <p className="text-danger">{application.error.message}</p>}
       {proposals.data ? (
         <ProposalList
           wordID={rootID}
@@ -78,7 +78,7 @@ export function TranslationGenerator({
           onApply={(parts) => void apply(rootID, parts)}
         />
       ) : (
-        !proposals.error && <p className="text-sm text-gray-600">Génération…</p>
+        !proposals.error && <p className="text-sm text-muted">Génération…</p>
       )}
     </section>
   );
