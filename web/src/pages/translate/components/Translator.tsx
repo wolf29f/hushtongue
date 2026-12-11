@@ -42,8 +42,10 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
   const output = useRef<HTMLTextAreaElement>(null);
   // Read after a pause in typing, and again after each write
   const reading = useResource(
-    (signal): Promise<Token[]> =>
-      typedText.trim() === "" ? Promise.resolve([]) : readTokens(lang, typedText, signal),
+    async (signal): Promise<{ lang: Language; tokens: Token[] }> => ({
+      lang,
+      tokens: typedText.trim() === "" ? [] : await readTokens(lang, typedText, signal),
+    }),
     `${lang}|${typedText}`,
   );
   const wordsAddition = useAction(async (words: string[]) => {
@@ -53,9 +55,10 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
   });
 
   const empty = text.trim() === "";
-  const tokens = empty ? [] : (reading.data ?? []);
+  const tokens = empty ? [] : (reading.data?.tokens ?? []);
   const translatedText = buildTranslatedText(tokens, choices);
-  const playersWords = gm ? conWords(lang, tokens, choices) : [];
+  // Right after an inversion, the tokens are still those of the other language
+  const playersWords = gm && reading.data?.lang === lang ? conWords(lang, tokens, choices) : [];
   const addingToken = adding === null ? undefined : tokens[adding];
   const unknownWords = [
     ...new Set(
