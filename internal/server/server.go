@@ -138,5 +138,5 @@ func (s *Server) routes() http.Handler {
 	root := http.NewServeMux()
 	root.Handle("/api/", middleware.JSON(mux))
 	root.Handle("/", s.front)
-	return http.MaxBytesHandler(middleware.CrossOrigin(root), maxBodySize)
+	return http.MaxBytesHandler(middleware.SecurityHeaders(middleware.CrossOrigin(root)), maxBodySize)
 }
