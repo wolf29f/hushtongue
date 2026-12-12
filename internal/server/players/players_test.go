@@ -16,11 +16,13 @@ import (
 	"github.com/wolf29f/hushtongue/internal/services/storage"
 )
 
-// fakeStore keeps the players in memory. When err is set, every call fails
-// with it.
+// fakeStore keeps the players in memory, answers with roots and records the
+// forms it was asked for. When err is set, every call fails with it.
 type fakeStore struct {
 	players    []storage.User
 	loginLinks map[int][]byte // by player id
+	roots      []storage.PlayerRoots
+	forms      []string
 	err        error
 }
 
@@ -70,6 +72,11 @@ func (s *fakeStore) DeletePlayer(_ context.Context, id int) error {
 	return nil
 }
 
+func (s *fakeStore) LookupPlayersRoots(_ context.Context, normalized []string) ([]storage.PlayerRoots, error) {
+	s.forms = normalized
+	return s.roots, s.err
+}
+
 // serve sends the request to the players routes.
 func serve(h *Handlers, method, path, body string) *httptest.ResponseRecorder {
 	mux := http.NewServeMux()
@@ -77,6 +84,7 @@ func serve(h *Handlers, method, path, body string) *httptest.ResponseRecorder {
 	mux.HandleFunc("POST /api/players", h.Create)
 	mux.HandleFunc("POST /api/players/{id}/login-link", h.RegenerateLoginLink)
 	mux.HandleFunc("DELETE /api/players/{id}", h.Delete)
+	mux.HandleFunc("QUERY /api/players/vocabulary", h.ReadVocabulary)
 
 	w := httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader(body)))
@@ -143,7 +151,7 @@ func TestCreate(t *testing.T) {
 		h := New(nil, newFakeStore())
 		serve(h, http.MethodPost, "/api/players", `{"name": "Ana"}`)
 
-		assertError(t, serve(h, http.MethodPost, "/api/players", `{"name": "Ana"}`), http.StatusConflict, httpapi.CodeAlreadyExists)
+		assertError(t, serve(h, http.MethodPost, "/api/players", `{"name": "Ana"}`), http.StatusConflict, httpapi.CodeNameTaken)
 	})
 }
 
@@ -251,4 +259,22 @@ func TestStoreFailure(t *testing.T) {
 	h := New(nil, store)
 
 	assertError(t, serve(h, http.MethodGet, "/api/players", ""), http.StatusInternalServerError, httpapi.CodeInternal)
+}
+
+func TestReadVocabulary(t *testing.T) {
+	store := &fakeStore{roots: []storage.PlayerRoots{
+		{Player: storage.User{ID: 2, Name: "Ana"}, Translated: map[string]bool{"ailo": true, "vora": false}},
+		{Player: storage.User{ID: 3, Name: "Bob"}, Translated: map[string]bool{}},
+	}}
+
+	w := serve(New(nil, store), "QUERY", "/api/players/vocabulary", `{"words": ["Ailo", "vora", " ", "ÁILO", "kesh"]}`)
+
+	want := `{"players":[{"id":2,"name":"Ana","translated":["Ailo"],"untranslated":["vora"],"unknown":["kesh"]},` +
+		`{"id":3,"name":"Bob","translated":[],"untranslated":[],"unknown":["Ailo","vora","kesh"]}]}`
+	if got := strings.TrimSpace(w.Body.String()); w.Code != http.StatusOK || got != want {
+		t.Errorf("vocabulary = %d %s, want 200 %s", w.Code, got, want)
+	}
+	if want := []string{"ailo", "vora", "kesh"}; !slices.Equal(store.forms, want) {
+		t.Errorf("looked up forms %v, want %v", store.forms, want)
+	}
 }

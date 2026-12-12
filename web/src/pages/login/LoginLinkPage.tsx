@@ -32,10 +32,7 @@ export function LoginLinkPage() {
       </div>
       <h1 className="text-3xl font-semibold">hushtongue</h1>
       {error ? (
-        <>
-          <p className="text-danger">{error}</p>
-          <p className="text-muted">{messages.login.askNewLink}</p>
-        </>
+        <p className="text-danger">{error}</p>
       ) : (
         <p className="text-faint">{messages.login.connecting}</p>
       )}

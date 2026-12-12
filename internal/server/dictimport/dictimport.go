@@ -5,6 +5,7 @@ package dictimport
 import (
 	"context"
 	"encoding/json/v2"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
@@ -84,22 +85,15 @@ func (h *Handlers) Import(w http.ResponseWriter, r *http.Request) {
 	httpapi.WriteJSON(w, http.StatusOK, importResponse{Words: result.Words, Translations: result.Translations})
 }
 
-// fileError is the reason a file is refused, for developers: the front
-// words every refusal the same.
-type fileError string
-
-func (e fileError) Error() string {
-	return string(e)
-}
-
-// parseFile reads and checks the export file.
+// parseFile reads and checks the export file. The error, for developers,
+// tells why it is refused.
 func parseFile(data []byte) ([]storage.ImportedWord, []storage.ImportedTranslation, error) {
 	var file exportFile
 	if err := json.Unmarshal(data, &file); err != nil || file.Format != exportFormat {
-		return nil, nil, fileError("The file isn't a hushtongue export.")
+		return nil, nil, errors.New("the file isn't a hushtongue export")
 	}
 	if file.Version != exportVersion {
-		return nil, nil, fileError(fmt.Sprintf("Version %d of the export file isn't supported.", file.Version))
+		return nil, nil, fmt.Errorf("version %d of the export file isn't supported", file.Version)
 	}
 
 	languages := make(map[int]string, len(file.Words)) // by id in the file
@@ -109,10 +103,10 @@ func parseFile(data []byte) ([]storage.ImportedWord, []storage.ImportedTranslati
 		if (word.Language != storage.LangSource && word.Language != storage.LangCon) ||
 			(word.Kind != storage.KindRoot && word.Kind != storage.KindPrefix && word.Kind != storage.KindSuffix) ||
 			text == "" {
-			return nil, nil, fileError(fmt.Sprintf("Word %d of the file is invalid.", word.ID))
+			return nil, nil, fmt.Errorf("word %d of the file is invalid", word.ID)
 		}
 		if _, ok := languages[word.ID]; ok {
-			return nil, nil, fileError(fmt.Sprintf("The file holds two words %d.", word.ID))
+			return nil, nil, fmt.Errorf("the file holds two words %d", word.ID)
 		}
 		languages[word.ID] = word.Language
 		words = append(words, storage.ImportedWord{ID: word.ID, Language: word.Language, Text: text, Kind: word.Kind})
@@ -123,7 +117,7 @@ func parseFile(data []byte) ([]storage.ImportedWord, []storage.ImportedTranslati
 		if languages[translation.Source] != storage.LangSource ||
 			languages[translation.Con] != storage.LangCon ||
 			(translation.Origin != storage.OriginManual && translation.Origin != storage.OriginGenerated) {
-			return nil, nil, fileError(fmt.Sprintf("Translation %d → %d of the file is invalid.", translation.Source, translation.Con))
+			return nil, nil, fmt.Errorf("translation %d → %d of the file is invalid", translation.Source, translation.Con)
 		}
 		translations = append(translations, storage.ImportedTranslation{SourceID: translation.Source, ConID: translation.Con, Origin: translation.Origin})
 	}

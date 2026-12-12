@@ -39,7 +39,7 @@ export function saveTheme(theme: Theme) {
   try {
     localStorage.setItem(storageKey, theme);
   } catch {
-    // Kept on the page alone, by the caller
+    // The pick lasts until the page reloads
   }
 }
 

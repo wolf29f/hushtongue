@@ -1,8 +1,10 @@
-// Package players lets the GM manage the players and their login links.
+// Package players lets the GM manage the players and their login links, and
+// see what each player knows of con words.
 package players
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -18,6 +20,7 @@ type Store interface {
 	CreatePlayer(ctx context.Context, name string, loginLinkHash []byte) (storage.User, error)
 	SetPlayerLoginLink(ctx context.Context, id int, loginLinkHash []byte) error
 	DeletePlayer(ctx context.Context, id int) error
+	LookupPlayersRoots(ctx context.Context, normalized []string) ([]storage.PlayerRoots, error)
 }
 
 // Handlers serves the players routes.
@@ -81,6 +84,10 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	player, err := h.store.CreatePlayer(r.Context(), name, loginLinkHash)
 	if err != nil {
+		if errors.Is(err, storage.ErrNameTaken) {
+			httpapi.WriteError(w, http.StatusConflict, httpapi.CodeNameTaken, "This name is already taken.")
+			return
+		}
 		httpapi.WriteServiceError(w, r, err)
 		return
 	}
@@ -123,6 +130,69 @@ func (h *Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+type vocabularyRequest struct {
+	Words []string `json:"words"` // con words
+}
+
+type playerVocabulary struct {
+	ID           int      `json:"id"`
+	Name         string   `json:"name"`
+	Translated   []string `json:"translated"`
+	Untranslated []string `json:"untranslated"`
+	Unknown      []string `json:"unknown"`
+}
+
+type vocabularyResponse struct {
+	Players []playerVocabulary `json:"players"`
+}
+
+// ReadVocabulary serves QUERY /api/players/vocabulary: for each player, the
+// con words they have noted with a translation, without one, and those they
+// don't know. A word is listed once per normalized form, spelled as first
+// sent.
+func (h *Handlers) ReadVocabulary(w http.ResponseWriter, r *http.Request) {
+	var req vocabularyRequest
+	if !httpapi.ReadJSON(w, r, &req) {
+		return
+	}
+
+	var words, normalized []string
+	seen := make(map[string]bool)
+	for _, word := range req.Words {
+		word = strings.TrimSpace(word)
+		form := storage.Normalize(word)
+		if form == "" || seen[form] {
+			continue
+		}
+		seen[form] = true
+		words = append(words, word)
+		normalized = append(normalized, form)
+	}
+	players, err := h.store.LookupPlayersRoots(r.Context(), normalized)
+	if err != nil {
+		httpapi.WriteServiceError(w, r, err)
+		return
+	}
+
+	response := vocabularyResponse{Players: make([]playerVocabulary, 0, len(players))}
+	for _, player := range players {
+		vocabulary := playerVocabulary{ID: player.Player.ID, Name: player.Player.Name, Translated: []string{}, Untranslated: []string{}, Unknown: []string{}}
+		for i, form := range normalized {
+			translated, known := player.Translated[form]
+			switch {
+			case translated:
+				vocabulary.Translated = append(vocabulary.Translated, words[i])
+			case known:
+				vocabulary.Untranslated = append(vocabulary.Untranslated, words[i])
+			default:
+				vocabulary.Unknown = append(vocabulary.Unknown, words[i])
+			}
+		}
+		response.Players = append(response.Players, vocabulary)
+	}
+	httpapi.WriteJSON(w, http.StatusOK, response)
 }
 
 // loginLink returns the login link of token: the front's page /login/{token}
