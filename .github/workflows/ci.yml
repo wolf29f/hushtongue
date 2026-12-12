@@ -28,6 +28,14 @@ jobs:
         with:
           version: v2.15.0
 
+      # With the latest patch of the Go the Dockerfile builds with, not the
+      # minimum of go.mod
+      - name: Vulnerabilities
+        uses: golang/govulncheck-action@v1
+        with:
+          go-version-input: "1.27"
+          check-latest: true
+
   web:
     runs-on: ubuntu-latest
     defaults:
