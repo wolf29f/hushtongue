@@ -28,13 +28,9 @@ jobs:
         with:
           version: v2.15.0
 
-      # With the latest patch of the Go the Dockerfile builds with, not the
-      # minimum of go.mod
+      # On the latest stable Go, as the image once Dependabot bumps its base
       - name: Vulnerabilities
         uses: golang/govulncheck-action@v1
-        with:
-          go-version-input: "1.27"
-          check-latest: true
 
   web:
     runs-on: ubuntu-latest
