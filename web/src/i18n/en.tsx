@@ -18,7 +18,7 @@ export const en: Messages = {
   },
   themes: {
     label: "Theme",
-    white: "White",
+    ivoire: "Ivory",
     grimoire: "Grimoire",
     druidic: "Druidic",
     arcane: "Arcane",

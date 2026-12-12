@@ -1,12 +1,13 @@
 @import "tailwindcss";
 @import "./themes/themed.css";
+@import "./themes/ivoire/theme.css";
 @import "./themes/grimoire/theme.css";
 @import "./themes/druidic/theme.css";
 @import "./themes/arcane/theme.css";
 
 /*
- * The colors the components use, by role. These values are the white look; a
- * theme overrides them on <html data-theme="…">.
+ * The colors the components use, by role. Each theme overrides them on
+ * <html data-theme="…">.
  */
 @theme {
   --color-page: var(--color-white);

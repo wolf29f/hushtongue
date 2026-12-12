@@ -7,8 +7,8 @@ beforeEach(() => localStorage.clear());
 test("the instance's default shows until the user picks a theme", () => {
   expect(themeToShow("druidic")).toBe("druidic");
 
-  saveTheme("white");
-  expect(themeToShow("druidic")).toBe("white");
+  saveTheme("ivoire");
+  expect(themeToShow("druidic")).toBe("ivoire");
 });
 
 test("an unknown stored theme falls back to the instance's default", () => {
@@ -16,6 +16,6 @@ test("an unknown stored theme falls back to the instance's default", () => {
   expect(themeToShow("arcane")).toBe("arcane");
 });
 
-test("an unknown default shows white", () => {
-  expect(themeToShow("pink")).toBe("white");
+test("an unknown default shows ivoire", () => {
+  expect(themeToShow("pink")).toBe("ivoire");
 });

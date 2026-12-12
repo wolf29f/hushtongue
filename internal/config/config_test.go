@@ -18,7 +18,7 @@ func TestLoad(t *testing.T) {
 		}
 
 		if cfg.GMUsername != "mj" || cfg.Addr != ":8080" || cfg.PublicURL != nil ||
-			cfg.SourceLangLabel != "Français" || cfg.ConLangLabel != "conLang" || cfg.DefaultTheme != "white" {
+			cfg.SourceLangLabel != "Français" || cfg.ConLangLabel != "conLang" || cfg.DefaultTheme != "ivoire" {
 			t.Errorf("Load() = %+v, want the defaults", cfg)
 		}
 	})

@@ -17,8 +17,8 @@ import (
 const minGMPasswordLength = 12
 
 // Themes are the ids of the themes the front offers, as listed in
-// web/src/theme.ts; white is the plain look, without a theme.
-var Themes = []string{"white", "grimoire", "druidic", "arcane"}
+// web/src/theme.ts.
+var Themes = []string{"ivoire", "grimoire", "druidic", "arcane"}
 
 // Version is the app version, set at build time with
 // -ldflags "-X github.com/wolf29f/hushtongue/internal/config.Version=…".
@@ -40,7 +40,7 @@ type Config struct {
 	PublicURL       *url.URL `env:"HUSHTONGUE_PUBLIC_URL"` // nil when deduced from each request
 	SourceLangLabel string   `env:"HUSHTONGUE_SOURCE_LANG_LABEL" envDefault:"Français"`
 	ConLangLabel    string   `env:"HUSHTONGUE_CON_LANG_LABEL" envDefault:"conLang"`
-	DefaultTheme    string   `env:"HUSHTONGUE_DEFAULT_THEME" envDefault:"white"`
+	DefaultTheme    string   `env:"HUSHTONGUE_DEFAULT_THEME" envDefault:"ivoire"`
 }
 
 // SecureCookies tells whether the cookies are Secure: always, unless the

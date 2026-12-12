@@ -17,7 +17,7 @@ export const fr = {
   },
   themes: {
     label: "Thème",
-    white: "Blanc",
+    ivoire: "Ivoire",
     grimoire: "Grimoire",
     druidic: "Druidique",
     arcane: "Arcane",

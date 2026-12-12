@@ -1,8 +1,8 @@
-/** Theme is the id of a look of the app; white is the plain one, without a theme. */
-export type Theme = "white" | "grimoire" | "druidic" | "arcane";
+/** Theme is the id of a look of the app. */
+export type Theme = "ivoire" | "grimoire" | "druidic" | "arcane";
 
 /** themes are the themes offered in the menu, in their order; config.Themes on the server lists the same ids. */
-export const themes: Theme[] = ["white", "grimoire", "druidic", "arcane"];
+export const themes: Theme[] = ["ivoire", "grimoire", "druidic", "arcane"];
 
 const storageKey = "hushtongue.theme";
 
@@ -23,12 +23,12 @@ export function pickedTheme(): Theme | null {
 
 /**
  * themeToShow returns the theme the user picked on this browser, else
- * defaultTheme, the instance's, else white when the front doesn't know it.
+ * defaultTheme, the instance's, else ivoire when the front doesn't know it.
  * Only a pick is stored, so that a change of the instance's default reaches
  * whoever hasn't picked.
  */
 export function themeToShow(defaultTheme: string): Theme {
-  return pickedTheme() ?? (isTheme(defaultTheme) ? defaultTheme : "white");
+  return pickedTheme() ?? (isTheme(defaultTheme) ? defaultTheme : "ivoire");
 }
 
 /**

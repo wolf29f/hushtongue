@@ -1,7 +1,6 @@
 /*
- * What the grimoire, druidic and arcane themes share. Each theme's theme.css
- * gives the fonts, colors and pictures these rules use. The white look has
- * none of it.
+ * What the themes share. Each theme's theme.css gives the fonts, colors and
+ * pictures these rules use.
  */
 
 .theme-icon {
@@ -9,7 +8,7 @@
 }
 
 /* :where keeps the specificity low, for a theme's own rules to win */
-:root:where([data-theme]:not([data-theme="white"])) {
+:root:where([data-theme]) {
   --color-ink-soft: var(--color-ink);
   --color-surface-muted: var(--color-field);
   --color-faint: color-mix(in srgb, var(--color-muted) 85%, var(--color-page));
