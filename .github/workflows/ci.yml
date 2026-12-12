@@ -1,7 +1,9 @@
 name: CI
 
+# Once per pull request, then on main once merged
 on:
   push:
+    branches: [main]
   pull_request:
   # Run by the release before publishing
   workflow_call:
@@ -56,3 +58,11 @@ jobs:
       - run: pnpm run format:check
       - run: pnpm test
       - run: pnpm run build
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build with the front embedded
+        working-directory: .
+        run: go build -tags embed -o /dev/null ./cmd/server
