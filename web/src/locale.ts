@@ -5,6 +5,12 @@ import { fr, type Messages } from "./i18n/fr.tsx";
 /** Locale is the id of a language of the interface. */
 export type Locale = "fr" | "en";
 
+/** locales are the languages offered in the menu, each named in itself. */
+export const locales: { id: Locale; name: string }[] = [
+  { id: "fr", name: "Français" },
+  { id: "en", name: "English" },
+];
+
 const messagesByLocale: Record<Locale, Messages> = { fr, en };
 
 const storageKey = "hushtongue.locale";

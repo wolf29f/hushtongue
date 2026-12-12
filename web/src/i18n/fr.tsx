@@ -13,8 +13,7 @@ export const fr = {
     generated: "générée",
   },
   locale: {
-    /** switch names the language the flag switches to, in that language. */
-    switch: "English",
+    label: "Langue",
   },
   themes: {
     label: "Thème",

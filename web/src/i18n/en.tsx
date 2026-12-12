@@ -14,7 +14,7 @@ export const en: Messages = {
     generated: "generated",
   },
   locale: {
-    switch: "Français",
+    label: "Language",
   },
   themes: {
     label: "Theme",
