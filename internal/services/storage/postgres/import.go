@@ -22,13 +22,16 @@ func (s *Store) ImportDictionary(ctx context.Context, userID int, words []storag
 		ids := make(map[int]int, len(words)) // stored id by imported id
 		wordBatch := &pgx.Batch{}
 		for _, word := range words {
-			wordBatch.Queue(upsertWordQuery, userID, word.Language, word.Text, storage.Normalize(word.Text), word.Kind).
-				QueryRow(func(row pgx.Row) error {
-					var id int
-					err := row.Scan(&id)
-					ids[word.ID] = id
-					return err
-				})
+			wordBatch.Queue(
+				"INSERT INTO words (user_id, lang, text, normalized, kind) VALUES ($1, $2, $3, $4, $5) "+
+					"ON CONFLICT (user_id, lang, normalized, kind) DO UPDATE SET text = words.text RETURNING id",
+				userID, word.Language, word.Text, storage.Normalize(word.Text), word.Kind,
+			).QueryRow(func(row pgx.Row) error {
+				var id int
+				err := row.Scan(&id)
+				ids[word.ID] = id
+				return err
+			})
 		}
 		if err := tx.SendBatch(ctx, wordBatch).Close(); err != nil {
 			return err
@@ -36,7 +39,11 @@ func (s *Store) ImportDictionary(ctx context.Context, userID int, words []storag
 
 		translationBatch := &pgx.Batch{}
 		for _, translation := range translations {
-			translationBatch.Queue(insertTranslationQuery, userID, ids[translation.SourceID], ids[translation.ConID], translation.Origin)
+			translationBatch.Queue(
+				"INSERT INTO translations (user_id, source_word_id, con_word_id, origin) VALUES ($1, $2, $3, $4) "+
+					"ON CONFLICT (source_word_id, con_word_id) DO NOTHING",
+				userID, ids[translation.SourceID], ids[translation.ConID], translation.Origin,
+			)
 		}
 		if err := tx.SendBatch(ctx, translationBatch).Close(); err != nil {
 			return err
