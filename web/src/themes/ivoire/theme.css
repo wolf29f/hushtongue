@@ -1,0 +1,125 @@
+/* Ivoire: white, soft indigo and light watercolors. The rules are in ../themed.css. */
+@import "@fontsource/lora/latin-400.css";
+@import "@fontsource/lora/latin-ext-400.css";
+@import "@fontsource/lora/latin-700.css";
+@import "@fontsource/lora/latin-ext-700.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-ext-400.css";
+@import "@fontsource/inter/latin-400-italic.css";
+@import "@fontsource/inter/latin-ext-400-italic.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-ext-500.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/inter/latin-ext-700.css";
+
+:root[data-theme="ivoire"] {
+  color-scheme: light;
+  --font-heading: "Lora", Georgia, serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --color-page: #f8f9fc;
+  --color-surface: #ffffff;
+  --color-field: #ffffff;
+  --color-surface-hover: #eef2f7;
+  --color-ink: #1f2937;
+  --color-heading: #162942;
+  --color-muted: #6b7280;
+  --color-edge: #aab4c3;
+  --color-line: #e3e8ef;
+  --color-primary: #4f5d8c;
+  --color-primary-hover: #445179;
+  --color-on-primary: #ffffff;
+  --color-link: #4f5d8c;
+  --color-focus: #4f5d8c;
+  --color-danger: #a23f46;
+  --color-success: #426b4a;
+  --color-warning: #845b20;
+  --color-notice: #b5652a;
+  --color-nav: #f8f9fc;
+  --color-on-nav: #1f2937;
+  --color-on-nav-active: #243b63;
+  --color-panel-edge: #d6dce6;
+  --color-ornament: #d6dce6;
+  --gradient-nav-active: #e8ecf7;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --shadow-surface: 0 1px 2px #0f172a0a;
+  /* Sober: no textures nor corners */
+  --texture-background: none;
+  --texture-surface: none;
+  --texture-navigation: none;
+  --ornament-corner: none;
+  --brand-emblem: url("./brand/logomark.webp");
+  --icon-translation: url("./icons/translation.svg");
+  --icon-dictionary: url("./icons/dictionary.svg");
+  --icon-texts: url("./icons/texts.svg");
+  --icon-players: url("./icons/players.svg");
+  --illustration-translation: url("./illustrations/hero-translation.webp");
+  --illustration-dictionary: url("./illustrations/hero-dictionary.webp");
+  --illustration-texts: url("./illustrations/hero-texts.webp");
+  --illustration-players: url("./illustrations/hero-players.webp");
+  --illustration-empty-dictionary: url("./illustrations/empty-dictionary.webp");
+  --illustration-empty-search: url("./illustrations/empty-search.webp");
+  --illustration-empty-texts: url("./illustrations/empty-texts.webp");
+  --illustration-empty-players: url("./illustrations/empty-players.webp");
+
+  /* A light menu, where themed.css expects a dark one */
+  & .app-nav a {
+    font-weight: 500;
+  }
+  & .app-nav a:hover,
+  & .app-account button:hover {
+    background: var(--color-surface-hover);
+  }
+  & .app-nav a[aria-current="page"] {
+    border-color: transparent;
+  }
+}
+
+/* On a wide screen, the menu is a column on the left, mountains at its foot */
+@media (min-width: 48rem) {
+  :root[data-theme="ivoire"] {
+    & .app-shell {
+      display: grid;
+      grid-template-columns: 15rem minmax(0, 1fr);
+    }
+    & .app-header {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-bottom: 0;
+      border-right: 1px solid var(--color-panel-edge);
+    }
+    & .app-bar {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      max-width: none;
+      min-height: 100%;
+      padding: 1.5rem 1rem;
+      gap: 1.5rem;
+    }
+    & .app-nav {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 0.25rem;
+    }
+    & .app-nav a {
+      padding: 0.6rem 0.75rem;
+    }
+    & .app-account {
+      flex-direction: column;
+      align-items: flex-start;
+      margin: auto 0 0;
+      padding-top: 1rem;
+      border-top: 1px solid var(--color-line);
+    }
+    & .app-account::after {
+      content: "";
+      align-self: stretch;
+      height: 5rem;
+      background: url("./illustrations/landscape-mountains.webp") center bottom / contain no-repeat;
+      opacity: 0.65;
+    }
+  }
+}
