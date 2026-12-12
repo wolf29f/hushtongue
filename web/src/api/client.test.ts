@@ -2,20 +2,24 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { ApiError, request, toApiError, UNAVAILABLE } from "./client.ts";
 
 describe("toApiError", () => {
-  test("reads the error of the API", async () => {
+  test("reads the error of the API, its message given by its code in the language shown", async () => {
     const response = Response.json(
-      { error: "already_exists", message: "Ce nom est déjà pris." },
+      { error: "already_exists", message: "This item already exists." },
       { status: 409 },
     );
 
     expect(await toApiError(response)).toEqual(
-      new ApiError(409, "already_exists", "Ce nom est déjà pris."),
+      new ApiError(409, "already_exists", "Cet élément existe déjà."),
     );
   });
 
   test("reads the details of the error", async () => {
     const response = Response.json(
-      { error: "already_exists", message: "Ce mot existe déjà.", details: { existing_id: 4 } },
+      {
+        error: "already_exists",
+        message: "This word already exists.",
+        details: { existing_id: 4 },
+      },
       { status: 409 },
     );
 
@@ -87,7 +91,7 @@ describe("request", () => {
       vi
         .fn()
         .mockResolvedValue(
-          Response.json({ error: "forbidden", message: "Réservé au MJ." }, { status: 403 }),
+          Response.json({ error: "forbidden", message: "For the GM only." }, { status: 403 }),
         ),
     );
 

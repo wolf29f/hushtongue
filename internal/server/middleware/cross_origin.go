@@ -11,7 +11,7 @@ import (
 func CrossOrigin(next http.Handler) http.Handler {
 	protection := http.NewCrossOriginProtection()
 	protection.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		httpapi.WriteError(w, http.StatusForbidden, httpapi.CodeCrossOrigin, "Requête d'un autre site refusée.")
+		httpapi.WriteError(w, http.StatusForbidden, httpapi.CodeCrossOrigin, "Request from another site refused.")
 	}))
 	return protection.Handler(next)
 }

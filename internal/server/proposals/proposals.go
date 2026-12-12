@@ -118,9 +118,9 @@ func (h *Handlers) Apply(w http.ResponseWriter, r *http.Request) {
 func writeError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, composer.ErrNotSourceWord):
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "La génération traduit un mot de la langue source.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Generation translates a word of the source language.")
 	case errors.Is(err, composer.ErrStaleProposal):
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Le dictionnaire a changé depuis : la proposition n'est plus valable.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeStaleProposal, "The dictionary has changed since: the proposal no longer holds.")
 	default:
 		httpapi.WriteServiceError(w, r, err)
 	}

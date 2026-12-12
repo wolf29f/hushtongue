@@ -147,11 +147,11 @@ func readText(w http.ResponseWriter, r *http.Request) (storage.SavedText, bool) 
 		return storage.SavedText{}, false
 	}
 	if req.Language != storage.LangSource && req.Language != storage.LangCon {
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Langue inconnue.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Unknown language.")
 		return storage.SavedText{}, false
 	}
 	if strings.TrimSpace(req.Content) == "" {
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Le texte est vide.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "The text is empty.")
 		return storage.SavedText{}, false
 	}
 	return storage.SavedText{Language: req.Language, Content: req.Content, Note: strings.TrimSpace(req.Note)}, true

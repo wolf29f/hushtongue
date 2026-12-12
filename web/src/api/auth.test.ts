@@ -18,7 +18,7 @@ test("getMe returns null without a session", async () => {
     vi
       .fn()
       .mockResolvedValue(
-        Response.json({ error: "unauthenticated", message: "Connexion requise." }, { status: 401 }),
+        Response.json({ error: "unauthenticated", message: "Login required." }, { status: 401 }),
       ),
   );
 

@@ -24,7 +24,7 @@ func JSON(mux *http.ServeMux) http.Handler {
 			!isJSON(r) {
 			httpapi.WriteError(w, http.StatusUnsupportedMediaType,
 				httpapi.CodeUnsupportedMediaType,
-				"Le corps de la requête doit être en JSON.")
+				"The request body must be JSON.")
 			return
 		}
 		mux.ServeHTTP(w, r)
@@ -46,10 +46,10 @@ func (f *fallbackWriter) WriteHeader(status int) {
 	switch status {
 	case http.StatusNotFound:
 		f.replaced = true
-		httpapi.WriteError(f.ResponseWriter, status, httpapi.CodeNotFound, "Ressource introuvable.")
+		httpapi.WriteError(f.ResponseWriter, status, httpapi.CodeNotFound, "Resource not found.")
 	case http.StatusMethodNotAllowed:
 		f.replaced = true
-		httpapi.WriteError(f.ResponseWriter, status, httpapi.CodeMethodNotAllowed, "Méthode non autorisée.")
+		httpapi.WriteError(f.ResponseWriter, status, httpapi.CodeMethodNotAllowed, "Method not allowed.")
 	default:
 		f.ResponseWriter.WriteHeader(status)
 	}

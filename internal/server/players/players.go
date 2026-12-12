@@ -70,7 +70,7 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 	}
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Le nom du joueur est requis.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodePlayerNameRequired, "The player's name is required.")
 		return
 	}
 

@@ -1,9 +1,10 @@
 import { type SubmitEvent, useState } from "react";
 import { useDebounce } from "use-debounce";
 import type { Token } from "../../../api/translate.ts";
-import { kindLabels, kindRoot, type Language, langSource, listWords } from "../../../api/words.ts";
+import { kindRoot, type Language, langSource, listWords } from "../../../api/words.ts";
 import { useAction } from "../../../lib/useAction.ts";
 import { useResource } from "../../../lib/useResource.ts";
+import { useMessages } from "../../../locale.ts";
 import { otherLanguage } from "../../../services/words.ts";
 import { useSettings } from "../../../settings.ts";
 import { addTokenTranslation, type TranslationTarget } from "../translate.ts";
@@ -35,6 +36,7 @@ export function TranslationPicker({
     addTokenTranslation(lang, token, target),
   );
   const language = useSettings().languages[other];
+  const messages = useMessages();
   const linked = new Set(token.translations.map((translation) => translation.word.id));
   const words = (results.data?.words ?? []).filter((word) => !linked.has(word.id));
 
@@ -52,7 +54,7 @@ export function TranslationPicker({
 
   return (
     <div className="flex flex-col gap-2 rounded border border-edge p-3">
-      <h2 className="font-medium">Traduction de « {token.text} »</h2>
+      <h2 className="font-medium">{messages.translation.of(token.text)}</h2>
       <form onSubmit={submit} className="flex gap-2">
         <input
           type="search"
@@ -60,8 +62,8 @@ export function TranslationPicker({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && onClose()}
-          aria-label={`Traduction en ${language}`}
-          placeholder={`Chercher ou ajouter un mot en ${language}`}
+          aria-label={messages.translation.in(language)}
+          placeholder={messages.translation.searchOrAddIn(language)}
           required
           autoFocus
           className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
@@ -71,14 +73,14 @@ export function TranslationPicker({
           disabled={addition.pending}
           className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
-          Ajouter
+          {messages.common.add}
         </button>
         <button
           type="button"
           onClick={onClose}
           className="rounded border border-edge px-3 py-2 hover:bg-surface-hover"
         >
-          Annuler
+          {messages.common.cancel}
         </button>
       </form>
       {gm && lang === langSource && (
@@ -87,7 +89,7 @@ export function TranslationPicker({
       {addition.error && <p className="text-danger">{addition.error.message}</p>}
       {results.error && <p className="text-danger">{results.error}</p>}
       {results.data && words.length === 0 ? (
-        <p className="text-sm text-muted">Aucun mot existant : Ajouter le crée.</p>
+        <p className="text-sm text-muted">{messages.translation.noExisting}</p>
       ) : (
         <ul className="max-h-64 overflow-y-auto">
           {words.map((word) => (
@@ -100,7 +102,7 @@ export function TranslationPicker({
               >
                 {word.text}
                 {word.kind !== kindRoot && (
-                  <span className="text-sm text-faint">{kindLabels[word.kind]}</span>
+                  <span className="text-sm text-faint">{messages.kinds[word.kind]}</span>
                 )}
               </button>
             </li>

@@ -9,13 +9,6 @@ export const kindRoot: Kind = "root";
 export const kindPrefix: Kind = "prefix";
 export const kindSuffix: Kind = "suffix";
 
-/** kindLabels names the kinds of words. */
-export const kindLabels: Record<Kind, string> = {
-  root: "racine",
-  prefix: "préfixe",
-  suffix: "suffixe",
-};
-
 export type Word = {
   id: number;
   lang: Language;

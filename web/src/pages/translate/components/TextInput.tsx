@@ -1,6 +1,7 @@
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { type Suggestions, suggest, type Token } from "../../../api/translate.ts";
 import type { Language } from "../../../api/words.ts";
+import { useMessages } from "../../../locale.ts";
 import { type CaretPosition, caretPosition } from "../caret.ts";
 import { wordAt } from "../translation.ts";
 
@@ -25,6 +26,7 @@ export function TextInput({
   const [highlight, setHighlight] = useState({ search: "", index: 0 });
   const [pasteRefused, setPasteRefused] = useState(false);
   const [suggested, setSuggested] = useState<{ search: string; found: Suggestions }>();
+  const messages = useMessages();
 
   const word = suggesting ? wordAt(tokens, text, caret) : undefined;
   const search = word ? text.slice(word.start, caret) : "";
@@ -128,7 +130,7 @@ export function TextInput({
             // min-w-40 is the 160 px kept inside the field
             className="absolute z-10 flex max-w-64 min-w-40 flex-col rounded border border-edge bg-surface py-1 shadow-lg"
           >
-            <ul id="suggestions" role="listbox" aria-label="Suggestions">
+            <ul id="suggestions" role="listbox" aria-label={messages.translator.suggestions}>
               {suggestions.map((suggestion, index) => (
                 <li
                   key={suggestion.parts.join("·")}
@@ -149,13 +151,13 @@ export function TextInput({
                 </li>
               ))}
               {current?.more && (
-                <li aria-label="Autres suggestions" className="px-3 text-faint">
+                <li aria-label={messages.translator.moreSuggestions} className="px-3 text-faint">
                   …
                 </li>
               )}
             </ul>
             <p className="border-t border-line px-3 pt-1 text-xs text-faint">
-              Entrée ou Tab pour compléter, ↑ ↓ pour choisir, Échap pour fermer
+              {messages.translator.suggestionsHint}
             </p>
           </div>
         )}
@@ -167,14 +169,10 @@ export function TextInput({
           onClick={paste}
           className="self-start rounded border border-edge px-3 py-2 hover:bg-surface-hover"
         >
-          Coller
+          {messages.translator.paste}
         </button>
       )}
-      {pasteRefused && (
-        <p className="text-sm text-danger">
-          Le presse-papiers n'est pas accessible : collez avec le clavier ou un appui long.
-        </p>
-      )}
+      {pasteRefused && <p className="text-sm text-danger">{messages.translator.pasteRefused}</p>}
     </div>
   );
 }

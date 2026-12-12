@@ -14,9 +14,9 @@ import (
 
 func TestWriteError(t *testing.T) {
 	w := httptest.NewRecorder()
-	WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
+	WriteError(w, http.StatusNotFound, CodeNotFound, "Resource not found.")
 
-	want := `{"error":"not_found","message":"Ressource introuvable."}`
+	want := `{"error":"not_found","message":"Resource not found."}`
 	if got := w.Body.String(); w.Code != http.StatusNotFound || got != want {
 		t.Errorf("WriteError() = %d %s, want 404 %s", w.Code, got, want)
 	}

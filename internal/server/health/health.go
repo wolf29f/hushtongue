@@ -41,7 +41,7 @@ func (h *Handlers) Ready(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	if err := h.db.Ping(ctx); err != nil {
 		slog.Warn("Database unreachable", "error", err)
-		httpapi.WriteError(w, http.StatusServiceUnavailable, httpapi.CodeDatabaseUnavailable, "Base de données indisponible.")
+		httpapi.WriteError(w, http.StatusServiceUnavailable, httpapi.CodeDatabaseUnavailable, "Database unavailable.")
 		return
 	}
 	httpapi.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})

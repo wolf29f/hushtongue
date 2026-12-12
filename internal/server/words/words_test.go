@@ -225,7 +225,7 @@ func TestAdd(t *testing.T) {
 	t.Run("refuses an empty word or an unknown language", func(t *testing.T) {
 		h := New(newFakeStore())
 
-		assertError(t, serve(h, http.MethodPost, "/api/words", `{"lang": "con", "text": " "}`), http.StatusBadRequest, httpapi.CodeInvalidRequest)
+		assertError(t, serve(h, http.MethodPost, "/api/words", `{"lang": "con", "text": " "}`), http.StatusBadRequest, httpapi.CodeWordRequired)
 		assertError(t, serve(h, http.MethodPost, "/api/words", `{"lang": "en", "text": "sea"}`), http.StatusBadRequest, httpapi.CodeInvalidRequest)
 	})
 }
@@ -291,7 +291,7 @@ func TestRename(t *testing.T) {
 	t.Run("refuses an empty word", func(t *testing.T) {
 		h := New(newFakeStore(storage.Word{ID: 1, Language: "source", Text: "mer", Kind: "root"}))
 
-		assertError(t, serve(h, http.MethodPut, "/api/words/1/text", `{"text": ""}`), http.StatusBadRequest, httpapi.CodeInvalidRequest)
+		assertError(t, serve(h, http.MethodPut, "/api/words/1/text", `{"text": ""}`), http.StatusBadRequest, httpapi.CodeWordRequired)
 	})
 
 	t.Run("answers a missing word", func(t *testing.T) {

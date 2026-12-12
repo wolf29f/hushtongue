@@ -2,17 +2,12 @@
 export type Theme = "white" | "grimoire" | "druidic" | "arcane";
 
 /** themes are the themes offered in the menu, in their order; config.Themes on the server lists the same ids. */
-export const themes: { id: Theme; label: string }[] = [
-  { id: "white", label: "Blanc" },
-  { id: "grimoire", label: "Grimoire" },
-  { id: "druidic", label: "Druidique" },
-  { id: "arcane", label: "Arcane" },
-];
+export const themes: Theme[] = ["white", "grimoire", "druidic", "arcane"];
 
 const storageKey = "hushtongue.theme";
 
 function isTheme(value: string | null | undefined): value is Theme {
-  return themes.some((theme) => theme.id === value);
+  return themes.some((theme) => theme === value);
 }
 
 /** pickedTheme returns the theme the user picked on this browser, if any. */

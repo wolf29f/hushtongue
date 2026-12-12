@@ -1,18 +1,17 @@
 import type { Role } from "./api/auth.ts";
 
 export type MenuEntry = {
-  label: string;
+  /** page names the entry's label in the messages and its picture in a theme's icons. */
+  page: "translation" | "dictionary" | "texts" | "players";
   path: string;
-  /** icon names the entry's picture in a theme's icons. */
-  icon: string;
   gmOnly?: boolean;
 };
 
 const entries: MenuEntry[] = [
-  { label: "Traduction", path: "/", icon: "translation" },
-  { label: "Dictionnaire", path: "/dictionary", icon: "dictionary" },
-  { label: "Textes", path: "/texts", icon: "texts" },
-  { label: "Joueurs", path: "/players", icon: "players", gmOnly: true },
+  { page: "translation", path: "/" },
+  { page: "dictionary", path: "/dictionary" },
+  { page: "texts", path: "/texts" },
+  { page: "players", path: "/players", gmOnly: true },
 ];
 
 /** menuFor returns the entries of the menu shown to a user of role. */

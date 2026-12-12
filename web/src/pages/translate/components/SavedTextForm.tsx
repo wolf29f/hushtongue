@@ -8,6 +8,7 @@ import {
 import type { Language } from "../../../api/words.ts";
 import { formatDateTime } from "../../../dates.ts";
 import { useAction } from "../../../lib/useAction.ts";
+import { useLocale, useMessages } from "../../../locale.ts";
 
 /**
  * SavedTextForm saves the typed content with a note: over savedText, the text opened, or as a new
@@ -24,6 +25,8 @@ export function SavedTextForm({
   savedText?: SavedText;
   onSaved: (savedText: SavedText) => void;
 }) {
+  const { locale } = useLocale();
+  const messages = useMessages();
   const saving = useAction(async (fields: SavedTextFields, asNew: boolean) => {
     onSaved(
       savedText && !asNew
@@ -42,16 +45,18 @@ export function SavedTextForm({
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-medium">Texte mémorisé</h2>
+      <h2 className="font-medium">{messages.savedText.title}</h2>
       {savedText && (
-        <p className="text-sm text-muted">Enregistré le {formatDateTime(savedText.updated_at)}.</p>
+        <p className="text-sm text-muted">
+          {messages.savedText.savedOn(formatDateTime(savedText.updated_at, locale))}
+        </p>
       )}
       <form onSubmit={save} className="flex flex-wrap gap-2">
         <input
           name="note"
           defaultValue={savedText?.note}
-          aria-label="Note sur le texte"
-          placeholder="Note sur le texte (facultative)"
+          aria-label={messages.savedText.note}
+          placeholder={messages.savedText.notePlaceholder}
           className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
         />
         <button
@@ -59,7 +64,7 @@ export function SavedTextForm({
           disabled={saving.pending}
           className="rounded border border-edge px-3 py-2 hover:bg-surface-hover disabled:opacity-50"
         >
-          {savedText ? "Enregistrer" : "Mémoriser le texte"}
+          {savedText ? messages.common.save : messages.savedText.save}
         </button>
         {savedText && (
           <button
@@ -68,7 +73,7 @@ export function SavedTextForm({
             disabled={saving.pending}
             className="rounded border border-edge px-3 py-2 hover:bg-surface-hover disabled:opacity-50"
           >
-            Mémoriser comme nouveau
+            {messages.savedText.saveAsNew}
           </button>
         )}
       </form>

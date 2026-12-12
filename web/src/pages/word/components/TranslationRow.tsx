@@ -2,6 +2,7 @@ import { type SubmitEvent, useState } from "react";
 import { Link } from "react-router";
 import { deleteTranslation, setTranslationNote, type Translation } from "../../../api/words.ts";
 import { useAction } from "../../../lib/useAction.ts";
+import { useMessages } from "../../../locale.ts";
 
 /** TranslationRow shows a translation, its note and its actions. */
 export function TranslationRow({
@@ -17,6 +18,7 @@ export function TranslationRow({
   // The note saved, shown until the sheet is read again, null when it failed
   const [sentNote, setSentNote] = useState<string | null>(null);
   const shownNote = sentNote ?? translation.note;
+  const messages = useMessages();
 
   async function saveNote(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,7 +34,7 @@ export function TranslationRow({
 
   async function remove() {
     if (
-      window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`) &&
+      window.confirm(messages.translation.confirmDelete(translation.word.text)) &&
       (await deletion.run(translation.id))
     ) {
       onChanged();
@@ -48,14 +50,16 @@ export function TranslationRow({
         >
           {translation.word.text}
         </Link>
-        {translation.origin === "generated" && <span className="text-sm text-faint">générée</span>}
+        {translation.origin === "generated" && (
+          <span className="text-sm text-faint">{messages.common.generated}</span>
+        )}
         <span className="flex-1" />
         <button
           type="button"
           onClick={() => setEditingNote(true)}
           className="rounded px-2 py-2 text-sm text-link hover:bg-surface-hover"
         >
-          {shownNote ? "Modifier la note" : "Ajouter une note"}
+          {shownNote ? messages.translation.editNote : messages.translation.addNote}
         </button>
         <button
           type="button"
@@ -63,7 +67,7 @@ export function TranslationRow({
           disabled={deletion.pending}
           className="rounded px-2 py-2 text-sm text-danger hover:bg-danger-soft disabled:opacity-50"
         >
-          Supprimer
+          {messages.common.delete}
         </button>
       </div>
       {editingNote ? (
@@ -72,8 +76,8 @@ export function TranslationRow({
             name="note"
             defaultValue={translation.note}
             onKeyDown={(e) => e.key === "Escape" && setEditingNote(false)}
-            aria-label={`Note sur « ${translation.word.text} »`}
-            placeholder="Note (vide pour la retirer)"
+            aria-label={messages.translation.noteOn(translation.word.text)}
+            placeholder={messages.translation.notePlaceholder}
             autoFocus
             className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
           />
@@ -81,7 +85,7 @@ export function TranslationRow({
             type="submit"
             className="rounded bg-primary px-3 py-2 text-sm font-medium text-on-primary hover:bg-primary-hover"
           >
-            Enregistrer
+            {messages.common.save}
           </button>
         </form>
       ) : (

@@ -1,13 +1,16 @@
 import type { SubmitEvent } from "react";
 import { Navigate } from "react-router";
 import { login } from "../../api/auth.ts";
+import { LocalePicker } from "../../components/LocalePicker.tsx";
 import { useAction } from "../../lib/useAction.ts";
+import { useMessages } from "../../locale.ts";
 import { useSession } from "../../session.ts";
 import { useSettings } from "../../settings.ts";
 
 /** LoginPage logs the GM in, then goes home. A logged in user goes home at once. */
 export function LoginPage() {
   const settings = useSettings();
+  const messages = useMessages();
   const { me, setMe } = useSession();
   const loggingIn = useAction(async (name: string, password: string) =>
     setMe(await login(name, password)),
@@ -25,7 +28,10 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <title>Connexion · hushtongue</title>
+      <title>{`${messages.login.title} · hushtongue`}</title>
+      <div className="fixed top-3 right-3">
+        <LocalePicker />
+      </div>
       <div>
         <h1 className="text-3xl font-semibold">hushtongue</h1>
         <p className="text-muted">
@@ -34,7 +40,7 @@ export function LoginPage() {
       </div>
       <form onSubmit={submit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">
-          Nom
+          {messages.login.name}
           <input
             name="name"
             autoComplete="username"
@@ -43,7 +49,7 @@ export function LoginPage() {
           />
         </label>
         <label className="flex flex-col gap-1">
-          Mot de passe
+          {messages.login.password}
           <input
             name="password"
             type="password"
@@ -58,10 +64,10 @@ export function LoginPage() {
           disabled={loggingIn.pending}
           className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
-          Se connecter
+          {messages.login.submit}
         </button>
       </form>
-      <p className="text-sm text-muted">Joueurs : connectez-vous avec le lien envoyé par le MJ.</p>
+      <p className="text-sm text-muted">{messages.login.playersHint}</p>
     </main>
   );
 }

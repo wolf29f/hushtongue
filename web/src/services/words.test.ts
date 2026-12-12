@@ -21,14 +21,16 @@ test("addOrFindWord adds the root", async () => {
 test("addOrFindWord finds the root already there", async () => {
   vi.stubGlobal(
     "fetch",
-    vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        Response.json(
-          { error: "already_exists", message: "Ce mot existe déjà.", details: { existing_id: 2 } },
-          { status: 409 },
-        ),
+    vi.fn<typeof fetch>().mockResolvedValue(
+      Response.json(
+        {
+          error: "already_exists",
+          message: "This word already exists.",
+          details: { existing_id: 2 },
+        },
+        { status: 409 },
       ),
+    ),
   );
 
   expect(await addOrFindWord("con", "kasa")).toEqual({ id: 2, added: false });

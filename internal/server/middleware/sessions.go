@@ -43,14 +43,14 @@ func (s *Sessions) RequireSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie(auth.SessionCookie)
 		if err != nil {
-			httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeUnauthenticated, "Connexion requise.")
+			httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeUnauthenticated, "Login required.")
 			return
 		}
 		tokenHash := auth.HashToken(cookie.Value)
 		session, err := s.store.Session(r.Context(), tokenHash)
 		if err != nil {
 			if errors.Is(err, storage.ErrNotFound) {
-				httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeUnauthenticated, "Connexion requise.")
+				httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeUnauthenticated, "Login required.")
 				return
 			}
 			httpapi.WriteInternalError(w, r, err)
@@ -73,7 +73,7 @@ func (s *Sessions) RequireSession(next http.Handler) http.Handler {
 func (s *Sessions) RequireGM(next http.Handler) http.Handler {
 	return s.RequireSession(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if httpapi.User(r.Context()).Role != storage.RoleGM {
-			httpapi.WriteError(w, http.StatusForbidden, httpapi.CodeForbidden, "Réservé au MJ.")
+			httpapi.WriteError(w, http.StatusForbidden, httpapi.CodeForbidden, "For the GM only.")
 			return
 		}
 		next.ServeHTTP(w, r)

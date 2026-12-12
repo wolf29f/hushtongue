@@ -115,7 +115,7 @@
   & .app-account button:hover {
     background: #ffffff15;
   }
-  & .app-account option {
+  & .app-account :is(option, .app-locale-options) {
     color: var(--color-ink);
     background: var(--color-surface);
   }

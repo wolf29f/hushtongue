@@ -8,6 +8,7 @@ import type { Language } from "../../../api/words.ts";
 import { ProposalList } from "../../../components/ProposalList.tsx";
 import { useAction } from "../../../lib/useAction.ts";
 import { useResource } from "../../../lib/useResource.ts";
+import { useMessages } from "../../../locale.ts";
 import { addOrFindWord } from "../../../services/words.ts";
 
 /** TranslationGenerator proposes generated translations of the token, storing its root first when unknown. */
@@ -33,6 +34,7 @@ export function TranslationGenerator({
     String(rootID),
   );
   const application = useAction(applyTranslationProposal);
+  const messages = useMessages();
 
   async function generate() {
     if ((await rootAddition.run()) && !token.root_id) {
@@ -59,7 +61,7 @@ export function TranslationGenerator({
           disabled={rootAddition.pending}
           className="self-start rounded px-2 py-2 text-sm text-link hover:bg-surface-hover disabled:opacity-50"
         >
-          Générer une traduction
+          {messages.word.generateTranslation}
         </button>
         {rootAddition.error && <p className="text-danger">{rootAddition.error.message}</p>}
       </div>
@@ -67,7 +69,7 @@ export function TranslationGenerator({
   }
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="font-medium">Générer une traduction</h3>
+      <h3 className="font-medium">{messages.word.generateTranslation}</h3>
       {proposals.error && <p className="text-danger">{proposals.error}</p>}
       {application.error && <p className="text-danger">{application.error.message}</p>}
       {proposals.data ? (
@@ -78,7 +80,7 @@ export function TranslationGenerator({
           onApply={(parts) => void apply(rootID, parts)}
         />
       ) : (
-        !proposals.error && <p className="text-sm text-muted">Génération…</p>
+        !proposals.error && <p className="text-sm text-muted">{messages.proposals.generating}</p>
       )}
     </section>
   );

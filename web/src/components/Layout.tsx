@@ -2,8 +2,10 @@ import { useEffect } from "react";
 import { NavLink, Outlet, useLocation, useNavigationType } from "react-router";
 import { logout } from "../api/auth.ts";
 import { useAction } from "../lib/useAction.ts";
+import { useMessages } from "../locale.ts";
 import { menuFor } from "../menu.ts";
 import { useSession } from "../session.ts";
+import { LocalePicker } from "./LocalePicker.tsx";
 import { ThemePicker } from "./ThemePicker.tsx";
 
 /** Layout shows the menu above the page. */
@@ -12,6 +14,7 @@ export function Layout() {
   const loggingOut = useAction(logout);
   const { pathname, search } = useLocation();
   const navigationType = useNavigationType();
+  const messages = useMessages();
 
   // A new page opens at the top; a replaced URL, like a filter, keeps the scroll
   useEffect(() => {
@@ -43,12 +46,13 @@ export function Layout() {
                   isActive ? "font-medium text-link" : "text-ink-soft hover:text-link"
                 }
               >
-                <span className="theme-icon" data-icon={entry.icon} aria-hidden="true" />
-                {entry.label}
+                <span className="theme-icon" data-icon={entry.page} aria-hidden="true" />
+                {messages.menu[entry.page]}
               </NavLink>
             ))}
           </nav>
           <div className="app-account ml-auto flex items-center gap-3 text-sm">
+            <LocalePicker />
             <ThemePicker />
             <span className="text-muted">{me!.name}</span>
             <button
@@ -57,7 +61,7 @@ export function Layout() {
               disabled={loggingOut.pending}
               className="rounded border border-edge px-2 py-2 hover:bg-surface-hover disabled:opacity-50"
             >
-              Déconnexion
+              {messages.menu.logOut}
             </button>
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useMessages } from "../../../locale.ts";
 
 /** Pagination links to the previous and next pages, href giving the link to a page. */
 export function Pagination({
@@ -14,25 +15,24 @@ export function Pagination({
 }) {
   const link = "rounded border border-edge px-3 py-2 hover:bg-surface-hover";
   const disabled = "rounded border border-line px-3 py-2 text-fainter";
+  const messages = useMessages();
 
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-2">
+    <nav aria-label={messages.dictionary.pages} className="flex items-center justify-between gap-2">
       {page > 1 ? (
         <Link to={href(page - 1)} className={link}>
-          ← Précédente
+          {messages.dictionary.previous}
         </Link>
       ) : (
-        <span className={disabled}>← Précédente</span>
+        <span className={disabled}>{messages.dictionary.previous}</span>
       )}
-      <span className="text-sm text-muted">
-        Page {page} sur {pages} · {total} {total > 1 ? "mots" : "mot"}
-      </span>
+      <span className="text-sm text-muted">{messages.dictionary.pageOf(page, pages, total)}</span>
       {page < pages ? (
         <Link to={href(page + 1)} className={link}>
-          Suivante →
+          {messages.dictionary.next}
         </Link>
       ) : (
-        <span className={disabled}>Suivante →</span>
+        <span className={disabled}>{messages.dictionary.next}</span>
       )}
     </nav>
   );

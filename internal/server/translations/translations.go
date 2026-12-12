@@ -48,8 +48,12 @@ func (h *Handlers) Add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	text := strings.TrimSpace(req.Text)
-	if (req.WordID == 0) == (text == "") {
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Indiquez soit un mot existant, soit le texte d'un mot.")
+	if req.WordID == 0 && text == "" {
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeWordRequired, "The word is required.")
+		return
+	}
+	if req.WordID != 0 && text != "" {
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Give either an existing word or the text of a word.")
 		return
 	}
 
@@ -63,7 +67,7 @@ func (h *Handlers) Add(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, storage.ErrSameLanguage):
-			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Une traduction relie deux mots de langues différentes.")
+			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "A translation links two words of different languages.")
 		default:
 			httpapi.WriteServiceError(w, r, err)
 		}

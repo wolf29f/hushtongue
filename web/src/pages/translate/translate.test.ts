@@ -45,7 +45,11 @@ test("a token already stored meanwhile is linked through its existing root", asy
     unknownMer,
     { wordID: 9 },
     Response.json(
-      { error: "already_exists", message: "Le mot existe déjà.", details: { existing_id: 4 } },
+      {
+        error: "already_exists",
+        message: "This word already exists.",
+        details: { existing_id: 4 },
+      },
       { status: 409 },
     ),
     new Response(null, { status: 204 }),

@@ -13,8 +13,8 @@ import (
 	"github.com/wolf29f/hushtongue/internal/services/storage"
 )
 
-// ErrorCode identifies an error for the front to react to: a code never
-// changes once the front relies on it.
+// ErrorCode identifies an error for the front to react to and to word in
+// its language: a code never changes once the front relies on it.
 type ErrorCode string
 
 // Error codes of the API.
@@ -33,10 +33,15 @@ const (
 	CodeTooManyAttempts      ErrorCode = "too_many_attempts"
 	CodeInternal             ErrorCode = "internal"
 	CodeDatabaseUnavailable  ErrorCode = "database_unavailable"
+	CodeWordRequired         ErrorCode = "word_required"
+	CodePlayerNameRequired   ErrorCode = "player_name_required"
+	CodeStaleProposal        ErrorCode = "stale_proposal"
+	CodeInvalidImportFile    ErrorCode = "invalid_import_file"
 )
 
 // Error is the body of every error response: Code is for the front to react
-// to, Message is shown to the user, Details holds data some errors need.
+// to and to word, Message is for developers, Details holds data some errors
+// need.
 type Error struct {
 	Code    ErrorCode      `json:"error"`
 	Message string         `json:"message"`
@@ -60,7 +65,7 @@ func WriteError(w http.ResponseWriter, status int, code ErrorCode, message strin
 // WriteInternalError logs err and answers with a 500.
 func WriteInternalError(w http.ResponseWriter, r *http.Request, err error) {
 	slog.Error("Request failed", "method", r.Method, "path", r.URL.Path, "error", err)
-	WriteError(w, http.StatusInternalServerError, CodeInternal, "Erreur interne.")
+	WriteError(w, http.StatusInternalServerError, CodeInternal, "Internal error.")
 }
 
 // WriteServiceError answers with the response of an error common to every
@@ -69,9 +74,9 @@ func WriteInternalError(w http.ResponseWriter, r *http.Request, err error) {
 func WriteServiceError(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, storage.ErrNotFound):
-		WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
+		WriteError(w, http.StatusNotFound, CodeNotFound, "Resource not found.")
 	case errors.Is(err, storage.ErrConflict):
-		WriteError(w, http.StatusConflict, CodeAlreadyExists, "Cet élément existe déjà.")
+		WriteError(w, http.StatusConflict, CodeAlreadyExists, "This item already exists.")
 	default:
 		WriteInternalError(w, r, err)
 	}
@@ -82,7 +87,7 @@ func WriteServiceError(w http.ResponseWriter, r *http.Request, err error) {
 func PathID(w http.ResponseWriter, r *http.Request) (int, bool) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil {
-		WriteError(w, http.StatusNotFound, CodeNotFound, "Ressource introuvable.")
+		WriteError(w, http.StatusNotFound, CodeNotFound, "Resource not found.")
 		return 0, false
 	}
 	return id, true
@@ -93,10 +98,10 @@ func PathID(w http.ResponseWriter, r *http.Request) (int, bool) {
 func ReadJSON(w http.ResponseWriter, r *http.Request, v any) bool {
 	if err := json.UnmarshalRead(r.Body, v); err != nil {
 		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
-			WriteError(w, http.StatusRequestEntityTooLarge, CodeRequestTooLarge, "Requête trop volumineuse.")
+			WriteError(w, http.StatusRequestEntityTooLarge, CodeRequestTooLarge, "Request too large.")
 			return false
 		}
-		WriteError(w, http.StatusBadRequest, CodeInvalidRequest, "Requête invalide.")
+		WriteError(w, http.StatusBadRequest, CodeInvalidRequest, "Invalid request.")
 		return false
 	}
 	return true

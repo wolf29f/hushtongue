@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { deleteSavedText, type SavedText } from "../../../api/texts.ts";
 import { formatDateTime } from "../../../dates.ts";
 import { useAction } from "../../../lib/useAction.ts";
+import { useLocale, useMessages } from "../../../locale.ts";
 import { useSettings } from "../../../settings.ts";
 
 /** SavedTextRow shows the start of a saved text, its note and date, to open or delete it. */
@@ -14,12 +15,11 @@ export function SavedTextRow({
 }) {
   const deletion = useAction(deleteSavedText);
   const languages = useSettings().languages;
+  const { locale } = useLocale();
+  const messages = useMessages();
 
   async function remove() {
-    if (
-      window.confirm("Supprimer ce texte ? Il ne pourra pas être retrouvé.") &&
-      (await deletion.run(savedText.id))
-    ) {
+    if (window.confirm(messages.texts.confirmDelete) && (await deletion.run(savedText.id))) {
       onDeleted();
     }
   }
@@ -37,15 +37,15 @@ export function SavedTextRow({
           type="button"
           onClick={() => void remove()}
           disabled={deletion.pending}
-          aria-label="Supprimer le texte"
+          aria-label={messages.texts.delete}
           className="rounded px-2 py-2 text-sm text-danger hover:bg-danger-soft disabled:opacity-50"
         >
-          Supprimer
+          {messages.common.delete}
         </button>
       </div>
       {savedText.note && <p className="text-sm text-muted italic">{savedText.note}</p>}
       <p className="text-sm text-faint">
-        {languages[savedText.lang]} · {formatDateTime(savedText.updated_at)}
+        {languages[savedText.lang]} · {formatDateTime(savedText.updated_at, locale)}
       </p>
       {deletion.error && <p className="text-sm text-danger">{deletion.error.message}</p>}
     </li>

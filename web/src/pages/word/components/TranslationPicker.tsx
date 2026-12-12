@@ -4,13 +4,13 @@ import { useDebouncedCallback } from "use-debounce";
 import {
   addTranslation,
   addTranslationText,
-  kindLabels,
   kindRoot,
   listWords,
   type WordSheet,
 } from "../../../api/words.ts";
 import { useAction } from "../../../lib/useAction.ts";
 import { useResource } from "../../../lib/useResource.ts";
+import { useMessages } from "../../../locale.ts";
 import { otherLanguage } from "../../../services/words.ts";
 
 /**
@@ -44,6 +44,7 @@ export function TranslationPicker({
     setParams({ search: text }, { replace: true });
   }, 300);
   const field = useRef<HTMLInputElement>(null);
+  const messages = useMessages();
 
   // Empties the field when the search is reset, without losing the focus
   useEffect(() => {
@@ -78,8 +79,8 @@ export function TranslationPicker({
           name="text"
           defaultValue={search}
           onChange={(e) => filter(e.target.value)}
-          aria-label={`Traduction en ${language}`}
-          placeholder={`Chercher ou ajouter un mot en ${language}`}
+          aria-label={messages.translation.in(language)}
+          placeholder={messages.translation.searchOrAddIn(language)}
           required
           autoFocus
           className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
@@ -89,16 +90,16 @@ export function TranslationPicker({
           disabled={addition.pending}
           className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
-          Ajouter
+          {messages.common.add}
         </button>
         <Link to="." className="rounded border border-edge px-3 py-2 hover:bg-surface-hover">
-          Annuler
+          {messages.common.cancel}
         </Link>
       </form>
       {addition.error && <p className="text-danger">{addition.error.message}</p>}
       {results.error && <p className="text-danger">{results.error}</p>}
       {results.data && words.length === 0 ? (
-        <p className="text-sm text-muted">Aucun mot existant : Ajouter le crée.</p>
+        <p className="text-sm text-muted">{messages.translation.noExisting}</p>
       ) : (
         <ul className="max-h-64 overflow-y-auto">
           {words.map((result) => (
@@ -111,7 +112,7 @@ export function TranslationPicker({
               >
                 {result.text}
                 {result.kind !== kindRoot && (
-                  <span className="text-sm text-faint">{kindLabels[result.kind]}</span>
+                  <span className="text-sm text-faint">{messages.kinds[result.kind]}</span>
                 )}
               </button>
             </li>

@@ -12,6 +12,7 @@ import type { SavedText } from "../../../api/texts.ts";
 import type { Language } from "../../../api/words.ts";
 import { useAction } from "../../../lib/useAction.ts";
 import { useResource } from "../../../lib/useResource.ts";
+import { useMessages } from "../../../locale.ts";
 import { addOrFindWord, otherLanguage } from "../../../services/words.ts";
 import { useSession } from "../../../session.ts";
 import { useSettings } from "../../../settings.ts";
@@ -28,6 +29,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
   const [params] = useSearchParams();
   const gm = useSession().me?.role === "gm";
   const languages = useSettings().languages;
+  const messages = useMessages();
   const other = otherLanguage(lang);
   // Keeps the text opened, as the other parameters
   const inverted = new URLSearchParams(params);
@@ -84,9 +86,9 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
 
   return (
     <div className="flex flex-col gap-4">
-      <title>Traduction · hushtongue</title>
+      <title>{`${messages.menu.translation} · hushtongue`}</title>
       <header className="page-header" data-page="translation">
-        <h1 className="text-2xl font-semibold">Traduction</h1>
+        <h1 className="text-2xl font-semibold">{messages.menu.translation}</h1>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -97,13 +99,13 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
           to={`?${inverted}`}
           className="rounded border border-edge px-3 py-1 hover:bg-surface-hover"
         >
-          Inverser
+          {messages.translator.invert}
         </Link>
       </div>
 
       <TextInput
         lang={lang}
-        label={`Texte en ${languages[lang]}`}
+        label={messages.translator.textIn(languages[lang])}
         text={text}
         tokens={tokens}
         onChange={(text) => {
@@ -116,7 +118,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
 
       {tokens.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="sr-only">Mots du texte</h2>
+          <h2 className="sr-only">{messages.translator.words}</h2>
           <div className="flex flex-wrap gap-x-4 gap-y-3">
             {tokens.map((token, index) => (
               <TokenChoice
@@ -132,13 +134,12 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
             ))}
           </div>
           <p className="flex flex-wrap gap-x-4 text-sm text-muted">
-            <span className={statusStyles[statusTranslated]}>traduit</span>
-            <span className={statusStyles[statusUntranslated]}>sans traduction</span>
-            <span className={statusStyles[statusUnknown]}>inconnu</span>
-            <span>
-              Tab passe d'un mot à l'autre, ↑ ↓ change de traduction, + en ajoute une, Suppr la
-              supprime.
+            <span className={statusStyles[statusTranslated]}>{messages.statuses.translated}</span>
+            <span className={statusStyles[statusUntranslated]}>
+              {messages.statuses.untranslated}
             </span>
+            <span className={statusStyles[statusUnknown]}>{messages.statuses.unknown}</span>
+            <span>{messages.translator.keysHint}</span>
           </p>
           {addingToken && (
             <TranslationPicker
@@ -157,7 +158,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
               disabled={wordsAddition.pending}
               className="self-start rounded border border-edge px-3 py-2 hover:bg-surface-hover disabled:opacity-50"
             >
-              Mémoriser les nouveaux mots ({unknownWords.length})
+              {messages.translator.saveNewWords(unknownWords.length)}
             </button>
           )}
           {wordsAddition.error && <p className="text-danger">{wordsAddition.error.message}</p>}
@@ -166,13 +167,13 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
 
       {tokens.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-medium">Texte en {languages[other]}</h2>
+          <h2 className="font-medium">{messages.translator.textIn(languages[other])}</h2>
           <textarea
             ref={output}
             readOnly
             value={translatedText}
             rows={4}
-            aria-label={`Texte en ${languages[other]}`}
+            aria-label={messages.translator.textIn(languages[other])}
             onFocus={(e) => e.target.select()}
             className="rounded border border-edge bg-surface-muted px-3 py-2"
           />
@@ -183,7 +184,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
               onClick={copy}
               className="self-start rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover"
             >
-              {copiedText === translatedText ? "Copié" : "Copier"}
+              {copiedText === translatedText ? messages.common.copied : messages.common.copy}
             </button>
           )}
         </section>
