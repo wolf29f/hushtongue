@@ -151,15 +151,16 @@ func (s *Store) SaveGeneratedTranslation(ctx context.Context, userID, wordID int
 	})
 }
 
+// insertTranslationQuery links the two words of the user, unless they
+// already are. Its arguments: user id, source word id, con word id, origin.
+const insertTranslationQuery = "INSERT INTO translations (user_id, source_word_id, con_word_id, origin) VALUES ($1, $2, $3, $4) " +
+	"ON CONFLICT (source_word_id, con_word_id) DO NOTHING"
+
 // insertTranslation links the two words of the user, unless they already
 // are. A word of another user breaks the composite foreign keys and is
 // reported as storage.ErrNotFound.
 func insertTranslation(ctx context.Context, q querier, userID, sourceID, conID int, origin string) error {
-	_, err := q.Exec(ctx,
-		"INSERT INTO translations (user_id, source_word_id, con_word_id, origin) VALUES ($1, $2, $3, $4) "+
-			"ON CONFLICT (source_word_id, con_word_id) DO NOTHING",
-		userID, sourceID, conID, origin,
-	)
+	_, err := q.Exec(ctx, insertTranslationQuery, userID, sourceID, conID, origin)
 	if isViolation(err, foreignKeyViolation) {
 		return storage.ErrNotFound
 	}

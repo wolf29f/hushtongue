@@ -41,7 +41,7 @@ Besides the plain white look, the menu offers three themes: Grimoire, Druidic an
 - [x] A better UX and UI.
 - [x] An English interface.
 - [x] Known vulnerabilities of the Go dependencies checked in CI with govulncheck, and the dependencies kept up to date by Dependabot, its minor and patch updates merged once the checks pass.
-- [ ] Security headers on the served pages (`Referrer-Policy`, `frame-ancestors`), and a faster dictionary import.
+- [x] Security headers on the served pages (`Referrer-Policy`, `frame-ancestors`), and a faster dictionary import.
 - [ ] Bounded inputs: a page number out of range and an over-long word, name or text refused instead of failing.
 - [ ] A Docker image for arm64 too, and a CI that checks the build with the embedded front, run once per pull request.
 

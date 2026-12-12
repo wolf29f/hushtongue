@@ -201,13 +201,14 @@ func wordLanguage(ctx context.Context, q querier, userID, id int) (string, error
 	return language, notFoundIfNoRows(err)
 }
 
+// upsertWordQuery returns the id of the user's word, inserting it when
+// missing. Its arguments: user id, language, text, normalized text, kind.
+const upsertWordQuery = "INSERT INTO words (user_id, lang, text, normalized, kind) VALUES ($1, $2, $3, $4, $5) " +
+	"ON CONFLICT (user_id, lang, normalized, kind) DO UPDATE SET text = words.text RETURNING id"
+
 // upsertWord returns the id of the user's word, inserting it when missing.
 func upsertWord(ctx context.Context, q querier, userID int, language, text, kind string) (int, error) {
 	var id int
-	err := q.QueryRow(ctx,
-		"INSERT INTO words (user_id, lang, text, normalized, kind) VALUES ($1, $2, $3, $4, $5) "+
-			"ON CONFLICT (user_id, lang, normalized, kind) DO UPDATE SET text = words.text RETURNING id",
-		userID, language, text, storage.Normalize(text), kind,
-	).Scan(&id)
+	err := q.QueryRow(ctx, upsertWordQuery, userID, language, text, storage.Normalize(text), kind).Scan(&id)
 	return id, err
 }

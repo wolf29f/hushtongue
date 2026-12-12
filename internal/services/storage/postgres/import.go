@@ -18,18 +18,28 @@ func (s *Store) ImportDictionary(ctx context.Context, userID int, words []storag
 			return err
 		}
 
+		// The queries go in batches, sent in one round trip each
 		ids := make(map[int]int, len(words)) // stored id by imported id
+		wordBatch := &pgx.Batch{}
 		for _, word := range words {
-			id, err := upsertWord(ctx, tx, userID, word.Language, word.Text, word.Kind)
-			if err != nil {
-				return err
-			}
-			ids[word.ID] = id
+			wordBatch.Queue(upsertWordQuery, userID, word.Language, word.Text, storage.Normalize(word.Text), word.Kind).
+				QueryRow(func(row pgx.Row) error {
+					var id int
+					err := row.Scan(&id)
+					ids[word.ID] = id
+					return err
+				})
 		}
+		if err := tx.SendBatch(ctx, wordBatch).Close(); err != nil {
+			return err
+		}
+
+		translationBatch := &pgx.Batch{}
 		for _, translation := range translations {
-			if err := insertTranslation(ctx, tx, userID, ids[translation.SourceID], ids[translation.ConID], translation.Origin); err != nil {
-				return err
-			}
+			translationBatch.Queue(insertTranslationQuery, userID, ids[translation.SourceID], ids[translation.ConID], translation.Origin)
+		}
+		if err := tx.SendBatch(ctx, translationBatch).Close(); err != nil {
+			return err
 		}
 
 		wordsAfter, translationsAfter, err := countDictionary(ctx, tx, userID)
