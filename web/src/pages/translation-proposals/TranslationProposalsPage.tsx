@@ -8,6 +8,7 @@ import { getWord } from "../../api/words.ts";
 import { ProposalList } from "../../components/ProposalList.tsx";
 import { useAction } from "../../lib/useAction.ts";
 import { useResource } from "../../lib/useResource.ts";
+import { useMessages } from "../../locale.ts";
 import { LoadingPage, PageError } from "../error/ErrorPage.tsx";
 
 /** TranslationProposalsPage lists the ways to translate a source word, best first, to apply one. */
@@ -26,6 +27,7 @@ function TranslationProposals({ id }: { id: number }) {
     String(id),
   );
   const navigate = useNavigate();
+  const messages = useMessages();
   const application = useAction(async (parts: TranslationPart[]) => {
     await applyTranslationProposal(id, parts);
     navigate(`/dictionary/${id}`);
@@ -44,7 +46,7 @@ function TranslationProposals({ id }: { id: number }) {
   const { word, proposals } = page.data;
   return (
     <div className="flex flex-col gap-4">
-      <title>{`Génération · ${word.text} · hushtongue`}</title>
+      <title>{`${messages.proposals.generation} · ${word.text} · hushtongue`}</title>
       <div className="flex flex-col gap-1">
         <Link
           to={`/dictionary/${word.id}`}
@@ -52,7 +54,7 @@ function TranslationProposals({ id }: { id: number }) {
         >
           ← {word.text}
         </Link>
-        <h1 className="text-2xl font-semibold">Générer une traduction de « {word.text} »</h1>
+        <h1 className="text-2xl font-semibold">{messages.proposals.generateOf(word.text)}</h1>
       </div>
       {application.error && <p className="text-danger">{application.error.message}</p>}
       <ProposalList

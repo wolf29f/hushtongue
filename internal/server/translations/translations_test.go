@@ -90,7 +90,7 @@ func TestAdd(t *testing.T) {
 	t.Run("wants either a word or a text", func(t *testing.T) {
 		h := New(&fakeStore{})
 
-		assertError(t, serve(h, http.MethodPost, "/api/words/1/translations", `{}`), http.StatusBadRequest, httpapi.CodeInvalidRequest)
+		assertError(t, serve(h, http.MethodPost, "/api/words/1/translations", `{"text": " "}`), http.StatusBadRequest, httpapi.CodeWordRequired)
 		assertError(t, serve(h, http.MethodPost, "/api/words/1/translations", `{"word_id": 2, "text": "ailo"}`), http.StatusBadRequest, httpapi.CodeInvalidRequest)
 	})
 

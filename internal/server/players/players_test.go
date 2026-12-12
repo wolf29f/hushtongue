@@ -136,7 +136,7 @@ func TestCreate(t *testing.T) {
 	t.Run("refuses an empty name", func(t *testing.T) {
 		h := New(nil, newFakeStore())
 
-		assertError(t, serve(h, http.MethodPost, "/api/players", `{"name": "  "}`), http.StatusBadRequest, httpapi.CodeInvalidRequest)
+		assertError(t, serve(h, http.MethodPost, "/api/players", `{"name": "  "}`), http.StatusBadRequest, httpapi.CodePlayerNameRequired)
 	})
 
 	t.Run("refuses a taken name", func(t *testing.T) {

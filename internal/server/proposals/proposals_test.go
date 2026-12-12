@@ -103,6 +103,6 @@ func TestApply(t *testing.T) {
 
 	t.Run("refuses a proposal no longer proposed", func(t *testing.T) {
 		h := New(&fakeComposer{err: composer.ErrStaleProposal})
-		assertError(t, serve(h, http.MethodPost, "/api/words/1/translation-proposals/apply", remerJSON), http.StatusBadRequest, httpapi.CodeInvalidRequest)
+		assertError(t, serve(h, http.MethodPost, "/api/words/1/translation-proposals/apply", remerJSON), http.StatusBadRequest, httpapi.CodeStaleProposal)
 	})
 }

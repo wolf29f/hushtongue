@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { useSession } from "../session.ts";
+import { LocaleProvider } from "./LocaleProvider.tsx";
 import { SessionProvider } from "./SessionProvider.tsx";
 
 afterEach(() => {
@@ -20,10 +21,12 @@ test("the user is asked to the API once, for every page under the provider", asy
   vi.stubGlobal("fetch", fetchMock);
 
   render(
-    <SessionProvider>
-      <Name />
-      <Name />
-    </SessionProvider>,
+    <LocaleProvider>
+      <SessionProvider>
+        <Name />
+        <Name />
+      </SessionProvider>
+    </LocaleProvider>,
   );
 
   expect(await screen.findAllByText("mj")).toHaveLength(2);

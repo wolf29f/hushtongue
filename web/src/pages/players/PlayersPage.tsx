@@ -2,6 +2,7 @@ import type { SubmitEvent } from "react";
 import { createPlayer, listPlayers } from "../../api/players.ts";
 import { useAction } from "../../lib/useAction.ts";
 import { useResource } from "../../lib/useResource.ts";
+import { useMessages } from "../../locale.ts";
 import { LoadingPage, PageError } from "../error/ErrorPage.tsx";
 import { LoginLinkBox } from "./components/LoginLinkBox.tsx";
 import { PlayerRow } from "./components/PlayerRow.tsx";
@@ -10,6 +11,7 @@ import { PlayerRow } from "./components/PlayerRow.tsx";
 export function PlayersPage() {
   const players = useResource(listPlayers, "players");
   const creation = useAction(createPlayer);
+  const messages = useMessages();
 
   async function create(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,16 +27,16 @@ export function PlayersPage() {
   }
   return (
     <div className="flex flex-col gap-6">
-      <title>Joueurs · hushtongue</title>
+      <title>{`${messages.menu.players} · hushtongue`}</title>
       <header className="page-header" data-page="players">
-        <h1 className="text-2xl font-semibold">Joueurs</h1>
+        <h1 className="text-2xl font-semibold">{messages.menu.players}</h1>
       </header>
 
       <form onSubmit={create} className="flex flex-wrap gap-2">
         <input
           name="name"
-          aria-label="Nom du joueur"
-          placeholder="Nom du joueur"
+          aria-label={messages.players.name}
+          placeholder={messages.players.name}
           required
           className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
         />
@@ -43,7 +45,7 @@ export function PlayersPage() {
           disabled={creation.pending}
           className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
-          Créer
+          {messages.players.create}
         </button>
       </form>
 
@@ -55,7 +57,7 @@ export function PlayersPage() {
 
       {players.data.length === 0 ? (
         <p className="empty-state text-muted" data-empty="players">
-          Aucun joueur pour l'instant.
+          {messages.players.none}
         </p>
       ) : (
         <ul className="divide-y divide-line border-y border-line">

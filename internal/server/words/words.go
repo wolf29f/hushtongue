@@ -67,7 +67,7 @@ func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
 	if query.Has("page") {
 		var err error
 		if page, err = strconv.Atoi(query.Get("page")); err != nil || page < 1 {
-			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Page invalide.")
+			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Invalid page.")
 			return
 		}
 	}
@@ -230,9 +230,9 @@ func (h *Handlers) Merge(w http.ResponseWriter, r *http.Request) {
 	if err := h.store.MergeWords(r.Context(), httpapi.User(r.Context()).ID, id, req.Into); err != nil {
 		switch {
 		case errors.Is(err, storage.ErrSameWord):
-			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Un mot ne peut pas être fusionné avec lui-même.")
+			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "A word can't be merged with itself.")
 		case errors.Is(err, storage.ErrDifferentLanguages):
-			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Seuls deux mots de la même langue peuvent être fusionnés.")
+			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Only two words of the same language can be merged.")
 		default:
 			httpapi.WriteServiceError(w, r, err)
 		}
@@ -271,7 +271,7 @@ func (h *Handlers) ChangeKind(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if req.Kind != storage.KindRoot && req.Kind != storage.KindPrefix && req.Kind != storage.KindSuffix {
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Type de mot inconnu.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Unknown word kind.")
 		return
 	}
 
@@ -292,7 +292,7 @@ func (h *Handlers) ChangeKind(w http.ResponseWriter, r *http.Request) {
 func writeWordExists(w http.ResponseWriter, existingID int) {
 	httpapi.WriteJSON(w, http.StatusConflict, httpapi.Error{
 		Code:    httpapi.CodeAlreadyExists,
-		Message: "Ce mot existe déjà.",
+		Message: "This word already exists.",
 		Details: map[string]any{"existing_id": existingID},
 	})
 }
@@ -301,7 +301,7 @@ func writeWordExists(w http.ResponseWriter, existingID int) {
 // source or con.
 func validLanguage(w http.ResponseWriter, language string) bool {
 	if language != storage.LangSource && language != storage.LangCon {
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Langue inconnue.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Unknown language.")
 		return false
 	}
 	return true
@@ -312,7 +312,7 @@ func validLanguage(w http.ResponseWriter, language string) bool {
 func requiredText(w http.ResponseWriter, text string) (string, bool) {
 	text = strings.TrimSpace(text)
 	if text == "" {
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Le mot est requis.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeWordRequired, "The word is required.")
 		return "", false
 	}
 	return text, true

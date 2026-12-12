@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { useDebouncedCallback } from "use-debounce";
 import { listSavedTexts } from "../../api/texts.ts";
 import { useResource } from "../../lib/useResource.ts";
+import { useMessages } from "../../locale.ts";
 import { LoadingPage, PageError } from "../error/ErrorPage.tsx";
 import { SavedTextRow } from "./components/SavedTextRow.tsx";
 
@@ -19,6 +20,7 @@ export function TextsPage() {
     setParams(trimmed ? { search: trimmed } : {}, { replace: true });
   }, 300);
   const field = useRef<HTMLInputElement>(null);
+  const messages = useMessages();
 
   // Empties the field when the search is reset, by the menu, a pending filter would undo it
   useEffect(() => {
@@ -33,32 +35,32 @@ export function TextsPage() {
   }
   return (
     <div className="flex flex-col gap-4">
-      <title>Textes · hushtongue</title>
+      <title>{`${messages.menu.texts} · hushtongue`}</title>
       <header className="page-header" data-page="texts">
-        <h1 className="text-2xl font-semibold">Textes</h1>
+        <h1 className="text-2xl font-semibold">{messages.menu.texts}</h1>
       </header>
       <input
         type="search"
         ref={field}
         defaultValue={search}
         onChange={(e) => filter(e.target.value)}
-        aria-label="Chercher dans les textes et leurs notes"
-        placeholder="Chercher dans les textes et leurs notes"
+        aria-label={messages.texts.search}
+        placeholder={messages.texts.search}
         className="rounded border border-edge px-3 py-2"
       />
       {texts.error && <p className="text-danger">{texts.error}</p>}
       {texts.data.length === 0 && search && (
         <p className="empty-state text-muted" data-empty="search">
-          Aucun texte ni note ne contient « {search} ».
+          {messages.texts.noMatch(search)}
         </p>
       )}
       {texts.data.length === 0 && !search && (
         <p className="empty-state text-muted" data-empty="texts">
-          Aucun texte mémorisé. Mémorisez-en un depuis la page{" "}
-          <Link to="/" className="text-link underline">
-            Traduction
-          </Link>
-          .
+          {messages.texts.noTexts(
+            <Link to="/" className="text-link underline">
+              {messages.menu.translation}
+            </Link>,
+          )}
         </p>
       )}
       {texts.data.length > 0 && (

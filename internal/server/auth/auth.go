@@ -120,7 +120,7 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	if !ok {
 		w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
-		httpapi.WriteError(w, http.StatusTooManyRequests, httpapi.CodeTooManyAttempts, "Trop de tentatives, réessayez dans une minute.")
+		httpapi.WriteError(w, http.StatusTooManyRequests, httpapi.CodeTooManyAttempts, "Too many attempts, try again in a minute.")
 		return
 	}
 
@@ -133,7 +133,7 @@ func (h *Handlers) Login(w http.ResponseWriter, r *http.Request) {
 	name, wantName := sha256.Sum256([]byte(req.Name)), sha256.Sum256([]byte(h.gmName))
 	password, wantPassword := sha256.Sum256([]byte(req.Password)), sha256.Sum256([]byte(h.gmPassword))
 	if subtle.ConstantTimeCompare(name[:], wantName[:])&subtle.ConstantTimeCompare(password[:], wantPassword[:]) != 1 {
-		httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeInvalidCredentials, "Nom ou mot de passe incorrect.")
+		httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeInvalidCredentials, "Wrong name or password.")
 		return
 	}
 
@@ -175,7 +175,7 @@ func (h *Handlers) LoginWithLink(w http.ResponseWriter, r *http.Request) {
 	player, err := h.store.PlayerByLoginLink(r.Context(), HashToken(req.Token))
 	if err != nil {
 		if errors.Is(err, storage.ErrNotFound) {
-			httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeInvalidLoginLink, "Lien de connexion invalide, demandez-en un nouveau au MJ.")
+			httpapi.WriteError(w, http.StatusUnauthorized, httpapi.CodeInvalidLoginLink, "Invalid login link.")
 			return
 		}
 		httpapi.WriteInternalError(w, r, err)

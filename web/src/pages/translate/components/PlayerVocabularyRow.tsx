@@ -1,4 +1,5 @@
 import type { PlayerVocabulary } from "../../../api/players.ts";
+import { useMessages } from "../../../locale.ts";
 
 // The gauge tells the statuses apart by their fill, whatever the theme's colors: full when
 // translated, hatched without translation, empty when unknown
@@ -11,18 +12,24 @@ export function PlayerVocabularyRow({ player }: { player: PlayerVocabulary }) {
   const translated = player.translated.length;
   const untranslated = player.untranslated.length;
   const total = translated + untranslated + player.unknown.length;
+  const messages = useMessages();
 
   return (
     <li className="flex flex-col gap-2 rounded border border-line bg-surface-muted px-3 py-2">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span className="font-medium">{player.name}</span>
         <span className="text-sm text-muted">
-          {translated} {translated > 1 ? "mots traduits" : "mot traduit"} sur {total}
+          {messages.vocabulary.translatedOf(translated, total)}
         </span>
       </div>
       <div
         role="img"
-        aria-label={`${translated} traduits, ${untranslated} sans traduction, ${player.unknown.length} inconnus, sur ${total}`}
+        aria-label={messages.vocabulary.gauge(
+          translated,
+          untranslated,
+          player.unknown.length,
+          total,
+        )}
         className="flex h-2.5 overflow-hidden rounded-full border border-faint bg-surface"
       >
         {translated > 0 && (
@@ -36,14 +43,14 @@ export function PlayerVocabularyRow({ player }: { player: PlayerVocabulary }) {
         )}
       </div>
       {total > 0 && translated === total ? (
-        <p className="text-sm text-success">Tous les mots du texte sont traduits.</p>
+        <p className="text-sm text-success">{messages.vocabulary.allTranslated}</p>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
           {untranslated > 0 && (
             <>
               <dt className="flex items-center gap-1.5 text-muted">
                 <span className={`size-2.5 rounded-full border border-faint ${untranslatedFill}`} />
-                Sans traduction
+                {messages.vocabulary.untranslated}
               </dt>
               <dd className="flex flex-wrap gap-x-3">
                 {player.untranslated.map((word) => (
@@ -61,7 +68,7 @@ export function PlayerVocabularyRow({ player }: { player: PlayerVocabulary }) {
             <>
               <dt className="flex items-center gap-1.5 text-muted">
                 <span className="size-2.5 rounded-full border border-faint bg-surface" />
-                Inconnus
+                {messages.vocabulary.unknown}
               </dt>
               <dd className="flex flex-wrap gap-x-3">
                 {player.unknown.map((word) => (

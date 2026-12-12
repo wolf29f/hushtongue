@@ -220,7 +220,7 @@ func (h *Handlers) Suggest(w http.ResponseWriter, r *http.Request) {
 
 func validLanguage(w http.ResponseWriter, language string) bool {
 	if language != storage.LangSource && language != storage.LangCon {
-		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Langue inconnue.")
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Unknown language.")
 		return false
 	}
 	return true

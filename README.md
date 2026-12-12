@@ -6,7 +6,7 @@ Built for an isolated, ancient, peaceful island people whose language the player
 
 ## Status
 
-hushtongue v2 is a web app (Go server, React front, Postgres), released as a Docker image from `v2.0.0`. The interface is in French.
+hushtongue v2 is a web app (Go server, React front, Postgres), released as a Docker image from `v2.0.0`. The interface is in French and English: the browser's language by default, switched with the flag next to the theme.
 
 The v1 terminal apps live on the [`v1` branch](https://github.com/wolf29f/hushtongue/tree/v1) and in the [v1 releases](https://github.com/wolf29f/hushtongue/releases). Their « Exporter le dictionnaire » menu entry, from `v1.1.0`, writes the file v2 imports.
 
@@ -31,7 +31,7 @@ Translation generation decomposes a source word into known prefixes, a root and 
 
 ## Themes
 
-Besides the plain white look, the menu offers three themes: Grimoire, Druidique and Arcane. Their illustrations, icons, textures, palettes and mockups were made with ChatGPT, and Claude Code integrated them into the app. Their fonts come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
+Besides the plain white look, the menu offers three themes: Grimoire, Druidic and Arcane. Their illustrations, icons, textures, palettes and mockups were made with ChatGPT, and Claude Code integrated them into the app. Their fonts come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
 
 ## Coming next
 
@@ -39,7 +39,7 @@ Besides the plain white look, the menu offers three themes: Grimoire, Druidique 
 - [x] Search in the saved texts, in their notes and contents.
 - [x] The GM seeing what each player knows of the words of a text.
 - [x] A better UX and UI.
-- [ ] An English interface.
+- [x] An English interface.
 
 ## Running
 
@@ -83,7 +83,7 @@ volumes:
 | `HUSHTONGUE_CON_LANG_LABEL`    | no       | `conLang`                 |
 | `HUSHTONGUE_DEFAULT_THEME`     | no       | `white`                   |
 
-The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD` (12 characters or more), then creates the players from the Joueurs page; each player logs in with the link the GM sends them. `HUSHTONGUE_PUBLIC_URL` is the address the login links point to. `HUSHTONGUE_DEFAULT_THEME` is the theme shown to whoever hasn't picked one in the menu: `white`, `grimoire`, `druidic` or `arcane`.
+The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD` (12 characters or more), then creates the players from the Players page; each player logs in with the link the GM sends them. `HUSHTONGUE_PUBLIC_URL` is the address the login links point to. `HUSHTONGUE_DEFAULT_THEME` is the theme shown to whoever hasn't picked one in the menu: `white`, `grimoire`, `druidic` or `arcane`.
 
 The reverse proxy must:
 

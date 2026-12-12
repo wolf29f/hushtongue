@@ -1,4 +1,5 @@
 import type { Proposal, TranslationPart } from "../api/proposals.ts";
+import { useMessages } from "../locale.ts";
 
 // A con part already in the dictionary, or generated, marked besides its color
 const knownStyle = "text-success";
@@ -16,12 +17,14 @@ export function ProposalList({
   busy: boolean;
   onApply: (parts: TranslationPart[]) => void;
 }) {
+  const messages = useMessages();
+
   return (
     <div className="flex flex-col gap-2">
       <p className="flex flex-wrap gap-x-4 text-sm text-muted">
-        <span>Décomposition → traduction, la meilleure d'abord :</span>
-        <span className={knownStyle}>déjà au dictionnaire</span>
-        <span className={generatedStyle}>générée</span>
+        <span>{messages.proposals.legend}</span>
+        <span className={knownStyle}>{messages.proposals.known}</span>
+        <span className={generatedStyle}>{messages.common.generated}</span>
       </p>
       <ul className="divide-y divide-line border-y border-line">
         {proposals.map((proposal, index) => {
@@ -51,12 +54,12 @@ export function ProposalList({
                 ))}
                 {proposal.homonyms.length > 0 && (
                   <span className="ml-3 text-sm text-warning">
-                    ⚠ homonyme de {proposal.homonyms.map((homonym) => `« ${homonym} »`).join(", ")}
+                    {messages.proposals.homonymOf(proposal.homonyms)}
                   </span>
                 )}
               </span>
               {current ? (
-                <span className="text-sm text-faint">traduction actuelle</span>
+                <span className="text-sm text-faint">{messages.proposals.current}</span>
               ) : (
                 <button
                   type="button"
@@ -64,7 +67,7 @@ export function ProposalList({
                   disabled={busy}
                   className="rounded border border-edge px-3 py-2 text-sm hover:bg-surface-hover disabled:opacity-50"
                 >
-                  Appliquer
+                  {messages.proposals.apply}
                 </button>
               )}
             </li>

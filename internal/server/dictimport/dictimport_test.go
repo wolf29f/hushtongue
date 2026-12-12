@@ -105,8 +105,8 @@ func TestImport(t *testing.T) {
 			if err := json.UnmarshalRead(w.Body, &body); err != nil {
 				t.Fatalf("decoding body %s: %v", w.Body, err)
 			}
-			if w.Code != http.StatusBadRequest || body.Code != httpapi.CodeInvalidRequest {
-				t.Errorf("response = %d %s, want 400 %s", w.Code, body.Code, httpapi.CodeInvalidRequest)
+			if w.Code != http.StatusBadRequest || body.Code != httpapi.CodeInvalidImportFile {
+				t.Errorf("response = %d %s, want 400 %s", w.Code, body.Code, httpapi.CodeInvalidImportFile)
 			}
 			if store.words != nil {
 				t.Errorf("imported %+v, want nothing", store.words)

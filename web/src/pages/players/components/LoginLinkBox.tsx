@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
+import { useMessages } from "../../../locale.ts";
 
 /** LoginLinkBox shows a login link, given only once. */
 export function LoginLinkBox({ name, loginLink }: { name: string; loginLink: string }) {
   const [copiedLoginLink, setCopiedLoginLink] = useState("");
   const field = useRef<HTMLInputElement>(null);
+  const messages = useMessages();
 
   // Clipboard refused: select the login link instead
   function copy() {
@@ -15,16 +17,13 @@ export function LoginLinkBox({ name, loginLink }: { name: string; loginLink: str
 
   return (
     <div className="flex flex-col gap-2 rounded border border-success-edge bg-success-soft p-3">
-      <p>
-        Lien de connexion de <strong>{name}</strong>, à lui transmettre. Il ne sera plus affiché
-        ensuite : en cas de perte, régénérez-le.
-      </p>
+      <p>{messages.players.loginLinkOf(<strong>{name}</strong>)}</p>
       <div className="flex flex-wrap gap-2">
         <input
           ref={field}
           readOnly
           value={loginLink}
-          aria-label="Lien de connexion"
+          aria-label={messages.players.loginLink}
           onFocus={(e) => e.target.select()}
           className="min-w-0 flex-1 rounded border border-edge bg-surface px-3 py-2 font-mono"
         />
@@ -35,7 +34,7 @@ export function LoginLinkBox({ name, loginLink }: { name: string; loginLink: str
             onClick={copy}
             className="rounded border border-edge bg-surface px-3 py-2 hover:bg-surface-hover"
           >
-            {copiedLoginLink === loginLink ? "Copié" : "Copier"}
+            {copiedLoginLink === loginLink ? messages.common.copied : messages.common.copy}
           </button>
         )}
       </div>

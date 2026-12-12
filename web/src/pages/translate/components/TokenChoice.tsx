@@ -1,20 +1,10 @@
 import type { KeyboardEvent } from "react";
-import {
-  statusTranslated,
-  statusUnknown,
-  statusUntranslated,
-  type Token,
-} from "../../../api/translate.ts";
+import { statusUnknown, type Token } from "../../../api/translate.ts";
 import { deleteTranslation, type Translation } from "../../../api/words.ts";
 import { useAction } from "../../../lib/useAction.ts";
+import { useMessages } from "../../../locale.ts";
 import { statusStyles } from "../status.ts";
 import { chosenTranslation } from "../translation.ts";
-
-const statusLabels = {
-  [statusTranslated]: "traduit",
-  [statusUntranslated]: "sans traduction",
-  [statusUnknown]: "inconnu",
-};
 
 /** TokenChoice shows a token and its translations, to choose one, add or delete one. */
 export function TokenChoice({
@@ -34,13 +24,14 @@ export function TokenChoice({
 }) {
   const deletion = useAction(deleteTranslation);
   const chosen = chosenTranslation(token, chosenID);
+  const messages = useMessages();
   // An unknown symbol is copied as is: neutral, not an error
   const style =
     token.symbol && token.status === statusUnknown ? "text-faint" : statusStyles[token.status];
 
   async function confirmDeletion(translation: Translation) {
     if (
-      window.confirm(`Supprimer la traduction « ${translation.word.text} » ?`) &&
+      window.confirm(messages.translation.confirmDelete(translation.word.text)) &&
       (await deletion.run(translation.id))
     ) {
       onDeleted();
@@ -61,7 +52,7 @@ export function TokenChoice({
     <fieldset className="flex min-w-16 flex-col items-start gap-1">
       <legend className={`mb-1 font-medium ${style}`}>
         {token.text}
-        <span className="sr-only">, {statusLabels[token.status]}</span>
+        <span className="sr-only">, {messages.statuses[token.status]}</span>
       </legend>
       {token.translations.map((translation) => (
         <div key={translation.id} className="flex items-center">
@@ -86,7 +77,7 @@ export function TokenChoice({
             disabled={deletion.pending}
             // Suppr on the translation does it from the keyboard
             tabIndex={-1}
-            aria-label={`Supprimer la traduction « ${translation.word.text} »`}
+            aria-label={messages.translation.delete(translation.word.text)}
             className="rounded px-3 py-2 text-fainter hover:bg-danger-soft hover:text-danger disabled:opacity-50"
           >
             ×
@@ -97,7 +88,7 @@ export function TokenChoice({
       <button
         type="button"
         onClick={onAdd}
-        aria-label={`Ajouter une traduction à « ${token.text} »`}
+        aria-label={messages.translation.addTo(token.text)}
         className="rounded border border-dashed border-edge px-3 py-1 text-muted hover:bg-surface-hover"
       >
         +

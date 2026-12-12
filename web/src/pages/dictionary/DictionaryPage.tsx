@@ -3,7 +3,6 @@ import { Link, useNavigate, useNavigationType, useSearchParams } from "react-rou
 import { useDebouncedCallback } from "use-debounce";
 import {
   getWord,
-  kindLabels,
   kindRoot,
   langCon,
   type Language,
@@ -12,6 +11,7 @@ import {
 } from "../../api/words.ts";
 import { useAction } from "../../lib/useAction.ts";
 import { useResource } from "../../lib/useResource.ts";
+import { useMessages } from "../../locale.ts";
 import { addOrFindWord } from "../../services/words.ts";
 import { useSession } from "../../session.ts";
 import { useSettings } from "../../settings.ts";
@@ -54,6 +54,7 @@ export function DictionaryPage() {
   const settings = useSettings();
   const navigationType = useNavigationType();
   const field = useRef<HTMLInputElement>(null);
+  const messages = useMessages();
 
   // Empties the field when the search is reset, without losing the focus, a pending filter would
   // undo it
@@ -82,9 +83,9 @@ export function DictionaryPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <title>Dictionnaire · hushtongue</title>
+      <title>{`${messages.menu.dictionary} · hushtongue`}</title>
       <header className="page-header" data-page="dictionary">
-        <h1 className="text-2xl font-semibold">Dictionnaire</h1>
+        <h1 className="text-2xl font-semibold">{messages.menu.dictionary}</h1>
       </header>
       <ImportForm onImported={words.reload} />
 
@@ -112,8 +113,8 @@ export function DictionaryPage() {
           name="text"
           defaultValue={search}
           onChange={(e) => filter(e.target.value)}
-          aria-label="Chercher ou ajouter un mot"
-          placeholder="Chercher ou ajouter un mot"
+          aria-label={messages.dictionary.searchOrAdd}
+          placeholder={messages.dictionary.searchOrAdd}
           required
           className="min-w-0 flex-1 rounded border border-edge px-3 py-2"
         />
@@ -122,15 +123,15 @@ export function DictionaryPage() {
           disabled={addition.pending}
           className="rounded bg-primary px-3 py-2 font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
         >
-          Ajouter
+          {messages.common.add}
         </button>
       </form>
       {addition.error && <p className="text-danger">{addition.error.message}</p>}
       {shown.data && (
         <p className="rounded border border-success-edge bg-success-soft px-3 py-2">
-          « {shown.data.text} » {added ? "ajouté" : "existe déjà"}.{" "}
+          {messages.dictionary.shown(shown.data.text, added)}{" "}
           <Link to={`/dictionary/${shown.data.id}`} className="font-medium text-link underline">
-            Ouvrir la fiche
+            {messages.dictionary.openSheet}
           </Link>
         </p>
       )}
@@ -138,10 +139,10 @@ export function DictionaryPage() {
       {/* The field stays while the list is read, to keep the focus */}
       {words.error && <p className="text-danger">{words.error}</p>}
       {!words.data ? (
-        !words.error && <p className="text-faint">Chargement…</p>
+        !words.error && <p className="text-faint">{messages.common.loading}</p>
       ) : words.data.words.length === 0 ? (
         <p className="empty-state text-muted" data-empty={search ? "search" : "dictionary"}>
-          {search ? `Aucun mot ne contient « ${search} ». Entrée l'ajoute.` : "Aucun mot."}
+          {search ? messages.dictionary.noMatch(search) : messages.dictionary.noWords}
         </p>
       ) : (
         <ul className="divide-y divide-line border-y border-line">
@@ -153,7 +154,7 @@ export function DictionaryPage() {
               >
                 {word.text}
                 {word.kind !== kindRoot && (
-                  <span className="text-sm text-faint">{kindLabels[word.kind]}</span>
+                  <span className="text-sm text-faint">{messages.kinds[word.kind]}</span>
                 )}
               </Link>
             </li>

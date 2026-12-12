@@ -131,7 +131,7 @@ Each user exports their dictionary from v1 (`v1.1.0`), then imports it once logg
 
 JSON under `/api`, authenticated by the session cookie: `401` without a session, `403` for a GM function called by a player, `404` for another user's id. No cache on the server: each request reads the database.
 
-- Errors: `{"error": "<stable code>", "message": "<French text>"}`. The front shows the message and reacts to the code. One code per reaction of the front, not per kind of data: `already_exists` (409) for a taken player name as for a word already there, `invalid_request` (400) for any refused request the front only shows. `details`, absent by default, holds the data the front needs: a word colliding with another of the same language, normalized form and kind (addition, renaming, kind change) gives `"details": {"existing_id": <id>}`, to offer a merge on renaming and a link to the existing word otherwise.
+- Errors: `{"error": "<stable code>", "message": "<English text, for developers>"}`. The front reacts to the code and words it in the interface's language. One code per reaction or wording of the front, not per kind of data: `already_exists` (409) for a taken player name as for a word already there; a code of its own for each refusal a user can cause (`word_required`, `player_name_required`, `stale_proposal`, `invalid_import_file`); `invalid_request` (400) for a refused request only a bug of the front sends. `details`, absent by default, holds the data the front needs: a word colliding with another of the same language, normalized form and kind (addition, renaming, kind change) gives `"details": {"existing_id": <id>}`, to offer a merge on renaming and a link to the existing word otherwise.
 - Limits: read, write and idle timeouts; request body limited to 10 MB, the size the import needs.
 - Health, without session: `GET /api/health/live` answers as soon as the server runs, without looking at the database, which a restart wouldn't fix; `GET /api/health/ready` answers `200` when the database answers a ping within 2 s, `503` otherwise.
 - Auth: `POST /api/login`, `POST /api/login/link` (`{"token"}`), `POST /api/logout`, `GET /api/me` (name, role).
@@ -159,7 +159,9 @@ JSON under `/api`, authenticated by the session cookie: `401` without a session,
 
 ## Front end
 
-- React, TypeScript 7, Vite, Tailwind CSS 4, without component library. Interface in French.
+- React, TypeScript 7, Vite, Tailwind CSS 4, without component library. Interface in French and English.
+- Texts of the interface in `src/i18n/`, one file per language, without i18n library: `fr.tsx` sets the shape, `en.tsx` is typed by it, so a missing text doesn't compile. A text with values is a function, a text around a link or a bold name takes it as a `ReactNode`. Pages read them with `useMessages()`; the API errors, made outside React, in the language shown last.
+- Language shown: the one picked with the flag next to the theme, remembered on the browser (`localStorage`), else the first of the browser's languages the interface speaks, else French. The flag, drawn in SVG, shows the language it switches to; it is also on the login pages. The labels of the conlang and of the source language stay those of the instance.
 - React Router in declarative mode, used only for navigation; the route table is in `src/routes.tsx`. Each page reads and writes its data with two handwritten hooks, in `src/lib/`:
   - `useResource(load, key)` reads a datum: `data` (absent until the first read), `error`, `reload()`. The read starts again when `key` changes, the previous one cancelled, and the old data kept during the new read, so that a filter doesn't make the page flicker.
   - `useAction(send)` sends a write: `run(...)` tells whether it succeeded; `pending`, `error` (the API's error, with its `details`), `result`, `reset()`.
@@ -214,7 +216,6 @@ hushtongue/
 
 ## Future ideas
 
-- English interface, besides French.
 - Better UX and UI.
 - An optional title for a saved text.
 - French space before `?`, `!`, `:` and `;` in the translated text.

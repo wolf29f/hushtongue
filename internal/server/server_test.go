@@ -31,11 +31,11 @@ func TestRoutes(t *testing.T) {
 		{"live", http.MethodGet, "/api/health/live", http.StatusOK, `{"status":"ok"}`},
 		{"settings", http.MethodGet, "/api/settings", http.StatusOK, `{"languages":{"source":"Français","con":"Ailo"},"default_theme":"white"}`},
 		{"unknown route", http.MethodGet, "/api/nope", http.StatusNotFound,
-			`{"error":"not_found","message":"Ressource introuvable."}`},
+			`{"error":"not_found","message":"Resource not found."}`},
 		{"wrong method", http.MethodPost, "/api/health/live", http.StatusMethodNotAllowed,
-			`{"error":"method_not_allowed","message":"Méthode non autorisée."}`},
+			`{"error":"method_not_allowed","message":"Method not allowed."}`},
 		{"mutation without JSON", http.MethodPost, "/api/logout", http.StatusUnsupportedMediaType,
-			`{"error":"unsupported_media_type","message":"Le corps de la requête doit être en JSON."}`},
+			`{"error":"unsupported_media_type","message":"The request body must be JSON."}`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

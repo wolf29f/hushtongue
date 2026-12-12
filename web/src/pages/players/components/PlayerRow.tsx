@@ -1,27 +1,23 @@
 import { deletePlayer, type Player, regenerateLoginLink } from "../../../api/players.ts";
 import { useAction } from "../../../lib/useAction.ts";
+import { useMessages } from "../../../locale.ts";
 import { LoginLinkBox } from "./LoginLinkBox.tsx";
 
 /** PlayerRow shows a player and its actions. */
 export function PlayerRow({ player, onDeleted }: { player: Player; onDeleted: () => void }) {
   const regeneration = useAction(regenerateLoginLink);
   const deletion = useAction(deletePlayer);
+  const messages = useMessages();
 
   function regenerate() {
-    if (
-      window.confirm(
-        `Régénérer le lien de connexion de ${player.name} ? L'ancien lien ne marchera plus et ses sessions seront fermées.`,
-      )
-    ) {
+    if (window.confirm(messages.players.confirmRegenerate(player.name))) {
       void regeneration.run(player.id);
     }
   }
 
   async function remove() {
     if (
-      window.confirm(
-        `Supprimer ${player.name} ? Son dictionnaire, ses textes et ses sessions seront supprimés.`,
-      ) &&
+      window.confirm(messages.players.confirmDelete(player.name)) &&
       (await deletion.run(player.id))
     ) {
       onDeleted();
@@ -38,7 +34,7 @@ export function PlayerRow({ player, onDeleted }: { player: Player; onDeleted: ()
           disabled={regeneration.pending}
           className="rounded border border-edge px-2 py-2 text-sm hover:bg-surface-hover disabled:opacity-50"
         >
-          Régénérer le lien de connexion
+          {messages.players.regenerate}
         </button>
         <button
           type="button"
@@ -46,7 +42,7 @@ export function PlayerRow({ player, onDeleted }: { player: Player; onDeleted: ()
           disabled={deletion.pending}
           className="rounded border border-danger-edge px-2 py-2 text-sm text-danger hover:bg-danger-soft disabled:opacity-50"
         >
-          Supprimer
+          {messages.common.delete}
         </button>
       </div>
       {regeneration.result && (

@@ -1,4 +1,6 @@
-/** ApiError is a failed API call; message is shown to the user. */
+import { shownMessages } from "../locale.ts";
+
+/** ApiError is a failed API call; message, in the language shown, is shown to the user. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -22,7 +24,17 @@ export class ApiError extends Error {
 /** UNAVAILABLE is the code used when the API doesn't answer. */
 export const UNAVAILABLE = "unavailable";
 
-const unavailableMessage = "Le serveur ne répond pas, réessayez plus tard.";
+/**
+ * errorMessage returns the message of the error code in the language shown: the API's own message
+ * is for developers.
+ */
+function errorMessage(code: string, details: Record<string, unknown> = {}): string {
+  const errors = shownMessages().errors;
+  if (code === "already_exists" && details.existing_id !== undefined) {
+    return errors.word_exists;
+  }
+  return code in errors ? errors[code as keyof typeof errors] : errors.internal;
+}
 
 /** request calls the API with body as JSON. A read passes its signal, to be cancelled. */
 export async function request<T>(
@@ -44,7 +56,7 @@ export async function request<T>(
     if (signal?.aborted) {
       throw err;
     }
-    throw new ApiError(0, UNAVAILABLE, unavailableMessage);
+    throw new ApiError(0, UNAVAILABLE, errorMessage(UNAVAILABLE));
   }
   if (!response.ok) {
     throw await toApiError(response);
@@ -60,23 +72,21 @@ export async function toApiError(response: Response): Promise<ApiError> {
   try {
     const body: unknown = await response.json();
     if (isErrorBody(body)) {
-      return new ApiError(response.status, body.error, body.message, body.details);
+      return new ApiError(
+        response.status,
+        body.error,
+        errorMessage(body.error, body.details),
+        body.details,
+      );
     }
   } catch {
     // Not JSON: a reverse proxy error page
   }
-  return new ApiError(response.status, UNAVAILABLE, unavailableMessage);
+  return new ApiError(response.status, UNAVAILABLE, errorMessage(UNAVAILABLE));
 }
 
-function isErrorBody(
-  body: unknown,
-): body is { error: string; message: string; details?: Record<string, unknown> } {
+function isErrorBody(body: unknown): body is { error: string; details?: Record<string, unknown> } {
   return (
-    typeof body === "object" &&
-    body !== null &&
-    "error" in body &&
-    typeof body.error === "string" &&
-    "message" in body &&
-    typeof body.message === "string"
+    typeof body === "object" && body !== null && "error" in body && typeof body.error === "string"
   );
 }
