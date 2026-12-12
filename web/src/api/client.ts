@@ -33,7 +33,7 @@ function errorMessage(code: string, details: Record<string, unknown> = {}): stri
   if (code === "already_exists" && details.existing_id !== undefined) {
     return errors.word_exists;
   }
-  return code in errors ? errors[code as keyof typeof errors] : errors.internal;
+  return Object.hasOwn(errors, code) ? errors[code as keyof typeof errors] : errors.internal;
 }
 
 /** request calls the API with body as JSON. A read passes its signal, to be cancelled. */

@@ -108,7 +108,7 @@ export const en: Messages = {
     kind: "Kind of the word",
     seeWord: "See the word",
     confirmKind: (kind: string, translations: number) =>
-      `Make it a ${kind}? Its ${translations} translations will be deleted.`,
+      `Make it a ${kind}? ${translations === 1 ? "Its translation" : `Its ${translations} translations`} will be deleted.`,
     confirmDelete: "Delete this word? Its translations will be deleted too.",
     translations: "Translations",
     addTranslation: "Add a translation",

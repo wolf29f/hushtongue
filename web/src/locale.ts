@@ -49,7 +49,7 @@ export function saveLocale(locale: Locale) {
   try {
     localStorage.setItem(storageKey, locale);
   } catch {
-    // Kept on the page alone, by the caller
+    // The pick lasts until the page reloads
   }
 }
 

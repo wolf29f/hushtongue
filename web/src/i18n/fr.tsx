@@ -107,7 +107,7 @@ export const fr = {
     kind: "Type du mot",
     seeWord: "Voir le mot",
     confirmKind: (kind: string, translations: number) =>
-      `Passer en ${kind} ? Ses ${translations} traductions seront supprimées.`,
+      `Passer en ${kind} ? ${translations > 1 ? `Ses ${translations} traductions seront supprimées` : "Sa traduction sera supprimée"}.`,
     confirmDelete: "Supprimer ce mot ? Ses traductions seront aussi supprimées.",
     translations: "Traductions",
     addTranslation: "Ajouter une traduction",
@@ -178,7 +178,7 @@ export const fr = {
     translatedOf: (translated: number, total: number) =>
       `${translated} ${translated > 1 ? "mots traduits" : "mot traduit"} sur ${total}`,
     gauge: (translated: number, untranslated: number, unknown: number, total: number) =>
-      `${translated} traduits, ${untranslated} sans traduction, ${unknown} inconnus, sur ${total}`,
+      `${translated} ${translated > 1 ? "traduits" : "traduit"}, ${untranslated} sans traduction, ${unknown} ${unknown > 1 ? "inconnus" : "inconnu"}, sur ${total}`,
     allTranslated: "Tous les mots du texte sont traduits.",
     untranslated: "Sans traduction",
     unknown: "Inconnus",
