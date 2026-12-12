@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
 	"github.com/wolf29f/hushtongue/internal/services/storage"
@@ -50,6 +51,10 @@ func (h *Handlers) Add(w http.ResponseWriter, r *http.Request) {
 	text := strings.TrimSpace(req.Text)
 	if req.WordID == 0 && text == "" {
 		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeWordRequired, "The word is required.")
+		return
+	}
+	if utf8.RuneCountInString(text) > storage.MaxWordLength {
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeWordTooLong, "The word is too long.")
 		return
 	}
 	if req.WordID != 0 && text != "" {

@@ -4,9 +4,11 @@ package words
 import (
 	"context"
 	"errors"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
 	"github.com/wolf29f/hushtongue/internal/services/storage"
@@ -49,6 +51,9 @@ func newWordResponse(word storage.Word) wordResponse {
 // pageSize is the number of words of a page of the list.
 const pageSize = 50
 
+// maxPage keeps the offset of a page, (page-1)*pageSize, from overflowing.
+const maxPage = math.MaxInt / pageSize
+
 type listResponse struct {
 	Words []wordResponse `json:"words"`
 	Total int            `json:"total"` // words found, on every page
@@ -66,7 +71,7 @@ func (h *Handlers) List(w http.ResponseWriter, r *http.Request) {
 	page := 1
 	if query.Has("page") {
 		var err error
-		if page, err = strconv.Atoi(query.Get("page")); err != nil || page < 1 {
+		if page, err = strconv.Atoi(query.Get("page")); err != nil || page < 1 || page > maxPage {
 			httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "Invalid page.")
 			return
 		}
@@ -308,11 +313,15 @@ func validLanguage(w http.ResponseWriter, language string) bool {
 }
 
 // requiredText returns text trimmed. It answers with a 400 and returns false
-// when it is empty.
+// when it is empty or too long.
 func requiredText(w http.ResponseWriter, text string) (string, bool) {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeWordRequired, "The word is required.")
+		return "", false
+	}
+	if utf8.RuneCountInString(text) > storage.MaxWordLength {
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeWordTooLong, "The word is too long.")
 		return "", false
 	}
 	return text, true

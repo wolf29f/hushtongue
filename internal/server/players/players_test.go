@@ -147,6 +147,12 @@ func TestCreate(t *testing.T) {
 		assertError(t, serve(h, http.MethodPost, "/api/players", `{"name": "  "}`), http.StatusBadRequest, httpapi.CodePlayerNameRequired)
 	})
 
+	t.Run("refuses a too long name", func(t *testing.T) {
+		h := New(nil, newFakeStore())
+
+		assertError(t, serve(h, http.MethodPost, "/api/players", `{"name": "`+strings.Repeat("a", storage.MaxNameLength+1)+`"}`), http.StatusBadRequest, httpapi.CodePlayerNameTooLong)
+	})
+
 	t.Run("refuses a taken name", func(t *testing.T) {
 		h := New(nil, newFakeStore())
 		serve(h, http.MethodPost, "/api/players", `{"name": "Ana"}`)

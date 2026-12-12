@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/wolf29f/hushtongue/internal/server/auth"
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
@@ -74,6 +75,10 @@ func (h *Handlers) Create(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
 		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodePlayerNameRequired, "The player's name is required.")
+		return
+	}
+	if utf8.RuneCountInString(name) > storage.MaxNameLength {
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodePlayerNameTooLong, "The player's name is too long.")
 		return
 	}
 
