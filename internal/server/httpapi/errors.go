@@ -37,6 +37,7 @@ const (
 	CodePlayerNameRequired   ErrorCode = "player_name_required"
 	CodeStaleProposal        ErrorCode = "stale_proposal"
 	CodeInvalidImportFile    ErrorCode = "invalid_import_file"
+	CodeNameTaken            ErrorCode = "name_taken"
 )
 
 // Error is the body of every error response: Code is for the front to react

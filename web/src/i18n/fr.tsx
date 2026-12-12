@@ -48,6 +48,7 @@ export const fr = {
     unavailable: "Le serveur ne répond pas, réessayez plus tard.",
     word_required: "Le mot est requis.",
     player_name_required: "Le nom du joueur est requis.",
+    name_taken: "Ce nom est déjà pris.",
     stale_proposal: "Le dictionnaire a changé depuis : la proposition n'est plus valable.",
     invalid_import_file: "Ce fichier n'est pas un export valide de hushtongue v1.",
   },
@@ -66,7 +67,6 @@ export const fr = {
     submit: "Se connecter",
     playersHint: "Joueurs : connectez-vous avec le lien envoyé par le MJ.",
     connecting: "Connexion…",
-    askNewLink: "Demandez un nouveau lien au MJ.",
   },
   kinds: {
     root: "racine",

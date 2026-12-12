@@ -49,6 +49,7 @@ export const en: Messages = {
     unavailable: "The server isn't answering, try again later.",
     word_required: "The word is required.",
     player_name_required: "The player's name is required.",
+    name_taken: "This name is already taken.",
     stale_proposal: "The dictionary has changed since: the proposal no longer holds.",
     invalid_import_file: "This file isn't a valid hushtongue v1 export.",
   },
@@ -67,7 +68,6 @@ export const en: Messages = {
     submit: "Log in",
     playersHint: "Players: log in with the link sent by the GM.",
     connecting: "Logging in…",
-    askNewLink: "Ask the GM for a new link.",
   },
   kinds: {
     root: "root",

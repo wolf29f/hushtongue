@@ -263,7 +263,7 @@ func TestPlayerLifecycle(t *testing.T) {
 	}
 
 	created := createPlayer(t, s, gm, "Ana")
-	assertError(t, serve(s, http.MethodPost, "/api/players", `{"name": "mj"}`, gm), http.StatusConflict, httpapi.CodeAlreadyExists)
+	assertError(t, serve(s, http.MethodPost, "/api/players", `{"name": "mj"}`, gm), http.StatusConflict, httpapi.CodeNameTaken)
 
 	oldSession := sessionCookieOf(loginWithLink(s, created.LoginLink))
 	if w := serve(s, http.MethodGet, "/api/me", "", oldSession); w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"name":"Ana"`) {
