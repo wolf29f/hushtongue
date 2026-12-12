@@ -15,6 +15,13 @@ const (
 	KindSuffix = "suffix"
 )
 
+// Longest word, player name and text, in characters, that the users write.
+const (
+	MaxWordLength = 100
+	MaxNameLength = 50
+	MaxTextLength = 20000
+)
+
 // WordRef cites a word by its id and text.
 type WordRef struct {
 	ID   int

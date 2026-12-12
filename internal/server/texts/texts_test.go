@@ -101,6 +101,14 @@ func TestAdd(t *testing.T) {
 			assertError(t, serve(New(&fakeStore{}), http.MethodPost, "/api/texts", tt.body), http.StatusBadRequest, httpapi.CodeInvalidRequest)
 		})
 	}
+
+	t.Run("refuses a too long text or note", func(t *testing.T) {
+		tooLong := strings.Repeat("a", storage.MaxTextLength+1)
+		h := New(&fakeStore{})
+
+		assertError(t, serve(h, http.MethodPost, "/api/texts", `{"lang": "source", "content": "`+tooLong+`"}`), http.StatusBadRequest, httpapi.CodeTextTooLong)
+		assertError(t, serve(h, http.MethodPost, "/api/texts", `{"lang": "source", "content": "la mer", "note": "`+tooLong+`"}`), http.StatusBadRequest, httpapi.CodeTextTooLong)
+	})
 }
 
 func TestUpdate(t *testing.T) {

@@ -90,6 +90,7 @@ func TestImport(t *testing.T) {
 		{"an unknown language", file(1, []string{word(1, "en", "sea", "root")}, "")},
 		{"an unknown kind", file(1, []string{word(1, "source", "mer", "verb")}, "")},
 		{"an empty word", file(1, []string{word(1, "source", " ", "root")}, "")},
+		{"a too long word", file(1, []string{word(1, "source", strings.Repeat("a", storage.MaxWordLength+1), "root")}, "")},
 		{"two words with the same id", file(1, []string{mer, word(1, "con", "ailo", "root")}, "")},
 		{"a translation to a missing word", file(1, []string{mer}, `{"source": 1, "con": 2, "origin": "manual"}`)},
 		{"a translation the wrong way round", file(1, []string{mer, ailo}, `{"source": 2, "con": 1, "origin": "manual"}`)},

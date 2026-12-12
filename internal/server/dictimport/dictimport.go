@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
 	"github.com/wolf29f/hushtongue/internal/services/storage"
@@ -102,7 +103,7 @@ func parseFile(data []byte) ([]storage.ImportedWord, []storage.ImportedTranslati
 		text := strings.TrimSpace(word.Text)
 		if (word.Language != storage.LangSource && word.Language != storage.LangCon) ||
 			(word.Kind != storage.KindRoot && word.Kind != storage.KindPrefix && word.Kind != storage.KindSuffix) ||
-			text == "" {
+			text == "" || utf8.RuneCountInString(text) > storage.MaxWordLength {
 			return nil, nil, fmt.Errorf("word %d of the file is invalid", word.ID)
 		}
 		if _, ok := languages[word.ID]; ok {

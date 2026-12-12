@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/wolf29f/hushtongue/internal/server/httpapi"
 	"github.com/wolf29f/hushtongue/internal/services/storage"
@@ -140,7 +141,8 @@ func (h *Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 }
 
 // readText reads a whole text from the request. It answers with a 400 and
-// returns false when its language is unknown or its content empty.
+// returns false when its language is unknown, its content empty, or its
+// content or note too long.
 func readText(w http.ResponseWriter, r *http.Request) (storage.SavedText, bool) {
 	var req textRequest
 	if !httpapi.ReadJSON(w, r, &req) {
@@ -154,5 +156,10 @@ func readText(w http.ResponseWriter, r *http.Request) (storage.SavedText, bool) 
 		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeInvalidRequest, "The text is empty.")
 		return storage.SavedText{}, false
 	}
-	return storage.SavedText{Language: req.Language, Content: req.Content, Note: strings.TrimSpace(req.Note)}, true
+	note := strings.TrimSpace(req.Note)
+	if utf8.RuneCountInString(req.Content) > storage.MaxTextLength || utf8.RuneCountInString(note) > storage.MaxTextLength {
+		httpapi.WriteError(w, http.StatusBadRequest, httpapi.CodeTextTooLong, "The text is too long.")
+		return storage.SavedText{}, false
+	}
+	return storage.SavedText{Language: req.Language, Content: req.Content, Note: note}, true
 }

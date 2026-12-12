@@ -195,6 +195,7 @@ func TestList(t *testing.T) {
 
 	t.Run("refuses an invalid page", func(t *testing.T) {
 		assertError(t, serve(New(newFakeStore()), http.MethodGet, "/api/words?lang=con&page=0", ""), http.StatusBadRequest, httpapi.CodeInvalidRequest)
+		assertError(t, serve(New(newFakeStore()), http.MethodGet, "/api/words?lang=con&page=9223372036854775807", ""), http.StatusBadRequest, httpapi.CodeInvalidRequest)
 	})
 
 	t.Run("refuses an unknown language", func(t *testing.T) {
@@ -222,10 +223,11 @@ func TestAdd(t *testing.T) {
 		assertError(t, serve(h, http.MethodPost, "/api/words", `{"lang": "source", "text": "mer"}`), http.StatusConflict, httpapi.CodeAlreadyExists)
 	})
 
-	t.Run("refuses an empty word or an unknown language", func(t *testing.T) {
+	t.Run("refuses an empty or too long word, or an unknown language", func(t *testing.T) {
 		h := New(newFakeStore())
 
 		assertError(t, serve(h, http.MethodPost, "/api/words", `{"lang": "con", "text": " "}`), http.StatusBadRequest, httpapi.CodeWordRequired)
+		assertError(t, serve(h, http.MethodPost, "/api/words", `{"lang": "con", "text": "`+strings.Repeat("é", storage.MaxWordLength+1)+`"}`), http.StatusBadRequest, httpapi.CodeWordTooLong)
 		assertError(t, serve(h, http.MethodPost, "/api/words", `{"lang": "en", "text": "sea"}`), http.StatusBadRequest, httpapi.CodeInvalidRequest)
 	})
 }
