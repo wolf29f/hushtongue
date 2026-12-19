@@ -22,6 +22,7 @@ export const en: Messages = {
     grimoire: "Grimoire",
     druidic: "Druidic",
     arcane: "Arcane",
+    noel: "Christmas",
   },
   menu: {
     translation: "Translation",
