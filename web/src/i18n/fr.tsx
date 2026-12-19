@@ -21,6 +21,7 @@ export const fr = {
     grimoire: "Grimoire",
     druidic: "Druidique",
     arcane: "Arcane",
+    noel: "Noël",
   },
   menu: {
     translation: "Traduction",

@@ -1,8 +1,8 @@
 /** Theme is the id of a look of the app. */
-export type Theme = "ivoire" | "grimoire" | "druidic" | "arcane";
+export type Theme = "ivoire" | "grimoire" | "druidic" | "arcane" | "noel";
 
 /** themes are the themes offered in the menu, in their order; config.Themes on the server lists the same ids. */
-export const themes: Theme[] = ["ivoire", "grimoire", "druidic", "arcane"];
+export const themes: Theme[] = ["ivoire", "grimoire", "druidic", "arcane", "noel"];
 
 const storageKey = "hushtongue.theme";
 

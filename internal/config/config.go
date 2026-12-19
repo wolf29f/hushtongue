@@ -18,7 +18,7 @@ const minGMPasswordLength = 12
 
 // Themes are the ids of the themes the front offers, as listed in
 // web/src/theme.ts.
-var Themes = []string{"ivoire", "grimoire", "druidic", "arcane"}
+var Themes = []string{"ivoire", "grimoire", "druidic", "arcane", "noel"}
 
 // Version is the app version, set at build time with
 // -ldflags "-X github.com/wolf29f/hushtongue/internal/config.Version=…".

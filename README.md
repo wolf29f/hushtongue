@@ -31,7 +31,7 @@ Translation generation decomposes a source word into known prefixes, a root and 
 
 ## Themes
 
-The menu offers four themes: Ivoire, the default, Grimoire, Druidic and Arcane. Their illustrations, icons, textures, palettes and mockups were made with ChatGPT, and Claude Code integrated them into the app. Their fonts come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
+The menu offers five themes: Ivoire, the default, Grimoire, Druidic, Arcane and Noël. Their illustrations, icons, textures, palettes and mockups were made with ChatGPT, and Claude Code integrated them into the app. Their fonts come from [Fontsource](https://fontsource.org), under the SIL Open Font License.
 
 ## Coming next
 
@@ -87,7 +87,7 @@ volumes:
 | `HUSHTONGUE_CON_LANG_LABEL`    | no       | `conLang`                 |
 | `HUSHTONGUE_DEFAULT_THEME`     | no       | `ivoire`                  |
 
-The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD` (12 characters or more), then creates the players from the Players page; each player logs in with the link the GM sends them. `HUSHTONGUE_PUBLIC_URL` is the address the login links point to. `HUSHTONGUE_DEFAULT_THEME` is the theme shown to whoever hasn't picked one in the menu: `ivoire`, `grimoire`, `druidic` or `arcane`.
+The GM logs in with `HUSHTONGUE_GM_USERNAME` and `HUSHTONGUE_GM_PASSWORD` (12 characters or more), then creates the players from the Players page; each player logs in with the link the GM sends them. `HUSHTONGUE_PUBLIC_URL` is the address the login links point to. `HUSHTONGUE_DEFAULT_THEME` is the theme shown to whoever hasn't picked one in the menu: `ivoire`, `grimoire`, `druidic`, `arcane` or `noel`.
 
 The reverse proxy must:
 

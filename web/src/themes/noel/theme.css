@@ -1,0 +1,129 @@
+/* Noël: fir green, cream, cranberry and gold, in a snowy village. The rules are in ../themed.css. */
+@import "@fontsource/fraunces/latin-400.css";
+@import "@fontsource/fraunces/latin-ext-400.css";
+@import "@fontsource/fraunces/latin-600.css";
+@import "@fontsource/fraunces/latin-ext-600.css";
+@import "@fontsource/fraunces/latin-700.css";
+@import "@fontsource/fraunces/latin-ext-700.css";
+@import "@fontsource/dm-sans/latin-400.css";
+@import "@fontsource/dm-sans/latin-ext-400.css";
+@import "@fontsource/dm-sans/latin-400-italic.css";
+@import "@fontsource/dm-sans/latin-ext-400-italic.css";
+@import "@fontsource/dm-sans/latin-500.css";
+@import "@fontsource/dm-sans/latin-ext-500.css";
+@import "@fontsource/dm-sans/latin-700.css";
+@import "@fontsource/dm-sans/latin-ext-700.css";
+
+:root[data-theme="noel"] {
+  color-scheme: light;
+  --font-heading: "Fraunces", Georgia, serif;
+  --font-body: "DM Sans", system-ui, sans-serif;
+  --color-page: #faf7f1;
+  --color-surface: #fffdf9;
+  --color-field: #fffefa;
+  --color-surface-hover: #f0f3eb;
+  --color-ink: #293b33;
+  --color-heading: #193d35;
+  --color-muted: #5d6e65;
+  --color-edge: #918d79;
+  --color-line: #e7dfd2;
+  --color-primary: #9b3545;
+  --color-primary-hover: #7e2938;
+  --color-on-primary: #fffdf9;
+  --color-link: #946a32;
+  --color-focus: #a13648;
+  --color-danger: #9b3545;
+  --color-success: #376052;
+  --color-warning: #845b20;
+  --color-notice: #a8572a;
+  --color-nav: #193d35;
+  --color-on-nav: #f6efe0;
+  --color-on-nav-active: #fff8e9;
+  --color-panel-edge: #d7cdbb;
+  --color-ornament: #b68b49;
+  --gradient-nav-active: #376052;
+  --radius-sm: 8px;
+  --radius-md: 13px;
+  --shadow-surface: 0 8px 26px #23342b0f;
+  --texture-background: url("./textures/texture-background.webp");
+  --texture-surface: url("./textures/texture-surface.webp");
+  --texture-navigation: url("./textures/texture-navigation.webp");
+  --ornament-corner: url("./ornaments/corner.webp");
+  --brand-emblem: url("./brand/logomark.webp");
+  --icon-translation: url("./icons/translation.png");
+  --icon-dictionary: url("./icons/dictionary.png");
+  --icon-texts: url("./icons/texts.png");
+  --icon-players: url("./icons/players.png");
+  --illustration-translation: url("./illustrations/hero-translation.webp");
+  --illustration-dictionary: url("./illustrations/hero-dictionary.webp");
+  --illustration-texts: url("./illustrations/hero-texts.webp");
+  --illustration-players: url("./illustrations/hero-players.webp");
+  --illustration-empty-dictionary: url("./illustrations/empty-dictionary.webp");
+  --illustration-empty-search: url("./illustrations/empty-search.webp");
+  --illustration-empty-texts: url("./illustrations/empty-texts.webp");
+  --illustration-empty-players: url("./illustrations/empty-players.webp");
+
+  & .app-nav a[aria-current="page"] {
+    border-color: #b68b4966;
+  }
+}
+
+/* On a wide screen, the menu is a fir green column on the left, the village at its foot */
+@media (min-width: 48rem) {
+  :root[data-theme="noel"] {
+    & .app-shell {
+      display: grid;
+      grid-template-columns: 15rem minmax(0, 1fr);
+    }
+    & .app-header {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-bottom: 0;
+      border-right: 1px solid #264a40;
+    }
+    & .app-bar {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      max-width: none;
+      min-height: 100%;
+      padding: 1.5rem 1rem;
+      gap: 1.5rem;
+    }
+    & .app-brand {
+      flex-direction: column;
+      font-size: 1.5rem;
+    }
+    & .app-brand::before {
+      width: 6.5rem;
+      height: 6.5rem;
+    }
+    & .app-nav {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 0.25rem;
+    }
+    & .app-nav a {
+      padding: 0.65rem 0.85rem;
+    }
+    & .app-nav a[aria-current="page"] {
+      box-shadow: inset 3px 0 #d9b677;
+    }
+    & .app-account {
+      flex-direction: column;
+      align-items: flex-start;
+      margin: auto 0 0;
+      padding-top: 1rem;
+      border-top: 1px solid #ffffff30;
+    }
+    & .app-account::after {
+      content: "";
+      align-self: stretch;
+      height: 7rem;
+      background: url("./illustrations/landscape-village.webp") center bottom / contain no-repeat;
+      opacity: 0.95;
+    }
+  }
+}
