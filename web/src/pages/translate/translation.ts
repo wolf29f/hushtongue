@@ -11,15 +11,23 @@ export function chosenTranslation(token: Token, chosenID?: number): Translation 
   );
 }
 
+/** TranslatedToken is a token of the translated text: its translation, else the token as typed. */
+export type TranslatedToken = {
+  space: string;
+  text: string;
+  symbol: boolean;
+  /** missing tells a word kept as typed, for want of a translation. */
+  missing: boolean;
+};
+
 /**
- * buildTranslatedText rebuilds the text with the chosen translations, an untranslated token copied as
+ * translateTokens replaces each token with its chosen translation, an untranslated token kept as
  * typed. The typed spacing is kept, except that a symbol translated by a word is spaced like a
  * word, and a word translated by a symbol is glued to the previous token.
  */
-export function buildTranslatedText(tokens: Token[], choices: Choices): string {
-  let text = "";
+export function translateTokens(tokens: Token[], choices: Choices): TranslatedToken[] {
   let previousSpaced = false;
-  tokens.forEach((token, index) => {
+  return tokens.map((token, index) => {
     const translation = chosenTranslation(token, choices[index]);
     const spaced = token.symbol && translation !== undefined && !translation.symbol;
     let space = token.space;
@@ -28,24 +36,37 @@ export function buildTranslatedText(tokens: Token[], choices: Choices): string {
     } else if (index > 0 && space === "" && (spaced || previousSpaced)) {
       space = " ";
     }
-    text += space + (translation?.word.text ?? token.text);
     previousSpaced = spaced;
+    return {
+      space,
+      text: translation?.word.text ?? token.text,
+      symbol: translation?.symbol ?? token.symbol,
+      missing: !token.symbol && translation === undefined,
+    };
   });
-  return text;
+}
+
+/** buildTranslatedText rebuilds the text with the chosen translations. */
+export function buildTranslatedText(tokens: Token[], choices: Choices): string {
+  return translateTokens(tokens, choices)
+    .map((token) => token.space + token.text)
+    .join("");
 }
 
 /**
- * conWords returns the con words the players would read: the typed words of a con text, else the
- * chosen translations of the words of a source text, without the untranslated ones.
+ * conTokens returns the con text the players read: the typed tokens of a con text, else the chosen
+ * translations of a source text.
  */
-export function conWords(lang: Language, tokens: Token[], choices: Choices): string[] {
+export function conTokens(lang: Language, tokens: Token[], choices: Choices): TranslatedToken[] {
   if (lang === langCon) {
-    return tokens.filter((token) => !token.symbol).map((token) => token.text);
+    return tokens.map((token) => ({
+      space: token.space,
+      text: token.text,
+      symbol: token.symbol,
+      missing: false,
+    }));
   }
-  return tokens.flatMap((token, index) => {
-    const translation = chosenTranslation(token, choices[index]);
-    return translation === undefined || translation.symbol ? [] : [translation.word.text];
-  });
+  return translateTokens(tokens, choices);
 }
 
 /** TokenRange is the position of a token in the text, end excluded. */

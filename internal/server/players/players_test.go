@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -269,16 +270,22 @@ func TestStoreFailure(t *testing.T) {
 
 func TestReadVocabulary(t *testing.T) {
 	store := &fakeStore{roots: []storage.PlayerRoots{
-		{Player: storage.User{ID: 2, Name: "Ana"}, Translated: map[string]bool{"ailo": true, "vora": false}},
-		{Player: storage.User{ID: 3, Name: "Bob"}, Translated: map[string]bool{}},
+		{Player: storage.User{ID: 2, Name: "Ana"}, Translations: map[string][]string{"ailo": {"mer", "océan"}, "vora": {}}},
+		{Player: storage.User{ID: 3, Name: "Bob"}, Translations: map[string][]string{}},
 	}}
 
 	w := serve(New(nil, store), "QUERY", "/api/players/vocabulary", `{"words": ["Ailo", "vora", " ", "ÁILO", "kesh"]}`)
 
-	want := `{"players":[{"id":2,"name":"Ana","translated":["Ailo"],"untranslated":["vora"],"unknown":["kesh"]},` +
-		`{"id":3,"name":"Bob","translated":[],"untranslated":[],"unknown":["Ailo","vora","kesh"]}]}`
-	if got := strings.TrimSpace(w.Body.String()); w.Code != http.StatusOK || got != want {
-		t.Errorf("vocabulary = %d %s, want 200 %s", w.Code, got, want)
+	var got vocabularyResponse
+	decode(t, w, &got)
+	want := vocabularyResponse{Players: []playerVocabulary{
+		{ID: 2, Name: "Ana", Translated: []string{"Ailo"}, Untranslated: []string{"vora"}, Unknown: []string{"kesh"},
+			Translations: map[string][]string{"Ailo": {"mer", "océan"}, "vora": {}, "ÁILO": {"mer", "océan"}}},
+		{ID: 3, Name: "Bob", Translated: []string{}, Untranslated: []string{}, Unknown: []string{"Ailo", "vora", "kesh"},
+			Translations: map[string][]string{}},
+	}}
+	if w.Code != http.StatusOK || !reflect.DeepEqual(got, want) {
+		t.Errorf("vocabulary = %d %+v, want 200 %+v", w.Code, got, want)
 	}
 	if want := []string{"ailo", "vora", "kesh"}; !slices.Equal(store.forms, want) {
 		t.Errorf("looked up forms %v, want %v", store.forms, want)

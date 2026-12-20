@@ -17,7 +17,7 @@ import { addOrFindWord, otherLanguage } from "../../../services/words.ts";
 import { useSession } from "../../../session.ts";
 import { useSettings } from "../../../settings.ts";
 import { statusStyles } from "../status.ts";
-import { type Choices, buildTranslatedText, conWords } from "../translation.ts";
+import { type Choices, buildTranslatedText, conTokens } from "../translation.ts";
 import { PlayersVocabulary } from "./PlayersVocabulary.tsx";
 import { SavedTextForm } from "./SavedTextForm.tsx";
 import { TextInput } from "./TextInput.tsx";
@@ -60,7 +60,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
   const tokens = empty ? [] : (reading.data?.tokens ?? []);
   const translatedText = buildTranslatedText(tokens, choices);
   // Right after an inversion, the tokens are still those of the other language
-  const playersWords = gm && reading.data?.lang === lang ? conWords(lang, tokens, choices) : [];
+  const playersTokens = gm && reading.data?.lang === lang ? conTokens(lang, tokens, choices) : [];
   const addingToken = adding === null ? undefined : tokens[adding];
   const unknownWords = [
     ...new Set(
@@ -190,7 +190,7 @@ export function Translator({ lang, savedText }: { lang: Language; savedText?: Sa
         </section>
       )}
 
-      {playersWords.length > 0 && <PlayersVocabulary words={playersWords} />}
+      {playersTokens.some((token) => !token.symbol) && <PlayersVocabulary tokens={playersTokens} />}
 
       {!empty && (
         <SavedTextForm lang={lang} content={text} savedText={opened} onSaved={setOpened} />

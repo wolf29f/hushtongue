@@ -1,7 +1,7 @@
 package postgres_test
 
 import (
-	"maps"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -61,7 +61,9 @@ func TestLookupPlayersRoots(t *testing.T) {
 		t.Fatalf("reading the GM: %v", err)
 	}
 	gm.word(t, "con", "kesh", "root")
-	ana.translation(t, ana.word(t, "source", "mer", "root"), ana.word(t, "con", "ailo", "root"), "manual")
+	ailo := ana.word(t, "con", "ailo", "root")
+	ana.translation(t, ana.word(t, "source", "mer", "root"), ailo, "manual")
+	ana.translation(t, ana.word(t, "source", "océan", "root"), ailo, "manual")
 	ana.word(t, "con", "vora", "root")
 	ana.word(t, "con", "kesh", "suffix")
 	ana.word(t, "source", "kesh", "root")
@@ -74,10 +76,10 @@ func TestLookupPlayersRoots(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("LookupPlayersRoots() = %+v, want ana and bob only", got)
 	}
-	if want := map[string]bool{"ailo": true, "vora": false}; got[0].Player.ID != ana.user || !maps.Equal(got[0].Translated, want) {
+	if want := map[string][]string{"ailo": {"mer", "océan"}, "vora": {}}; got[0].Player.ID != ana.user || !reflect.DeepEqual(got[0].Translations, want) {
 		t.Errorf("first player = %+v, want %d with %v", got[0], ana.user, want)
 	}
-	if got[1].Player.ID != bob.user || len(got[1].Translated) != 0 {
+	if got[1].Player.ID != bob.user || len(got[1].Translations) != 0 {
 		t.Errorf("second player = %+v, want %d without roots", got[1], bob.user)
 	}
 }

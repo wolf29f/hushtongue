@@ -142,11 +142,12 @@ type vocabularyRequest struct {
 }
 
 type playerVocabulary struct {
-	ID           int      `json:"id"`
-	Name         string   `json:"name"`
-	Translated   []string `json:"translated"`
-	Untranslated []string `json:"untranslated"`
-	Unknown      []string `json:"unknown"`
+	ID           int                 `json:"id"`
+	Name         string              `json:"name"`
+	Translated   []string            `json:"translated"`
+	Untranslated []string            `json:"untranslated"`
+	Unknown      []string            `json:"unknown"`
+	Translations map[string][]string `json:"translations"` // the source words of each con word noted, keyed as sent
 }
 
 type vocabularyResponse struct {
@@ -155,8 +156,8 @@ type vocabularyResponse struct {
 
 // ReadVocabulary serves QUERY /api/players/vocabulary: for each player, the
 // con words they have noted with a translation, without one, and those they
-// don't know. A word is listed once per normalized form, spelled as first
-// sent.
+// don't know, with their translations. A word is listed once per normalized
+// form, spelled as first sent.
 func (h *Handlers) ReadVocabulary(w http.ResponseWriter, r *http.Request) {
 	var req vocabularyRequest
 	if !httpapi.ReadJSON(w, r, &req) {
@@ -165,10 +166,15 @@ func (h *Handlers) ReadVocabulary(w http.ResponseWriter, r *http.Request) {
 
 	var words, normalized []string
 	seen := make(map[string]bool)
+	forms := make(map[string]string) // the normalized form of each word as sent
 	for _, word := range req.Words {
 		word = strings.TrimSpace(word)
 		form := storage.Normalize(word)
-		if form == "" || seen[form] {
+		if form == "" {
+			continue
+		}
+		forms[word] = form
+		if seen[form] {
 			continue
 		}
 		seen[form] = true
@@ -183,16 +189,28 @@ func (h *Handlers) ReadVocabulary(w http.ResponseWriter, r *http.Request) {
 
 	response := vocabularyResponse{Players: make([]playerVocabulary, 0, len(players))}
 	for _, player := range players {
-		vocabulary := playerVocabulary{ID: player.Player.ID, Name: player.Player.Name, Translated: []string{}, Untranslated: []string{}, Unknown: []string{}}
+		vocabulary := playerVocabulary{
+			ID:           player.Player.ID,
+			Name:         player.Player.Name,
+			Translated:   []string{},
+			Untranslated: []string{},
+			Unknown:      []string{},
+			Translations: make(map[string][]string),
+		}
 		for i, form := range normalized {
-			translated, known := player.Translated[form]
+			translations, known := player.Translations[form]
 			switch {
-			case translated:
+			case len(translations) > 0:
 				vocabulary.Translated = append(vocabulary.Translated, words[i])
 			case known:
 				vocabulary.Untranslated = append(vocabulary.Untranslated, words[i])
 			default:
 				vocabulary.Unknown = append(vocabulary.Unknown, words[i])
+			}
+		}
+		for word, form := range forms {
+			if translations, known := player.Translations[form]; known {
+				vocabulary.Translations[word] = translations
 			}
 		}
 		response.Players = append(response.Players, vocabulary)

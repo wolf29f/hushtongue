@@ -185,6 +185,8 @@ export const en: Messages = {
     allTranslated: "Every word of the text is translated.",
     untranslated: "Untranslated",
     unknown: "Unknown",
+    showTranslations: "Show translations",
+    hideTranslations: "Hide translations",
   },
   translator: {
     invert: "Invert",
