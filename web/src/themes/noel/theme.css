@@ -66,6 +66,16 @@
   & .app-nav a[aria-current="page"] {
     border-color: #b68b4966;
   }
+
+  /* The corner picture is drawn for the top left corner */
+  & .app-main::before {
+    top: 0.2rem;
+    bottom: auto;
+  }
+  & .app-main::after {
+    top: auto;
+    bottom: 0.2rem;
+  }
 }
 
 /* On a wide screen, the menu is a fir green column on the left, the village at its foot */

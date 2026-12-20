@@ -58,4 +58,14 @@
   --illustration-empty-search: url("./illustrations/empty-search.webp");
   --illustration-empty-texts: url("./illustrations/empty-texts.webp");
   --illustration-empty-players: url("./illustrations/empty-players.webp");
+
+  /* The corner picture is drawn for the top left corner */
+  & .app-main::before {
+    top: 0.2rem;
+    bottom: auto;
+  }
+  & .app-main::after {
+    top: auto;
+    bottom: 0.2rem;
+  }
 }
