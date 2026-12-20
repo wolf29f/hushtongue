@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Token } from "../../api/translate.ts";
-import { buildTranslatedText, conWords, wordAt } from "./translation.ts";
+import { buildTranslatedText, conTokens, wordAt } from "./translation.ts";
 
 // token builds a token translated by translations, a symbol when it has no letter
 function token(space: string, text: string, ...translations: string[]): Token {
@@ -45,21 +45,14 @@ test("the chosen translation replaces the first one", () => {
   expect(buildTranslatedText([token("", "mer", "ailo", "vora")], { 0: 2 })).toBe("vora");
 });
 
-test("conWords keeps the typed words of a con text", () => {
-  expect(
-    conWords("con", [token("", "kaso"), token(" ", "va", "viens"), token("", "?")], {}),
-  ).toEqual(["kaso", "va"]);
-});
+test("conTokens reads the chosen translations of a source text, a word without one missing", () => {
+  const tokens = [token("", "tu", "kaso"), token(" ", "mer", "ailo", "vora"), token(" ", "ciel")];
 
-test("conWords reads the chosen translations of a source text, words only", () => {
-  const tokens = [
-    token("", "tu", "kaso"),
-    token(" ", "mer", "ailo", "vora"),
-    token(" ", "ciel"),
-    token("", "?", "?"),
-  ];
-
-  expect(conWords("source", tokens, { 1: 2 })).toEqual(["kaso", "vora"]);
+  expect(conTokens("source", tokens, { 1: 2 })).toEqual([
+    { space: "", text: "kaso", symbol: false, missing: false },
+    { space: " ", text: "vora", symbol: false, missing: false },
+    { space: " ", text: "ciel", symbol: false, missing: true },
+  ]);
 });
 
 test("wordAt finds the word under the caret, not a symbol", () => {

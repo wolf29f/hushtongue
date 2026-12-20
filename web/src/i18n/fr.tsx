@@ -186,6 +186,8 @@ export const fr = {
     allTranslated: "Tous les mots du texte sont traduits.",
     untranslated: "Sans traduction",
     unknown: "Inconnus",
+    showTranslations: "Afficher les traductions",
+    hideTranslations: "Masquer les traductions",
   },
   translator: {
     invert: "Inverser",

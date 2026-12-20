@@ -46,11 +46,12 @@ func (s *Store) LookupRoots(ctx context.Context, userID int, language string, no
 }
 
 // LookupPlayersRoots returns, for each player in creation order, their con
-// roots among the normalized forms. It reads every player's dictionary: it
-// serves the GM only.
+// roots among the normalized forms, with their translations. It reads every
+// player's dictionary: it serves the GM only.
 func (s *Store) LookupPlayersRoots(ctx context.Context, normalized []string) ([]storage.PlayerRoots, error) {
 	rows, err := s.pool.Query(ctx,
-		"SELECT u.id, u.name, u.role, w.normalized, EXISTS (SELECT FROM translations t WHERE t.con_word_id = w.id) FROM users u "+
+		"SELECT u.id, u.name, u.role, w.normalized, "+
+			"ARRAY(SELECT s.text FROM translations t JOIN words s ON s.id = t.source_word_id WHERE t.con_word_id = w.id ORDER BY t.id) FROM users u "+
 			"LEFT JOIN words w ON w.user_id = u.id AND w.lang = 'con' AND w.kind = 'root' AND w.normalized = ANY($1) "+
 			"WHERE u.role = 'player' ORDER BY u.id",
 		normalized,
@@ -61,13 +62,13 @@ func (s *Store) LookupPlayersRoots(ctx context.Context, normalized []string) ([]
 	var players []storage.PlayerRoots
 	var player storage.User
 	var form *string // null for a player without any of the roots
-	var translated bool
-	_, err = pgx.ForEachRow(rows, []any{&player.ID, &player.Name, &player.Role, &form, &translated}, func() error {
+	var translations []string
+	_, err = pgx.ForEachRow(rows, []any{&player.ID, &player.Name, &player.Role, &form, &translations}, func() error {
 		if len(players) == 0 || players[len(players)-1].Player.ID != player.ID {
-			players = append(players, storage.PlayerRoots{Player: player, Translated: make(map[string]bool)})
+			players = append(players, storage.PlayerRoots{Player: player, Translations: make(map[string][]string)})
 		}
 		if form != nil {
-			players[len(players)-1].Translated[*form] = translated
+			players[len(players)-1].Translations[*form] = translations
 		}
 		return nil
 	})

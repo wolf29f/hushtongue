@@ -30,6 +30,8 @@ export type PlayerVocabulary = Player & {
   translated: string[];
   untranslated: string[];
   unknown: string[];
+  /** translations holds the source words of each con word the player has noted, keyed as sent. */
+  translations: Record<string, string[]>;
 };
 
 /** readPlayersVocabulary tells, for each player, which of the con words they know. */
